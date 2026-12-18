@@ -52,7 +52,7 @@ INSERT OR IGNORE INTO classrooms (
 	'user_coach_jude',
 	'Sicilian Najdorf Fundamentals',
 	'Key pawn breaks, piece placement, and tactical motifs on the queenside.',
-	'BISHOP',
+	'CASTLE',
 	'invite_only',
 	'draft',
 	'chap_najdorf_1',

@@ -1,14 +1,28 @@
 /// <reference types="@cloudflare/workers-types" />
 
-namespace App {
-	interface Platform {
-		env: {
-			DB: D1Database;
-			CLASSROOM_DO: DurableObjectNamespace;
-			ASSETS: Fetcher;
-		};
-		ctx: ExecutionContext;
-		caches: CacheStorage;
-		cf?: IncomingRequestCfProperties;
+import type { GuestIdentity } from '$lib/types/auth';
+import type { User } from '$lib/types/db';
+
+declare global {
+	namespace App {
+		interface Locals {
+			user: User | null;
+			sessionId: string | null;
+			guest: GuestIdentity | null;
+		}
+
+		interface Platform {
+			env: {
+				DB: D1Database;
+				CLASSROOM_DO: DurableObjectNamespace;
+				ASSETS: Fetcher;
+				AUTH_SECRET?: string;
+			};
+			ctx: ExecutionContext;
+			caches: CacheStorage;
+			cf?: IncomingRequestCfProperties;
+		}
 	}
 }
+
+export {};
