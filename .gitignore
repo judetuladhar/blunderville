@@ -155,3 +155,12 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+
+# Cloudflare Wrangler & local secrets
+.wrangler/
+.dev.vars
+
+# OS metadata
+.DS_Store
+Thumbs.db

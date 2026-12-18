@@ -14,8 +14,11 @@ You MUST read and obey these rules at the start of every task in this repository
 
 ## 2. Git Branch Discipline
 - **NEVER commit directly to `main`** (after the initial docs bootstrap commit).
-- At the start of every `[PACE: EXECUTE]` phase, check `git branch --show-current`. If on `main`, create and switch to a descriptive feature branch (`feat/<slice>`, `fix/<issue>`, `refactor/<module>`).
-- Leave final `git merge` / `git push` confirmation to the user unless explicitly told to commit and push the feature branch.
+- Every `[PACE: EXECUTE]` MUST run on a dedicated feature branch (`feat/<slice>`, `fix/<issue>`, `refactor/<module>`). At the start of every `[PACE: EXECUTE]` phase, check `git branch --show-current`; if on `main`, create and switch to the feature branch first.
+- Once all verification gates (`npm run check`, `npm run test`, `npm run build`) pass with `0` errors and `0` warnings at the end of `[PACE: EXECUTE]`, automatically perform closeout:
+  1. Check off the completed milestone in `docs/ROADMAP.md`.
+  2. Stage and commit all feature changes on the feature branch with a clean conventional commit message.
+  3. Switch to `main`, merge the feature branch with `--no-ff`, delete the merged local feature branch, and push `main` to `origin/main` (if remote push fails due to credentials, report it cleanly without failing the task).
 
 ## 3. Code Quality & Verification Gates
 - Run `npm run check` (`svelte-check`) and `npm run test` (`vitest run`) after every execution. Both MUST exit with `0` errors and `0` warnings before reporting completion.
