@@ -1,43 +1,70 @@
 <script lang="ts">
-	import { LogOut, Moon, Sun } from '@lucide/svelte';
+	import { LogOut, Moon, Shield, Sun } from '@lucide/svelte';
+	import AnalysisBentoCard from '$lib/components/dashboard/AnalysisBentoCard.svelte';
+	import CenterClassroomCard from '$lib/components/dashboard/CenterClassroomCard.svelte';
+	import ClassroomHistoryModal from '$lib/components/dashboard/ClassroomHistoryModal.svelte';
+	import FriendsBentoCard from '$lib/components/dashboard/FriendsBentoCard.svelte';
+	import HomeworkBentoCard from '$lib/components/dashboard/HomeworkBentoCard.svelte';
+	import InviteBanner from '$lib/components/dashboard/InviteBanner.svelte';
+	import ProfileBentoCard from '$lib/components/dashboard/ProfileBentoCard.svelte';
 	import { themeStore } from '$lib/stores/theme.svelte';
-	import type { PageData } from './$types';
+	import type { ActionData, PageData } from './$types';
 
-	let { data }: { data: PageData } = $props();
+	const ROLE_STORAGE_KEY = 'blunderville-dashboard-role';
+
+	let { data, form }: { data: PageData; form: ActionData } = $props();
+
+	let isDualRole = $derived(data.user.roles.isCoach && data.user.roles.isStudent);
+	let activeRole = $state<'coach' | 'student'>('student');
+	let historyOpen = $state(false);
+
+	$effect(() => {
+		if (!isDualRole) {
+			activeRole = data.user.roles.isCoach ? 'coach' : 'student';
+			return;
+		}
+		if (typeof window !== 'undefined') {
+			try {
+				const saved = window.localStorage.getItem(ROLE_STORAGE_KEY);
+				activeRole = saved === 'student' ? 'student' : 'coach';
+			} catch {
+				activeRole = 'coach';
+			}
+		}
+	});
+
+	function handleRoleChange(nextRole: 'coach' | 'student'): void {
+		activeRole = nextRole;
+		if (typeof window !== 'undefined') {
+			try {
+				window.localStorage.setItem(ROLE_STORAGE_KEY, nextRole);
+			} catch {
+				// Ignore storage errors in restricted environments
+			}
+		}
+	}
+
+	let classroomCount = $derived(
+		activeRole === 'coach' ? data.coachClassrooms.length : data.studentHistory.length
+	);
 </script>
 
-<div class="min-h-screen p-6">
-	<header class="mx-auto flex max-w-5xl items-center justify-between gap-4">
-		<div>
-			<h1 class="text-2xl font-bold" style="color: var(--text-primary);">
+<div class="min-h-screen px-4 py-5 sm:px-6">
+	<header class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
+		<div class="flex flex-wrap items-center gap-3">
+			<h1 class="text-2xl font-bold tracking-tight" style="color: var(--text-primary);">
 				Hi, {data.user.displayName}
 			</h1>
-			<div class="mt-2 flex flex-wrap gap-2">
-				{#if data.user.roles.isAdmin}
-					<span
-						class="rounded-md border px-2 py-0.5 text-xs font-medium"
-						style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--accent-brand);"
-					>
-						Admin
-					</span>
-				{/if}
-				{#if data.user.roles.isCoach}
-					<span
-						class="rounded-md border px-2 py-0.5 text-xs font-medium"
-						style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--accent-action);"
-					>
-						Coach
-					</span>
-				{/if}
-				{#if data.user.roles.isStudent}
-					<span
-						class="rounded-md border px-2 py-0.5 text-xs font-medium"
-						style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-muted);"
-					>
-						Student
-					</span>
-				{/if}
-			</div>
+			{#if data.user.roles.isAdmin || data.user.roles.isCoach}
+				<a
+					href="/roster"
+					class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium"
+					style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--accent-brand);"
+				>
+					<Shield class="h-3.5 w-3.5" aria-hidden="true" />
+					<span>{data.user.roles.isAdmin ? 'Admin & Roster' : 'Roster'}</span>
+				</a>
+			{/if}
 		</div>
 
 		<div class="flex items-center gap-2">
@@ -45,7 +72,7 @@
 				type="button"
 				onclick={() => themeStore.toggle()}
 				aria-label="Toggle color theme"
-				class="bv-btn inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium cursor-pointer"
+				class="bv-btn inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium cursor-pointer"
 				style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
 			>
 				{#if themeStore.isDark}
@@ -58,7 +85,7 @@
 			<form method="POST" action="/logout">
 				<button
 					type="submit"
-					class="bv-btn inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium cursor-pointer"
+					class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium cursor-pointer"
 					style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
 				>
 					<LogOut class="h-4 w-4" aria-hidden="true" />
@@ -68,21 +95,44 @@
 		</div>
 	</header>
 
-	<main class="mx-auto mt-8 max-w-5xl">
-		<section
-			class="rounded-lg border p-6"
-			style="background-color: var(--bg-card); border-color: var(--border-subtle);"
-		>
-			<p class="text-sm" style="color: var(--text-muted);">
-				Dashboard shell ready for Milestone 1.5 (3x2 Bento Grid). You can test joining the seeded classroom:
-			</p>
-			<a
-				href="/rooms/CASTLE"
-				class="bv-btn mt-4 inline-flex items-center rounded-md px-4 py-2 text-sm font-semibold text-[#FFFDF8]"
-				style="background-color: var(--accent-action);"
-			>
-				Open Room CASTLE
-			</a>
-		</section>
+	<div class="mx-auto mt-4 max-w-3xl">
+		<InviteBanner invites={data.invites} />
+	</div>
+
+	<main class="mx-auto mt-6 max-w-6xl">
+		<div class="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:grid-rows-2">
+			<ProfileBentoCard
+				user={data.user}
+				friendCount={data.friends.totalCount}
+				{classroomCount}
+			/>
+
+			<CenterClassroomCard
+				user={data.user}
+				{activeRole}
+				onRoleChange={handleRoleChange}
+				studentHistory={data.studentHistory}
+				coachClassrooms={data.coachClassrooms}
+				joinError={form?.joinError ?? ''}
+				joinCodeValue={form?.code ?? ''}
+				onOpenHistory={() => (historyOpen = true)}
+			/>
+
+			<AnalysisBentoCard />
+
+			<FriendsBentoCard friends={data.friends} />
+
+			<HomeworkBentoCard
+				mode={activeRole}
+				assignments={data.studentHomework}
+				coachSummary={data.coachHomeworkSummary}
+			/>
+		</div>
 	</main>
+
+	<ClassroomHistoryModal
+		open={historyOpen}
+		history={data.studentHistory}
+		onClose={() => (historyOpen = false)}
+	/>
 </div>
