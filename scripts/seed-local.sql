@@ -44,7 +44,7 @@ VALUES (
 	'2026-12-18T00:00:00.000Z'
 );
 
-INSERT OR IGNORE INTO classrooms (
+INSERT INTO classrooms (
 	id, coach_id, title, description, join_code, visibility, status,
 	active_chapter_id, settings_json, last_hosted_at, created_at, updated_at
 ) VALUES (
@@ -60,7 +60,10 @@ INSERT OR IGNORE INTO classrooms (
 	NULL,
 	'2026-12-18T00:00:00.000Z',
 	'2026-12-18T00:00:00.000Z'
-);
+)
+ON CONFLICT(id) DO UPDATE SET
+	join_code = excluded.join_code,
+	updated_at = excluded.updated_at;
 
 INSERT OR IGNORE INTO classroom_chapters (
 	id, classroom_id, sort_order, title, starting_fen,
