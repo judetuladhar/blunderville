@@ -1,0 +1,122 @@
+<script lang="ts">
+	import { ArrowUpRight, BookMarked, ExternalLink } from '@lucide/svelte';
+	import type { CoachHomeworkSummary } from '$lib/server/dashboard/queries';
+	import type { HomeworkAssignmentRow, HomeworkSourceType } from '$lib/types/db';
+	import { sanitizeHomeworkHref } from '$lib/utils/links';
+
+	let {
+		mode,
+		assignments,
+		coachSummary
+	}: {
+		mode: 'coach' | 'student';
+		assignments: HomeworkAssignmentRow[];
+		coachSummary: CoachHomeworkSummary;
+	} = $props();
+
+	const SOURCE_LABELS: Record<HomeworkSourceType, string> = {
+		youtube: 'YouTube',
+		lichess_study: 'Lichess',
+		google_doc: 'Doc',
+		blunderville_game: 'Game',
+		external: 'Link'
+	};
+
+	const SLOTS = [0, 1, 2, 3] as const;
+</script>
+
+{#if mode === 'student'}
+	<section
+		class="flex flex-col justify-between rounded-lg border p-5 shadow-sm"
+		style="background-color: var(--bg-card); border-color: var(--border-subtle);"
+		aria-label="Pinned homework"
+	>
+		<div class="flex items-center justify-between gap-2">
+			<div class="flex items-center gap-2">
+				<BookMarked class="h-5 w-5" style="color: var(--accent-action);" aria-hidden="true" />
+				<h2 class="text-base font-semibold" style="color: var(--text-primary);">Homework</h2>
+			</div>
+			<span class="text-xs" style="color: var(--text-muted);">Coach pinned</span>
+		</div>
+
+		<div class="mt-3 grid grid-cols-2 gap-2">
+			{#each SLOTS as slotIdx (slotIdx)}
+				{@const item = assignments[slotIdx]}
+				{#if item}
+					{@const safeLink = sanitizeHomeworkHref(item.url)}
+					{#if safeLink}
+						<a
+							href={safeLink.href}
+							target={safeLink.external ? '_blank' : undefined}
+							rel={safeLink.external ? 'noopener noreferrer' : undefined}
+							class="bv-btn flex flex-col justify-between rounded-md border p-2.5 text-left"
+							style="background-color: var(--bg-canvas); border-color: var(--border-subtle);"
+						>
+							<div class="flex items-center justify-between gap-1">
+								<span
+									class="rounded-md border px-1.5 py-0.5 text-[10px] font-semibold"
+									style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent-brand);"
+								>
+									{SOURCE_LABELS[item.source_type]}
+								</span>
+								{#if safeLink.external}
+									<ExternalLink class="h-3 w-3 shrink-0" style="color: var(--text-muted);" aria-hidden="true" />
+								{/if}
+							</div>
+							<p class="mt-2 line-clamp-2 text-xs font-medium" style="color: var(--text-primary);">
+								{item.title}
+							</p>
+						</a>
+					{:else}
+						<div
+							class="flex flex-col justify-between rounded-md border p-2.5 opacity-60"
+							style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+						>
+							<span class="text-[10px] font-semibold" style="color: var(--text-muted);">
+								{SOURCE_LABELS[item.source_type]}
+							</span>
+							<p class="mt-2 line-clamp-2 text-xs" style="color: var(--text-muted);">{item.title}</p>
+						</div>
+					{/if}
+				{:else}
+					<div
+						class="flex items-center justify-center rounded-md border border-dashed p-2.5 text-center text-[11px]"
+						style="border-color: var(--border-subtle); color: var(--text-muted);"
+					>
+						Empty slot
+					</div>
+				{/if}
+			{/each}
+		</div>
+	</section>
+{:else}
+	<a
+		href="/homework"
+		class="bv-btn group flex flex-col justify-between rounded-lg border p-5 shadow-sm hover:shadow-md"
+		style="background-color: var(--bg-card); border-color: var(--border-subtle);"
+	>
+		<div>
+			<div class="flex items-start justify-between gap-3">
+				<div class="flex items-center gap-2.5">
+					<BookMarked class="h-5 w-5" style="color: var(--accent-action);" aria-hidden="true" />
+					<h2 class="text-base font-semibold" style="color: var(--text-primary);">
+						Assigned Homework
+					</h2>
+				</div>
+				<ArrowUpRight class="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" style="color: var(--text-muted);" aria-hidden="true" />
+			</div>
+
+			<p class="mt-3 text-sm" style="color: var(--text-muted);">
+				Manage pinned study links and practice assignments for your students.
+			</p>
+		</div>
+
+		<div
+			class="mt-4 flex items-center gap-4 border-t pt-3 text-xs"
+			style="border-color: var(--border-subtle); color: var(--text-muted);"
+		>
+			<span><strong style="color: var(--text-primary);">{coachSummary.managedStudentCount}</strong> students</span>
+			<span><strong style="color: var(--text-primary);">{coachSummary.assignedCount}</strong> pinned items</span>
+		</div>
+	</a>
+{/if}

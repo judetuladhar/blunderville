@@ -149,3 +149,24 @@ INSERT OR IGNORE INTO homework_assignments (
 	'/analysis?chapter=chap_najdorf_1',
 	'2026-12-18T00:00:00.000Z'
 );
+
+INSERT OR IGNORE INTO friendships (
+	id, requester_id, addressee_id, status, created_at, updated_at
+) VALUES (
+	'fr_coach_alex',
+	'user_coach_jude',
+	'user_student_alex',
+	'accepted',
+	'2026-12-18T00:00:00.000Z',
+	'2026-12-18T00:00:00.000Z'
+);
+
+INSERT OR IGNORE INTO classroom_participants_history (
+	classroom_id, user_id, role_in_room, first_joined_at, last_joined_at
+) VALUES (
+	'cls_sicilian_basics',
+	'user_student_alex',
+	'student',
+	'2026-12-18T00:00:00.000Z',
+	'2026-12-18T00:00:00.000Z'
+);

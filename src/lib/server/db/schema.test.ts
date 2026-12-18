@@ -113,13 +113,13 @@ describe('D1 Schema v1 & Local Seed', () => {
 
 		db.prepare(
 			`INSERT INTO friendships (id, requester_id, addressee_id, status, created_at, updated_at)
-			 VALUES ('fr_1', 'user_coach_jude', 'user_student_alex', 'accepted', '2026-12-18T00:00:00Z', '2026-12-18T00:00:00Z')`
+			 VALUES ('fr_1', 'user_admin_jude', 'user_student_alex', 'accepted', '2026-12-18T00:00:00Z', '2026-12-18T00:00:00Z')`
 		).run();
 
 		expect(() => {
 			db.prepare(
 				`INSERT INTO friendships (id, requester_id, addressee_id, status, created_at, updated_at)
-				 VALUES ('fr_2', 'user_student_alex', 'user_coach_jude', 'pending', '2026-12-18T00:00:00Z', '2026-12-18T00:00:00Z')`
+				 VALUES ('fr_2', 'user_student_alex', 'user_admin_jude', 'pending', '2026-12-18T00:00:00Z', '2026-12-18T00:00:00Z')`
 			).run();
 		}).toThrow();
 	});
