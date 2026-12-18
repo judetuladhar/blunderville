@@ -95,7 +95,7 @@ describe('D1 Schema v1 & Local Seed', () => {
 		expect(() => {
 			db.prepare(
 				`INSERT INTO classrooms (id, coach_id, title, join_code, created_at, updated_at)
-				 VALUES ('cls_dup', 'user_coach_jude', 'Dup', 'bishop', '2026-12-18T00:00:00Z', '2026-12-18T00:00:00Z')`
+				 VALUES ('cls_dup', 'user_coach_jude', 'Dup', 'castle', '2026-12-18T00:00:00Z', '2026-12-18T00:00:00Z')`
 			).run();
 		}).toThrow();
 	});
