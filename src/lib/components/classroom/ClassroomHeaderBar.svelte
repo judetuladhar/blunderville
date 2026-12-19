@@ -1,0 +1,223 @@
+<script lang="ts">
+	import {
+		ArrowLeft,
+		Check,
+		Copy,
+		Eye,
+		Hand,
+		Play,
+		Radio,
+		RefreshCw,
+		Snowflake,
+		Square
+	} from '@lucide/svelte';
+	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
+	import type { SocketStatus } from '$lib/live/classroomSocket.svelte';
+	import type { ClassroomStatus } from '$lib/types/db';
+
+	let {
+		title,
+		joinCode,
+		status,
+		globalFreeze,
+		isCoach,
+		isAuthenticated,
+		socketStatus,
+		latencyMs,
+		followCoach,
+		handRaised,
+		cloning,
+		clonedStudyId,
+		onToggleFollowCoach,
+		onToggleRaiseHand,
+		onCloneToStudies,
+		onSyncEveryone,
+		onToggleGlobalFreeze,
+		onEndSession,
+		onReopenSession
+	}: {
+		title: string;
+		joinCode: string;
+		status: ClassroomStatus;
+		globalFreeze: boolean;
+		isCoach: boolean;
+		isAuthenticated: boolean;
+		socketStatus: SocketStatus;
+		latencyMs: number | null;
+		followCoach: boolean;
+		handRaised: boolean;
+		cloning: boolean;
+		clonedStudyId: string | null;
+		onToggleFollowCoach: () => void;
+		onToggleRaiseHand: () => void;
+		onCloneToStudies: () => void;
+		onSyncEveryone: () => void;
+		onToggleGlobalFreeze: () => void;
+		onEndSession: () => void;
+		onReopenSession: () => void;
+	} = $props();
+
+	let copied = $state(false);
+
+	async function copyCode(): Promise<void> {
+		try {
+			await navigator.clipboard.writeText(joinCode);
+			copied = true;
+			setTimeout(() => (copied = false), 1500);
+		} catch {
+			// Clipboard unavailable
+		}
+	}
+</script>
+
+<header
+	class="rounded-lg border px-4 py-3 shadow-sm"
+	style="background-color: var(--bg-card); border-color: var(--border-subtle);"
+>
+	<div class="flex flex-wrap items-center justify-between gap-3">
+		<div class="flex min-w-0 items-center gap-3">
+			<a
+				href={isAuthenticated ? '/dashboard' : '/'}
+				class="bv-btn inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium"
+				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+			>
+				<ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
+				<span>{isAuthenticated ? 'Dashboard' : 'Home'}</span>
+			</a>
+
+			<div class="min-w-0">
+				<div class="flex flex-wrap items-center gap-2">
+					<h1 class="truncate text-base font-bold sm:text-lg" style="color: var(--text-primary);">
+						{title}
+					</h1>
+					<span
+						class="rounded-md border px-2 py-0.5 text-[11px] font-bold uppercase"
+						style={status === 'live'
+							? globalFreeze
+								? 'background-color: rgba(45, 108, 223, 0.12); border-color: rgba(45, 108, 223, 0.35); color: #1d4ed8;'
+								: 'background-color: rgba(46, 125, 91, 0.12); border-color: rgba(46, 125, 91, 0.35); color: var(--accent-action);'
+							: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);'}
+					>
+						{status === 'live' ? (globalFreeze ? 'FROZEN' : 'LIVE') : 'ENDED'}
+					</span>
+				</div>
+
+				<div class="mt-0.5 flex flex-wrap items-center gap-2 text-xs" style="color: var(--text-muted);">
+					<button
+						type="button"
+						onclick={copyCode}
+						class="inline-flex items-center gap-1 font-mono font-bold tracking-wider cursor-pointer"
+						style="color: var(--accent-brand);"
+					>
+						<span>{joinCode}</span>
+						{#if copied}
+							<Check class="h-3 w-3" aria-hidden="true" />
+						{:else}
+							<Copy class="h-3 w-3" aria-hidden="true" />
+						{/if}
+					</button>
+					<span>|</span>
+					<span class="inline-flex items-center gap-1 capitalize">
+						<Radio class="h-3 w-3" aria-hidden="true" />
+						<span>{socketStatus.replaceAll('_', ' ')}</span>
+						{#if latencyMs !== null}
+							<span class="font-mono">({latencyMs}ms)</span>
+						{/if}
+					</span>
+				</div>
+			</div>
+		</div>
+
+		<div class="flex flex-wrap items-center gap-2">
+			{#if isCoach}
+				{#if status === 'live'}
+					<button
+						type="button"
+						onclick={onSyncEveryone}
+						class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
+						style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+					>
+						<RefreshCw class="h-3.5 w-3.5" aria-hidden="true" />
+						<span>Sync Everyone</span>
+					</button>
+					<button
+						type="button"
+						onclick={onToggleGlobalFreeze}
+						aria-pressed={globalFreeze}
+						class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
+						style={globalFreeze
+							? 'background-color: var(--accent-brand); border-color: var(--accent-brand); color: #FFFDF8;'
+							: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}
+					>
+						<Snowflake class="h-3.5 w-3.5" aria-hidden="true" />
+						<span>{globalFreeze ? 'Unfreeze All' : 'Freeze All'}</span>
+					</button>
+					<button
+						type="button"
+						onclick={onEndSession}
+						class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
+						style="background-color: rgba(200, 62, 59, 0.12); border-color: rgba(200, 62, 59, 0.35); color: #b91c1c;"
+					>
+						<Square class="h-3.5 w-3.5" aria-hidden="true" />
+						<span>End Session</span>
+					</button>
+				{:else}
+					<button
+						type="button"
+						onclick={onReopenSession}
+						class="bv-btn inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold text-[#FFFDF8] cursor-pointer"
+						style="background-color: var(--accent-action);"
+					>
+						<Play class="h-3.5 w-3.5" aria-hidden="true" />
+						<span>Reopen Live</span>
+					</button>
+				{/if}
+			{:else}
+				{#if status === 'live'}
+					<button
+						type="button"
+						onclick={onToggleFollowCoach}
+						aria-pressed={followCoach}
+						class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
+						style={followCoach
+							? 'background-color: var(--accent-action); border-color: var(--accent-action); color: #FFFDF8;'
+							: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}
+					>
+						<Eye class="h-3.5 w-3.5" aria-hidden="true" />
+						<span>{followCoach ? 'Following Coach' : 'Detached (Follow)'}</span>
+					</button>
+					<button
+						type="button"
+						onclick={onToggleRaiseHand}
+						aria-pressed={handRaised}
+						class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
+						style={handRaised
+							? 'background-color: var(--accent-brand); border-color: var(--accent-brand); color: #FFFDF8;'
+							: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}
+					>
+						<Hand class="h-3.5 w-3.5" aria-hidden="true" />
+						<span>{handRaised ? 'Hand Raised' : 'Raise Hand'}</span>
+					</button>
+				{/if}
+				{#if isAuthenticated}
+					<button
+						type="button"
+						disabled={cloning}
+						onclick={onCloneToStudies}
+						class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-60"
+						style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+					>
+						{#if clonedStudyId}
+							<Check class="h-3.5 w-3.5" style="color: var(--accent-action);" aria-hidden="true" />
+							<span>Cloned to Studies</span>
+						{:else}
+							<span>{cloning ? 'Cloning...' : 'Clone to My Studies'}</span>
+						{/if}
+					</button>
+				{/if}
+			{/if}
+
+			<ThemeToggle />
+		</div>
+	</div>
+</header>

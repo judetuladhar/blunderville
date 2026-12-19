@@ -89,6 +89,20 @@ export function resolveEffectivePermissions(
 		};
 	}
 
+	if (state.status === 'ended') {
+		return {
+			isCoach: false,
+			frozen: false,
+			canMove: false,
+			canAnnotate: false,
+			canChat: false,
+			canEditName: false,
+			moveVisibility: 'full',
+			canUseEngine: state.settings.allowEngineEval,
+			canUseOpeningsDb: state.settings.allowOpeningsDb
+		};
+	}
+
 	const override = state.studentOverrides[actorId];
 	const frozen = state.globalFreeze || Boolean(override?.frozen);
 	const guestAllowed = role !== 'guest' || state.settings.guestCanMove;

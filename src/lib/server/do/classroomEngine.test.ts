@@ -187,6 +187,17 @@ describe('Milestone 2.4a: Live Classroom DO Engine, Visibility Masks & Room APIs
 		expect(rawC).not.toContain('"e4"');
 		expect(rawC).not.toContain('"e5"');
 		expect(rawC).not.toContain('"Nc6"');
+
+		// Ending the session over WebSocket unlocks full read-only archive for students without coachNotes
+		const endedState = applyClientIntent(state, coach, { type: 'end_session' }).state;
+		const endedB = projectStateForActor(endedState, studentB.actorId, 'student');
+		expect(endedB.effectivePermissions.canMove).toBe(false);
+		expect(endedB.effectivePermissions.canAnnotate).toBe(false);
+		expect(endedB.effectivePermissions.canChat).toBe(false);
+		expect(endedB.effectivePermissions.moveVisibility).toBe('full');
+		const rawEndedB = JSON.stringify(endedB);
+		expect(rawEndedB).toContain('"Nc6"');
+		expect(rawEndedB).not.toContain('Secret Coach Tip');
 	});
 
 	it('survives storage reload, checkpoints to D1 on end_session, and syncs newer Prep Studio edits', async () => {
