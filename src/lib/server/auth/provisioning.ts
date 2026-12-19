@@ -194,8 +194,8 @@ export async function createStudentAccount(
 	if (actor.roles.isCoach) {
 		await execute(
 			db,
-			`INSERT INTO coach_students (coach_id, student_id, coach_note, created_at)
-			 VALUES (?, ?, ?, ?)`,
+			`INSERT INTO coach_students (coach_id, student_id, coach_note, allow_password_reset, created_at)
+			 VALUES (?, ?, ?, 1, ?)`,
 			[actor.id, id, normalizeOptionalHandle(input.coachNote), now]
 		);
 	}
@@ -230,6 +230,21 @@ export async function resetStudentPassword(
 			'FORBIDDEN',
 			'You do not have permission to reset this student password.'
 		);
+	}
+
+	if (!actor.roles.isAdmin) {
+		const link = await queryFirst<{ allow_password_reset: number }>(
+			db,
+			`SELECT allow_password_reset FROM coach_students WHERE coach_id = ? AND student_id = ?`,
+			[actor.id, studentId]
+		);
+		if (!link || link.allow_password_reset !== 1) {
+			throw new AuthServiceError(
+				403,
+				'FORBIDDEN',
+				'This student has not enabled password-reset permission for you.'
+			);
+		}
 	}
 
 	const passwordHash = await hashPassword(newPassword);

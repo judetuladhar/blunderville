@@ -70,6 +70,8 @@ export function mapUserRow(row: UserRow): User {
 		chesscomUsername: row.chesscom_username,
 		lichessUsername: row.lichess_username,
 		bio: row.bio,
+		selfReportedElo: row.self_reported_elo ?? null,
+		cachedElo: row.cached_elo ?? null,
 		themePrefs: parseJsonSafe<ThemePrefs>(row.theme_prefs_json, DEFAULT_THEME_PREFS),
 		createdByUserId: row.created_by_user_id,
 		lastSeenAt: row.last_seen_at,

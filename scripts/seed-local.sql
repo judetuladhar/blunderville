@@ -41,13 +41,16 @@ INSERT INTO users (
 ON CONFLICT(id) DO UPDATE SET
 	connect_code = COALESCE(users.connect_code, excluded.connect_code);
 
-INSERT OR IGNORE INTO coach_students (coach_id, student_id, coach_note, created_at)
+INSERT INTO coach_students (coach_id, student_id, coach_note, allow_password_reset, created_at)
 VALUES (
 	'user_coach_jude',
 	'user_student_alex',
 	'Focus on Najdorf e5 pawn breaks and rook endgames.',
+	1,
 	'2026-12-18T00:00:00.000Z'
-);
+)
+ON CONFLICT(coach_id, student_id) DO UPDATE SET
+	allow_password_reset = 1;
 
 INSERT INTO classrooms (
 	id, coach_id, title, description, join_code, visibility, status,

@@ -173,6 +173,8 @@ export interface UserRow {
 	chesscom_username: string | null;
 	lichess_username: string | null;
 	bio: string | null;
+	self_reported_elo: number | null;
+	cached_elo: number | null;
 	theme_prefs_json: string;
 	created_by_user_id: string | null;
 	last_seen_at: string | null;
@@ -196,6 +198,8 @@ export interface User {
 	chesscomUsername: string | null;
 	lichessUsername: string | null;
 	bio: string | null;
+	selfReportedElo: number | null;
+	cachedElo: number | null;
 	themePrefs: ThemePrefs;
 	createdByUserId: string | null;
 	lastSeenAt: string | null;
@@ -214,6 +218,7 @@ export interface CoachStudentRow {
 	coach_id: string;
 	student_id: string;
 	coach_note: string | null;
+	allow_password_reset: SqlBool;
 	created_at: string;
 }
 
