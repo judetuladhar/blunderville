@@ -50,6 +50,7 @@ export interface ClassroomRoomState {
 	coachActiveChapterId: string;
 	chapters: LiveChapterState[];
 	studentOverrides: Record<string, ParticipantPermissionsOverride>;
+	participantNameOverrides?: Record<string, string>;
 	handsRaised: Record<string, boolean>;
 	chat: LiveChatMessage[];
 	dirty: boolean;
@@ -80,6 +81,7 @@ export function resolveEffectivePermissions(
 			isCoach: true,
 			frozen: false,
 			canMove: true,
+			canFreeEdit: true,
 			canAnnotate: true,
 			canChat: true,
 			canEditName: false,
@@ -94,6 +96,7 @@ export function resolveEffectivePermissions(
 			isCoach: false,
 			frozen: false,
 			canMove: false,
+			canFreeEdit: false,
 			canAnnotate: false,
 			canChat: false,
 			canEditName: false,
@@ -105,15 +108,15 @@ export function resolveEffectivePermissions(
 
 	const override = state.studentOverrides[actorId];
 	const frozen = state.globalFreeze || Boolean(override?.frozen);
-	const guestAllowed = role !== 'guest' || state.settings.guestCanMove;
 
 	return {
 		isCoach: false,
 		frozen,
-		canMove: !frozen && (override?.canMove ?? (state.settings.allowStudentMoves && guestAllowed)),
+		canMove: !frozen && (override?.canMove ?? state.settings.allowStudentMoves),
+		canFreeEdit: !frozen && (override?.canFreeEdit ?? state.settings.allowStudentFreeEdit),
 		canAnnotate: !frozen && (override?.canAnnotate ?? state.settings.allowStudentNotations),
-		canChat: !frozen,
-		canEditName: !frozen && role === 'guest' && state.settings.allowNameEdit,
+		canChat: !frozen && !state.settings.chatMuted && !override?.chatMuted,
+		canEditName: false,
 		moveVisibility: override?.moveVisibility ?? state.settings.studentMoveVisibility,
 		canUseEngine: !frozen && (override?.canUseEngine ?? state.settings.allowEngineEval),
 		canUseOpeningsDb: !frozen && (override?.canUseOpeningsDb ?? state.settings.allowOpeningsDb)
@@ -256,16 +259,23 @@ export function applyClientIntent(
 
 		case 'send_chat': {
 			if (!perms.canChat) {
-				return noOp(state, 'FROZEN', 'Chat is disabled while you are frozen.');
+				return noOp(
+					state,
+					perms.frozen ? 'FROZEN' : 'CHAT_MUTED',
+					perms.frozen
+						? 'Chat is disabled while you are frozen.'
+						: 'Chat is currently muted by the coach.'
+				);
 			}
 			const text = frame.text.trim().slice(0, 500);
 			if (!text) {
 				return noOp(state, 'INVALID_CHAT', 'Chat message cannot be empty.');
 			}
+			const displayName = state.participantNameOverrides?.[actor.actorId] ?? actor.displayName;
 			const chatMessage: LiveChatMessage = {
 				id: `msg_${crypto.randomUUID().slice(0, 8)}`,
 				actorId: actor.actorId,
-				displayName: actor.displayName,
+				displayName,
 				roleInRoom: actor.roleInRoom,
 				text,
 				createdAt: now
@@ -456,8 +466,8 @@ export function applyClientIntent(
 		}
 
 		case 'free_edit_fen': {
-			if (!isCoach) {
-				return noOp(state, 'FORBIDDEN', 'Only the coach can free-edit the board.');
+			if (!isCoach && !perms.canFreeEdit) {
+				return noOp(state, 'FORBIDDEN', 'Free movement is locked for you.');
 			}
 			if (!isValidBoardFen(frame.fen)) {
 				return noOp(state, 'INVALID_FEN', 'Invalid board FEN.');
@@ -556,6 +566,69 @@ export function applyClientIntent(
 					chapterId: state.coachActiveChapterId,
 					nodeId: activeChapter?.coachCursorNodeId ?? 'root'
 				}
+			};
+		}
+
+		case 'sync_and_freeze': {
+			if (!isCoach) {
+				return noOp(state, 'FORBIDDEN', 'Only the coach can freeze the room.');
+			}
+			const activeChapter =
+				state.chapters.find((c) => c.id === state.coachActiveChapterId) ?? state.chapters[0];
+			return {
+				state: { ...state, globalFreeze: frame.freeze, dirty: true },
+				changed: true,
+				persistToD1Now: false,
+				dirtyForD1: true,
+				broadcastState: true,
+				broadcastPresence: true,
+				...(frame.freeze
+					? {
+							syncPulse: {
+								chapterId: state.coachActiveChapterId,
+								nodeId: activeChapter?.coachCursorNodeId ?? 'root'
+							}
+						}
+					: {})
+			};
+		}
+
+		case 'coach_rename_participant': {
+			if (!isCoach) {
+				return noOp(state, 'FORBIDDEN', 'Only the coach can rename participants.');
+			}
+			const nextName = frame.displayName.trim().slice(0, 32);
+			if (!nextName) {
+				return noOp(state, 'INVALID_NAME', 'Display name cannot be empty.');
+			}
+			return {
+				state: {
+					...state,
+					participantNameOverrides: {
+						...(state.participantNameOverrides ?? {}),
+						[frame.targetActorId]: nextName
+					}
+				},
+				changed: true,
+				persistToD1Now: false,
+				dirtyForD1: false,
+				broadcastState: false,
+				broadcastPresence: true
+			};
+		}
+
+		case 'delete_chat_message': {
+			if (!isCoach) {
+				return noOp(state, 'FORBIDDEN', 'Only the coach can delete chat messages.');
+			}
+			const nextChat = state.chat.filter((m) => m.id !== frame.messageId);
+			return {
+				state: { ...state, chat: nextChat },
+				changed: nextChat.length !== state.chat.length,
+				persistToD1Now: false,
+				dirtyForD1: false,
+				broadcastState: true,
+				broadcastPresence: false
 			};
 		}
 

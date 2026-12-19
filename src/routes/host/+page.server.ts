@@ -2,6 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { requireCoach } from '$lib/server/auth/guards';
 import { getDb } from '$lib/server/db/client';
+import type { HostAccessPreset } from '$lib/types/db';
 import {
 	HostLaunchError,
 	launchHostedClassroom,
@@ -32,6 +33,14 @@ export const actions: Actions = {
 		const description = String(formData.get('description') ?? '');
 		const visibilityRaw = String(formData.get('visibility') ?? 'invite_only');
 		const joinCode = String(formData.get('joinCode') ?? '');
+		const presetRaw = String(formData.get('accessPreset') ?? 'standard');
+		const accessPreset: HostAccessPreset | 'keep' =
+			presetRaw === 'lock_all' ||
+			presetRaw === 'standard' ||
+			presetRaw === 'unlock_all' ||
+			presetRaw === 'keep'
+				? presetRaw
+				: 'standard';
 		const inviteStudentIds = formData
 			.getAll('inviteStudentIds')
 			.map((v) => String(v))
@@ -44,7 +53,8 @@ export const actions: Actions = {
 				description,
 				visibility: visibilityRaw === 'public' ? 'public' : 'invite_only',
 				joinCode,
-				inviteStudentIds
+				inviteStudentIds,
+				accessPreset
 			});
 			throw redirect(303, `/rooms/${result.joinCode}`);
 		} catch (err) {

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { isEditableEventTarget } from '$lib/chess/boardGeometry';
 	import type { EvalResponse } from '$lib/chess/evalClient';
 	import {
 		EMPTY_ANNOTATIONS,
@@ -12,6 +11,12 @@
 	import ClassroomHeaderBar from '$lib/components/classroom/ClassroomHeaderBar.svelte';
 	import ClassroomLeftSidebar from '$lib/components/classroom/ClassroomLeftSidebar.svelte';
 	import ClassroomRightSidebar from '$lib/components/classroom/ClassroomRightSidebar.svelte';
+	import {
+		applyOptimisticFreeEditFen,
+		applyOptimisticMove,
+		handleClassroomShortcut,
+		type OptimisticOverlay
+	} from '$lib/live/classroomHelpers';
 	import { ClassroomSocketClient } from '$lib/live/classroomSocket.svelte';
 	import type { PageData } from './$types';
 
@@ -30,6 +35,7 @@
 	let clonedStudyId = $state<string | null>(null);
 	let actionError = $state<string | null>(null);
 	let initializedRoomId = $state('');
+	let optimisticOverlay = $state<OptimisticOverlay | null>(null);
 
 	$effect(() => {
 		if (initializedRoomId !== data.room.id) {
@@ -43,9 +49,13 @@
 
 	$effect(() => {
 		socket.connect(data.room.joinCode);
-		return () => {
-			socket.disconnect();
-		};
+		return () => socket.disconnect();
+	});
+
+	$effect(() => {
+		socket.stateVersion;
+		socket.errorVersion;
+		optimisticOverlay = null;
 	});
 
 	let roomState = $derived(socket.roomState ?? data.initialState);
@@ -59,16 +69,22 @@
 			roomState.chapters[0]
 	);
 
-	// Safeguard: fall back cleanly if a permission update pruned the student's current node.
+	let displayedTree = $derived(
+		optimisticOverlay && optimisticOverlay.chapterId === activeChapter.id
+			? optimisticOverlay.tree
+			: activeChapter.moveTree
+	);
+
 	let safeViewNodeId = $derived(
-		activeChapter && activeChapter.moveTree.nodes[viewNodeId]
-			? viewNodeId
-			: (activeChapter?.moveTree.activeNodeId ?? activeChapter?.moveTree.rootId ?? 'root')
+		optimisticOverlay && optimisticOverlay.chapterId === activeChapter.id
+			? optimisticOverlay.nodeId
+			: displayedTree.nodes[viewNodeId]
+				? viewNodeId
+				: (displayedTree.activeNodeId ?? displayedTree.rootId ?? 'root')
 	);
 
 	let activeNode = $derived(
-		activeChapter.moveTree.nodes[safeViewNodeId] ??
-			activeChapter.moveTree.nodes[activeChapter.moveTree.rootId]
+		displayedTree.nodes[safeViewNodeId] ?? displayedTree.nodes[displayedTree.rootId]
 	);
 
 	let lastMove = $derived(
@@ -108,6 +124,7 @@
 	});
 
 	function selectChapter(chapterId: string): void {
+		optimisticOverlay = null;
 		if (isCoach && !roomEnded) {
 			socket.selectChapter(chapterId);
 			return;
@@ -121,6 +138,7 @@
 	}
 
 	function selectNode(nodeId: string): void {
+		optimisticOverlay = null;
 		if (isCoach && !roomEnded) {
 			socket.navigateNode(activeChapter.id, nodeId);
 			return;
@@ -129,36 +147,32 @@
 		viewNodeId = nodeId;
 	}
 
-	function stepStart(): void {
-		selectNode(activeChapter.moveTree.rootId);
-	}
-
-	function stepBack(): void {
-		if (activeNode.parentId) selectNode(activeNode.parentId);
-	}
-
-	function stepForward(): void {
-		const nextId = activeNode.childrenIds[0];
-		if (nextId) selectNode(nextId);
-	}
-
-	function stepEnd(): void {
-		let cursor = activeNode;
-		while (cursor.childrenIds[0] && activeChapter.moveTree.nodes[cursor.childrenIds[0]]) {
-			cursor = activeChapter.moveTree.nodes[cursor.childrenIds[0]];
+	function handlePlayMove(from: string, to: string, promo?: PromotionPiece): void {
+		const next = applyOptimisticMove(
+			activeChapter.id,
+			displayedTree,
+			activeNode.id,
+			from,
+			to,
+			promo
+		);
+		if (next) {
+			optimisticOverlay = next;
+			viewNodeId = next.nodeId;
 		}
-		selectNode(cursor.id);
+		socket.playMove(activeChapter.id, from, to, promo);
+	}
+
+	function handleFreeEditFen(nextFen: string): void {
+		const next = applyOptimisticFreeEditFen(activeChapter.id, nextFen);
+		optimisticOverlay = next;
+		viewNodeId = next.nodeId;
+		socket.freeEditFen(activeChapter.id, nextFen);
 	}
 
 	function handleAnnotationsChange(next: BoardAnnotations): void {
 		if (roomEnded || (!isCoach && !perms.canAnnotate)) return;
 		socket.setAnnotations(activeChapter.id, activeNode.id, next);
-	}
-
-	function handlePlayUci(uci: string): void {
-		if (uci.length < 4 || roomEnded) return;
-		const promo = uci.length > 4 ? (uci[4] as PromotionPiece) : undefined;
-		socket.playMove(activeChapter.id, uci.slice(0, 2), uci.slice(2, 4), promo);
 	}
 
 	async function handleCloneToStudies(): Promise<void> {
@@ -182,29 +196,25 @@
 		}
 	}
 
-	function handleKeyDown(event: KeyboardEvent): void {
-		if (event.metaKey || event.ctrlKey || event.altKey || isEditableEventTarget(event.target)) {
-			return;
+	function stepEnd(): void {
+		let cursor = activeNode;
+		while (cursor.childrenIds[0] && displayedTree.nodes[cursor.childrenIds[0]]) {
+			cursor = displayedTree.nodes[cursor.childrenIds[0]];
 		}
-		if (event.key === 'f' || event.key === 'F') {
-			orientation = orientation === 'w' ? 'b' : 'w';
-		} else if (event.key === 'ArrowLeft') {
-			event.preventDefault();
-			stepBack();
-		} else if (event.key === 'ArrowRight') {
-			event.preventDefault();
-			stepForward();
-		} else if (event.key === 'Home') {
-			event.preventDefault();
-			stepStart();
-		} else if (event.key === 'End') {
-			event.preventDefault();
-			stepEnd();
-		}
+		selectNode(cursor.id);
 	}
 </script>
 
-<svelte:window onkeydown={handleKeyDown} />
+<svelte:window
+	onkeydown={(event) =>
+		handleClassroomShortcut(event, {
+			onFlip: () => (orientation = orientation === 'w' ? 'b' : 'w'),
+			onBack: () => activeNode.parentId && selectNode(activeNode.parentId),
+			onForward: () => activeNode.childrenIds[0] && selectNode(activeNode.childrenIds[0]),
+			onStart: () => selectNode(displayedTree.rootId),
+			onEnd: stepEnd
+		})}
+/>
 
 <div class="min-h-screen px-3 py-4 sm:px-5">
 	<div class="mx-auto max-w-[1440px] space-y-4">
@@ -231,26 +241,19 @@
 			onToggleRaiseHand={() => socket.toggleRaiseHand()}
 			onCloneToStudies={handleCloneToStudies}
 			onSyncEveryone={() => socket.syncEveryoneToCoach()}
-			onToggleGlobalFreeze={() => socket.updateRoomSettings({}, !roomState.globalFreeze)}
+			onSyncAndFreeze={(freeze) => socket.syncAndFreeze(freeze)}
 			onEndSession={() => socket.endSession()}
 			onReopenSession={() => socket.reopenSession()}
 		/>
 
 		{#if socket.status === 'unsupported_dev_mode'}
-			<p
-				class="rounded-md border px-3 py-2 text-xs"
-				style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-muted);"
-			>
+			<p class="rounded-md border px-3 py-2 text-xs" style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-muted);">
 				Running in <code class="font-mono">vite dev</code> archive mode. Run <code class="font-mono">npm run preview</code> and open <code class="font-mono">http://localhost:8787</code> for live multi-tab WebSockets.
 			</p>
 		{/if}
 
 		{#if socket.lastError || actionError}
-			<p
-				role="alert"
-				class="rounded-md border px-3 py-2 text-xs font-medium"
-				style="background-color: rgba(200, 62, 59, 0.08); border-color: rgba(200, 62, 59, 0.35); color: #b91c1c;"
-			>
+			<p role="alert" class="rounded-md border px-3 py-2 text-xs font-medium" style="background-color: rgba(200, 62, 59, 0.08); border-color: rgba(200, 62, 59, 0.35); color: #b91c1c;">
 				{actionError ?? socket.lastError}
 			</p>
 		{/if}
@@ -262,7 +265,6 @@
 				participants={socket.participants}
 				selfActorId={data.actor.id}
 				{isCoach}
-				canEditName={perms.canEditName}
 				canChat={perms.canChat}
 				frozen={perms.frozen}
 				{roomEnded}
@@ -271,9 +273,11 @@
 				chat={roomState.chat}
 				onSelectChapter={selectChapter}
 				onAddChapter={(t, m, p) => socket.addLiveChapter(t, m, p)}
-				onRenameGuest={(name) => socket.updateGuestName(name)}
+				onRenameParticipant={(id, name) => socket.coachRenameParticipant(id, name)}
 				onSetOverride={(id, ov, clear) => socket.setStudentOverride(id, ov, clear)}
 				onSendChat={(text) => socket.sendChat(text)}
+				onToggleChatMute={() => socket.updateRoomSettings({ chatMuted: !roomState.settings.chatMuted })}
+				onDeleteMessage={(msgId) => socket.deleteChatMessage(msgId)}
 			/>
 
 			<ClassroomBoardColumn
@@ -284,18 +288,20 @@
 				{engineArrows}
 				topEvalLine={evalData?.status === 'ok' && (isCoach || perms.canUseEngine) ? (evalData.lines[0] ?? null) : null}
 				activeGlyph={showBoardBadges ? (activeNode.glyph ?? null) : null}
-				readOnly={roomEnded || (!isCoach && !perms.canMove)}
+				readOnly={roomEnded || (!isCoach && !perms.canMove && !perms.canFreeEdit)}
+				allowArrows={!roomEnded && (isCoach || perms.canAnnotate)}
+				canFreeEdit={perms.canFreeEdit}
 				{isCoach}
 				{roomEnded}
 				roomSettings={roomState.settings}
 				onFlip={() => (orientation = orientation === 'w' ? 'b' : 'w')}
-				onStepStart={stepStart}
-				onStepBack={stepBack}
-				onStepForward={stepForward}
+				onStepStart={() => selectNode(displayedTree.rootId)}
+				onStepBack={() => activeNode.parentId && selectNode(activeNode.parentId)}
+				onStepForward={() => activeNode.childrenIds[0] && selectNode(activeNode.childrenIds[0])}
 				onStepEnd={stepEnd}
-				onPlayMove={(from, to, promo) => socket.playMove(activeChapter.id, from, to, promo)}
+				onPlayMove={handlePlayMove}
 				onAnnotationsChange={handleAnnotationsChange}
-				onFreeEditFen={(nextFen) => socket.freeEditFen(activeChapter.id, nextFen)}
+				onFreeEditFen={handleFreeEditFen}
 				onUpdateSettings={(patch) => socket.updateRoomSettings(patch)}
 			/>
 
@@ -305,20 +311,23 @@
 				joinCode={roomState.joinCode}
 				isAuthenticated={data.actor.kind === 'user'}
 				initialNote={data.initialNote}
-				moveTree={activeChapter.moveTree}
+				moveTree={displayedTree}
 				{activeNode}
 				coachNotes={activeChapter.coachNotes ?? ''}
 				permissions={perms}
 				{roomEnded}
 				bind:showBoardBadges
 				onSelectNode={selectNode}
-				onSetGlyphsOrComment={(nodeId, patch) =>
-					socket.setGlyphsOrComment(activeChapter.id, nodeId, patch)}
+				onSetGlyphsOrComment={(nodeId, patch) => socket.setGlyphsOrComment(activeChapter.id, nodeId, patch)}
 				onEvalUpdate={(dataOut, show) => {
 					evalData = dataOut;
 					showEvalArrows = show;
 				}}
-				onPlayUci={handlePlayUci}
+				onPlayUci={(uci) => {
+					if (uci.length < 4 || roomEnded) return;
+					const promo = uci.length > 4 ? (uci[4] as PromotionPiece) : undefined;
+					handlePlayMove(uci.slice(0, 2), uci.slice(2, 4), promo);
+				}}
 			/>
 		</div>
 	</div>

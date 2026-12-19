@@ -31,6 +31,7 @@
 		activeGlyph = null,
 		showBoardBadges = true,
 		readOnly = false,
+		allowArrows = true,
 		freeEditMode = false,
 		freeEditBrush = null,
 		onMove,
@@ -47,6 +48,7 @@
 		activeGlyph?: MoveGlyph | null;
 		showBoardBadges?: boolean;
 		readOnly?: boolean;
+		allowArrows?: boolean;
 		freeEditMode?: boolean;
 		freeEditBrush?: FreeEditBrush;
 		onMove?: (from: string, to: string) => void;
@@ -110,7 +112,7 @@
 		if (!sq) return;
 
 		if (event.button === 2) {
-			if (readOnly) return;
+			if (!allowArrows) return;
 			event.preventDefault();
 			arrowStart = sq;
 			arrowHover = sq;

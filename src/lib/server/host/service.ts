@@ -10,11 +10,13 @@ import {
 } from '$lib/server/rooms/joinCode';
 import {
 	DEFAULT_CLASSROOM_SETTINGS,
+	getHostAccessPresetSettings,
 	parseClassroomSettings,
 	type ClassroomRow,
 	type ClassroomSettings,
 	type ClassroomStatus,
 	type ClassroomVisibility,
+	type HostAccessPreset,
 	type User
 } from '$lib/types/db';
 
@@ -58,6 +60,7 @@ export interface LaunchClassroomInput {
 	visibility: ClassroomVisibility;
 	joinCode: string;
 	inviteStudentIds: string[];
+	accessPreset?: HostAccessPreset | 'keep';
 }
 
 export interface LaunchClassroomResult {
@@ -249,13 +252,18 @@ export async function launchHostedClassroom(
 			);
 		}
 
+		const nextSettingsJson =
+			input.accessPreset && input.accessPreset !== 'keep'
+				? JSON.stringify(getHostAccessPresetSettings(input.accessPreset))
+				: existing.settings_json;
+
 		await execute(
 			db,
 			`UPDATE classrooms
 			 SET title = ?, description = ?, visibility = ?, join_code = ?,
-			     status = 'live', last_hosted_at = ?, updated_at = ?
+			     settings_json = ?, status = 'live', last_hosted_at = ?, updated_at = ?
 			 WHERE id = ?`,
-			[title, description, visibility, joinCode, now, now, classroomId]
+			[title, description, visibility, joinCode, nextSettingsJson, now, now, classroomId]
 		);
 	} else {
 		const collision = await queryFirst<{ id: string }>(
@@ -274,6 +282,11 @@ export async function launchHostedClassroom(
 		const chapterId = `ch_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
 		const initialChapter = serializeChapterState(createMoveTree(STARTING_FEN));
 
+		const initialSettings =
+			input.accessPreset && input.accessPreset !== 'keep'
+				? getHostAccessPresetSettings(input.accessPreset)
+				: DEFAULT_CLASSROOM_SETTINGS;
+
 		await execute(
 			db,
 			`INSERT INTO classrooms (
@@ -288,7 +301,7 @@ export async function launchHostedClassroom(
 				joinCode,
 				visibility,
 				chapterId,
-				JSON.stringify(DEFAULT_CLASSROOM_SETTINGS),
+				JSON.stringify(initialSettings),
 				now,
 				now,
 				now

@@ -140,14 +140,15 @@
 				{isStudyMode ? studyTitle : 'Quick Scratchpad'}
 			</span>
 			{#if isStudyMode && isDirty}
-				<span
-					class="rounded-md border px-1.5 py-0.5 text-[10px] font-semibold"
-					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent-brand);"
-				>
-					Unsaved
+				<span class="inline-flex items-center gap-1 text-[11px] font-semibold" style="color: var(--text-muted);">
+					<span class="h-2 w-2 rounded-full" style="background-color: #d97706;"></span>
+					<span>Unsaved</span>
 				</span>
 			{:else if saveMessage}
-				<span class="text-xs" style="color: var(--text-muted);">{saveMessage}</span>
+				<span class="inline-flex items-center gap-1 text-xs" style="color: var(--text-muted);">
+					<span class="h-2 w-2 rounded-full" style="background-color: var(--accent-action);"></span>
+					<span>{saveMessage}</span>
+				</span>
 			{/if}
 		</div>
 

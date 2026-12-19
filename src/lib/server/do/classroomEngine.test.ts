@@ -361,4 +361,92 @@ describe('Milestone 2.4a: Live Classroom DO Engine, Visibility Masks & Room APIs
 		expect(endedStudyRow.chapters_json).toContain('Nf3');
 		expect(endedStudyRow.chapters_json).not.toContain('Hidden Coach Note');
 	});
+
+	it('supports sync_and_freeze, student free-edit, coach rename, and chat mute/delete moderation', async () => {
+		const { platform, storage } = createTestEnv();
+		const db = platform.env.DB;
+		let state = (await loadOrHydrateRoomState(db, storage, 'cls_sicilian_basics'))!;
+
+		const coach: LiveParticipant = {
+			actorId: 'usr_coach_jude',
+			kind: 'user',
+			roleInRoom: 'coach',
+			displayName: 'Coach Jude',
+			connectedAt: 100
+		};
+		const student: LiveParticipant = {
+			actorId: 'usr_student_alex',
+			kind: 'user',
+			roleInRoom: 'student',
+			displayName: 'Alex',
+			connectedAt: 200
+		};
+
+		// Student cannot free-edit until allowStudentFreeEdit is enabled
+		const blockedFree = applyClientIntent(state, student, {
+			type: 'free_edit_fen',
+			chapterId: 'chap_najdorf_1',
+			fen: '4k3/8/8/8/8/8/8/4K3 w - - 0 1'
+		});
+		expect(blockedFree.error?.code).toBe('FORBIDDEN');
+
+		state = applyClientIntent(state, coach, {
+			type: 'update_room_settings',
+			settings: { allowStudentFreeEdit: true }
+		}).state;
+		const allowedFree = applyClientIntent(state, student, {
+			type: 'free_edit_fen',
+			chapterId: 'chap_najdorf_1',
+			fen: '4k3/8/8/8/8/8/8/4K3 w - - 0 1'
+		});
+		expect(allowedFree.error).toBeUndefined();
+		state = allowedFree.state;
+
+		// Coach rename participant updates override & blocks non-coach
+		expect(
+			applyClientIntent(state, student, {
+				type: 'coach_rename_participant',
+				targetActorId: student.actorId,
+				displayName: 'Hack'
+			}).error?.code
+		).toBe('FORBIDDEN');
+		state = applyClientIntent(state, coach, {
+			type: 'coach_rename_participant',
+			targetActorId: student.actorId,
+			displayName: 'GM Alex'
+		}).state;
+		expect(state.participantNameOverrides?.[student.actorId]).toBe('GM Alex');
+
+		// Chat send, delete, and global mute
+		const chatRes = applyClientIntent(state, student, { type: 'send_chat', text: 'Check e5!' });
+		expect(chatRes.chatMessage?.displayName).toBe('GM Alex');
+		state = chatRes.state;
+		expect(state.chat).toHaveLength(1);
+
+		state = applyClientIntent(state, coach, {
+			type: 'delete_chat_message',
+			messageId: chatRes.chatMessage!.id
+		}).state;
+		expect(state.chat).toHaveLength(0);
+
+		state = applyClientIntent(state, coach, {
+			type: 'update_room_settings',
+			settings: { chatMuted: true }
+		}).state;
+		expect(applyClientIntent(state, student, { type: 'send_chat', text: 'Muted' }).error?.code).toBe(
+			'CHAT_MUTED'
+		);
+
+		// sync_and_freeze sets globalFreeze + syncPulse, and unfreeze clears it
+		const frozen = applyClientIntent(state, coach, { type: 'sync_and_freeze', freeze: true });
+		expect(frozen.state.globalFreeze).toBe(true);
+		expect(frozen.syncPulse).toBeDefined();
+
+		const unfrozen = applyClientIntent(frozen.state, coach, {
+			type: 'sync_and_freeze',
+			freeze: false
+		});
+		expect(unfrozen.state.globalFreeze).toBe(false);
+		expect(unfrozen.syncPulse).toBeUndefined();
+	});
 });

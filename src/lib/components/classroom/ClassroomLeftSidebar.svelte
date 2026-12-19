@@ -16,7 +16,6 @@
 		participants,
 		selfActorId,
 		isCoach,
-		canEditName,
 		canChat,
 		frozen,
 		roomEnded,
@@ -25,16 +24,17 @@
 		chat,
 		onSelectChapter,
 		onAddChapter,
-		onRenameGuest,
+		onRenameParticipant,
 		onSetOverride,
-		onSendChat
+		onSendChat,
+		onToggleChatMute,
+		onDeleteMessage
 	}: {
 		chapters: LiveChapterProjection[];
 		activeChapterId: string;
 		participants: LiveParticipant[];
 		selfActorId: string;
 		isCoach: boolean;
-		canEditName: boolean;
 		canChat: boolean;
 		frozen: boolean;
 		roomEnded: boolean;
@@ -43,13 +43,15 @@
 		chat: LiveChatMessage[];
 		onSelectChapter: (chapterId: string) => void;
 		onAddChapter: (title: string, mode: 'blank' | 'fen' | 'pgn', payload?: string) => void;
-		onRenameGuest: (name: string) => void;
+		onRenameParticipant: (targetActorId: string, name: string) => void;
 		onSetOverride: (
 			targetActorId: string,
 			next: ParticipantPermissionsOverride | null,
 			clearHand?: boolean
 		) => void;
 		onSendChat: (text: string) => void;
+		onToggleChatMute: () => void;
+		onDeleteMessage: (messageId: string) => void;
 	} = $props();
 
 	let addOpen = $state(false);
@@ -173,10 +175,9 @@
 						{participant}
 						isSelf={participant.actorId === selfActorId}
 						{isCoach}
-						canEditName={canEditName && participant.actorId === selfActorId}
 						{roomSettings}
 						override={studentOverrides?.[participant.actorId]}
-						{onRenameGuest}
+						{onRenameParticipant}
 						{onSetOverride}
 					/>
 				{/each}
@@ -184,5 +185,15 @@
 		{/if}
 	</div>
 
-	<ClassroomChatBox messages={chat} {canChat} {frozen} {roomEnded} {onSendChat} />
+	<ClassroomChatBox
+		messages={chat}
+		{canChat}
+		{frozen}
+		chatMuted={roomSettings.chatMuted}
+		{isCoach}
+		{roomEnded}
+		{onSendChat}
+		{onToggleChatMute}
+		{onDeleteMessage}
+	/>
 </aside>

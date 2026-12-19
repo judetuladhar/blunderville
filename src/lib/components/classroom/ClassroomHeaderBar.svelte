@@ -32,7 +32,7 @@
 		onToggleRaiseHand,
 		onCloneToStudies,
 		onSyncEveryone,
-		onToggleGlobalFreeze,
+		onSyncAndFreeze,
 		onEndSession,
 		onReopenSession
 	}: {
@@ -52,7 +52,7 @@
 		onToggleRaiseHand: () => void;
 		onCloneToStudies: () => void;
 		onSyncEveryone: () => void;
-		onToggleGlobalFreeze: () => void;
+		onSyncAndFreeze: (freeze: boolean) => void;
 		onEndSession: () => void;
 		onReopenSession: () => void;
 	} = $props();
@@ -90,15 +90,16 @@
 					<h1 class="truncate text-base font-bold sm:text-lg" style="color: var(--text-primary);">
 						{title}
 					</h1>
-					<span
-						class="rounded-md border px-2 py-0.5 text-[11px] font-bold uppercase"
-						style={status === 'live'
-							? globalFreeze
-								? 'background-color: rgba(45, 108, 223, 0.12); border-color: rgba(45, 108, 223, 0.35); color: #1d4ed8;'
-								: 'background-color: rgba(46, 125, 91, 0.12); border-color: rgba(46, 125, 91, 0.35); color: var(--accent-action);'
-							: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);'}
-					>
-						{status === 'live' ? (globalFreeze ? 'FROZEN' : 'LIVE') : 'ENDED'}
+					<span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide" style="color: var(--text-muted);">
+						<span
+							class="h-2 w-2 rounded-full"
+							style={status === 'live'
+								? globalFreeze
+									? 'background-color: #d97706;'
+									: 'background-color: var(--accent-action);'
+								: 'background-color: var(--text-muted);'}
+						></span>
+						<span>{status === 'live' ? (globalFreeze ? 'FROZEN' : 'LIVE') : 'ENDED'}</span>
 					</span>
 				</div>
 
@@ -138,11 +139,11 @@
 						style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
 					>
 						<RefreshCw class="h-3.5 w-3.5" aria-hidden="true" />
-						<span>Sync Everyone</span>
+						<span>Sync</span>
 					</button>
 					<button
 						type="button"
-						onclick={onToggleGlobalFreeze}
+						onclick={() => onSyncAndFreeze(!globalFreeze)}
 						aria-pressed={globalFreeze}
 						class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
 						style={globalFreeze
@@ -150,7 +151,7 @@
 							: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}
 					>
 						<Snowflake class="h-3.5 w-3.5" aria-hidden="true" />
-						<span>{globalFreeze ? 'Unfreeze All' : 'Freeze All'}</span>
+						<span>{globalFreeze ? 'Unfreeze' : 'Sync & Freeze'}</span>
 					</button>
 					<button
 						type="button"

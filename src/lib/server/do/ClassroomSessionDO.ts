@@ -196,42 +196,10 @@ export class ClassroomSessionDO extends DurableObject<ClassroomEnv> {
 		const sockets = this.ctx.getWebSockets();
 
 		if (parsed.type === 'update_guest_name') {
-			const perms = resolveEffectivePermissions(state, att.actorId, att.roleInRoom);
-			if (att.kind !== 'guest') {
-				sendFrame(ws, {
-					type: 'error',
-					code: 'FORBIDDEN',
-					message: 'Only guests can rename inline here.'
-				});
-				return;
-			}
-			if (!perms.canEditName) {
-				sendFrame(ws, {
-					type: 'error',
-					code: 'FORBIDDEN',
-					message: 'Name editing is currently disabled.'
-				});
-				return;
-			}
-			const nextName =
-				typeof parsed.displayName === 'string' ? parsed.displayName.trim().slice(0, 32) : '';
-			if (!nextName) {
-				sendFrame(ws, {
-					type: 'error',
-					code: 'INVALID_NAME',
-					message: 'Display name cannot be empty.'
-				});
-				return;
-			}
-			for (const sock of sockets) {
-				const sockAtt = readAttachment(sock);
-				if (sockAtt && sockAtt.actorId === att.actorId) {
-					sock.serializeAttachment({ ...sockAtt, displayName: nextName });
-				}
-			}
-			broadcastFrame(sockets, {
-				type: 'presence_sync',
-				participants: buildPresenceList(sockets, undefined, state)
+			sendFrame(ws, {
+				type: 'error',
+				code: 'FORBIDDEN',
+				message: 'Only the coach can rename participants.'
 			});
 			return;
 		}

@@ -64,6 +64,20 @@
 	let commentLabelDraft = $state('');
 	let commentDraft = $state('');
 
+	let visibleTabs = $derived.by(() => {
+		const tabs: Array<[RightTab, string]> = [['moves', 'Moves']];
+		if (permissions.isCoach || permissions.canAnnotate) tabs.push(['annotate', 'Annotate']);
+		if (permissions.isCoach || permissions.canUseEngine) tabs.push(['engine', 'Engine']);
+		if (permissions.isCoach || permissions.canUseOpeningsDb) tabs.push(['openings', 'Database']);
+		return tabs;
+	});
+
+	$effect(() => {
+		if (!visibleTabs.some(([key]) => key === activeTab)) {
+			activeTab = 'moves';
+		}
+	});
+
 	$effect(() => {
 		commentLabelDraft = activeNode.commentLabel ?? '';
 		commentDraft = activeNode.comment ?? '';
@@ -79,20 +93,15 @@
 	<div
 		role="tablist"
 		aria-label="Classroom tools"
-		class="grid grid-cols-4 gap-1 rounded-md border p-1 text-xs"
-		style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+		class="grid gap-1 rounded-md border p-1 text-xs"
+		style={`background-color: var(--bg-elevated); border-color: var(--border-subtle); grid-template-columns: repeat(${visibleTabs.length}, minmax(0, 1fr));`}
 	>
-		{#each [
-			['moves', 'Moves'],
-			['annotate', 'Annotate'],
-			['engine', 'Engine'],
-			['openings', 'Openings']
-		] as [tabKey, label] (tabKey)}
+		{#each visibleTabs as [tabKey, label] (tabKey)}
 			<button
 				type="button"
 				role="tab"
 				aria-selected={activeTab === tabKey}
-				onclick={() => (activeTab = tabKey as RightTab)}
+				onclick={() => (activeTab = tabKey)}
 				class="rounded-md px-2 py-1 font-semibold cursor-pointer"
 				style={activeTab === tabKey
 					? 'background-color: var(--bg-card); color: var(--text-primary); box-shadow: 0 1px 2px rgba(0,0,0,0.06);'

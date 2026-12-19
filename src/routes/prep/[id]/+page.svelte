@@ -260,27 +260,47 @@
 		/>
 
 		<div class="min-w-0 space-y-3">
-			<div class="relative">
-				<Chessboard
-					fen={activeNode.fen}
-					{orientation}
-					{lastMove}
-					annotations={activeAnnotations}
-					activeGlyph={activeNode.glyph ?? null}
-					{showBoardBadges}
-					{freeEditMode}
-					{freeEditBrush}
-					onMove={handleMove}
-					onFreeEditDrop={(f, t) => applyFreeEditFen(movePieceFreeEdit(activeNode.fen, f, t))}
-					onFreeEditPlace={(sq, piece) => applyFreeEditFen(placePieceOnFen(activeNode.fen, sq, piece))}
-					onFreeEditSquareClick={(sq) => {
-						if (freeEditBrush === 'erase') applyFreeEditFen(removePieceFromFen(activeNode.fen, sq));
-						else if (freeEditBrush) applyFreeEditFen(placePieceOnFen(activeNode.fen, sq, freeEditBrush));
-					}}
-					onAnnotationsChange={(next: BoardAnnotations) => updateActiveTree(setNodeAnnotations(activeTree, activeNode.id, next))}
-				/>
-				{#if pendingPromo}
-					<PromotionModal color={pendingPromo.color} targetSquare={pendingPromo.to} {orientation} onSelect={handlePromotionSelect} onCancel={() => (pendingPromo = null)} />
+			<div class="flex flex-col items-start gap-3 md:flex-row">
+				<div class="relative w-full max-w-[540px] flex-1">
+					<Chessboard
+						fen={activeNode.fen}
+						{orientation}
+						{lastMove}
+						annotations={activeAnnotations}
+						activeGlyph={activeNode.glyph ?? null}
+						{showBoardBadges}
+						{freeEditMode}
+						{freeEditBrush}
+						onMove={handleMove}
+						onFreeEditDrop={(f, t) => applyFreeEditFen(movePieceFreeEdit(activeNode.fen, f, t))}
+						onFreeEditPlace={(sq, piece) => applyFreeEditFen(placePieceOnFen(activeNode.fen, sq, piece))}
+						onFreeEditSquareClick={(sq) => {
+							if (freeEditBrush === 'erase') applyFreeEditFen(removePieceFromFen(activeNode.fen, sq));
+							else if (freeEditBrush) applyFreeEditFen(placePieceOnFen(activeNode.fen, sq, freeEditBrush));
+						}}
+						onAnnotationsChange={(next: BoardAnnotations) => updateActiveTree(setNodeAnnotations(activeTree, activeNode.id, next))}
+					/>
+					{#if pendingPromo}
+						<PromotionModal color={pendingPromo.color} targetSquare={pendingPromo.to} {orientation} onSelect={handlePromotionSelect} onCancel={() => (pendingPromo = null)} />
+					{/if}
+				</div>
+
+				{#if freeEditMode}
+					<div class="w-full md:w-52 md:shrink-0">
+						<FreeEditPalette
+							fen={activeNode.fen}
+							layout="vertical"
+							brush={freeEditBrush}
+							turn={currentTurn}
+							onSelectBrush={(b) => (freeEditBrush = b)}
+							onTurnChange={(t) => applyFreeEditFen(setFenTurn(activeNode.fen, t))}
+							onResetStart={() => applyFreeEditFen(STARTING_FEN)}
+							onPawnsAndKings={() => applyFreeEditFen(pawnsAndKingsFen(currentTurn))}
+							onClearBoard={() => applyFreeEditFen(clearBoardFen(currentTurn))}
+							onCastlingChange={(r) => applyFreeEditFen(setFenCastling(activeNode.fen, r))}
+							onEnPassantChange={(ep) => applyFreeEditFen(setFenEnPassant(activeNode.fen, ep))}
+						/>
+					</div>
 				{/if}
 			</div>
 
@@ -289,21 +309,6 @@
 				<button type="button" onclick={() => updateActiveTree(setNodeAnnotations(activeTree, activeNode.id, EMPTY_ANNOTATIONS))} class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer" style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"><Eraser class="h-3.5 w-3.5" aria-hidden="true" /><span>Clear Arrows</span></button>
 				<button type="button" onclick={() => (freeEditMode = !freeEditMode)} class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer" style={freeEditMode ? 'background-color: var(--accent-action); border-color: var(--accent-action); color: #FFFDF8;' : 'background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);'}><Pencil class="h-3.5 w-3.5" aria-hidden="true" /><span>Free Edit</span></button>
 			</div>
-
-			{#if freeEditMode}
-				<FreeEditPalette
-					fen={activeNode.fen}
-					brush={freeEditBrush}
-					turn={currentTurn}
-					onSelectBrush={(b) => (freeEditBrush = b)}
-					onTurnChange={(t) => applyFreeEditFen(setFenTurn(activeNode.fen, t))}
-					onResetStart={() => applyFreeEditFen(STARTING_FEN)}
-					onPawnsAndKings={() => applyFreeEditFen(pawnsAndKingsFen(currentTurn))}
-					onClearBoard={() => applyFreeEditFen(clearBoardFen(currentTurn))}
-					onCastlingChange={(r) => applyFreeEditFen(setFenCastling(activeNode.fen, r))}
-					onEnPassantChange={(ep) => applyFreeEditFen(setFenEnPassant(activeNode.fen, ep))}
-				/>
-			{/if}
 		</div>
 
 		{#if activeChapter}

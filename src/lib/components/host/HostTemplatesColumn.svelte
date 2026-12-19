@@ -92,11 +92,16 @@
 								<span class="truncate text-sm font-semibold" style="color: var(--text-primary);">
 									{classroom.title}
 								</span>
-								<span
-									class="rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase"
-									style="border-color: var(--border-subtle); color: var(--text-muted);"
-								>
-									{classroom.status}
+								<span class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase" style="color: var(--text-muted);">
+									<span
+										class="h-1.5 w-1.5 rounded-full"
+										style={classroom.status === 'live'
+											? 'background-color: var(--accent-action);'
+											: classroom.status === 'draft'
+												? 'background-color: #d97706;'
+												: 'background-color: var(--text-muted);'}
+									></span>
+									<span>{classroom.status}</span>
 								</span>
 							</div>
 							<div class="mt-0.5 flex flex-wrap items-center gap-2 text-xs" style="color: var(--text-muted);">
