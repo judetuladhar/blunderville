@@ -58,7 +58,7 @@ INSERT INTO classrooms (
 	'Sicilian Najdorf Fundamentals',
 	'Key pawn breaks, piece placement, and tactical motifs on the queenside.',
 	'CASTLE',
-	'invite_only',
+	'public',
 	'draft',
 	'chap_najdorf_1',
 	'{"followCoachDefault":true,"allowNameEdit":true,"allowStudentMoves":true,"allowStudentNotations":true,"allowEngineEval":false,"allowOpeningsDb":true}',
@@ -68,6 +68,7 @@ INSERT INTO classrooms (
 )
 ON CONFLICT(id) DO UPDATE SET
 	join_code = excluded.join_code,
+	visibility = excluded.visibility,
 	updated_at = excluded.updated_at;
 
 INSERT OR IGNORE INTO classroom_chapters (

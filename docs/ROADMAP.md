@@ -6,7 +6,7 @@
 - [x] **1.3 Auth & Guest Entry:** Password hashing (Web Crypto PBKDF2/Scrypt compatible with Cloudflare Workers), HTTP-only session cookies, role guards, and 6-char join-code resolver + optional guest display-name prompt.
 - [x] **1.4 Landing Page:** Crinkled cream-paper aesthetic, arched purple SVG `blunderville` wordmark (`<textPath>`), left placeholder slot for smiley-bishop mascot, segmented toggle (`Log In` default | `Join with Code`), green action buttons, support/contact footer, moonlit dark-mode toggle.
 - [x] **1.5 3x2 Bento Dashboard Shell + Admin/Roster Basics:** `"Hi, <Name>"` header, top-center live classroom invite banner slot, 3x2 bento layout (left: Profile card + Friends card; tall center: Student vs. Coach card with dual-role tab switcher; right: Analysis card + Coach Pinned Homework card), plus minimal Admin->Create Coach and Coach->Create/Reset Student management drawers/pages so real accounts work end-to-end.
-- [ ] **1.6 Durable Object WebSocket Smoke Test:** Working `/api/live/[code]` WebSocket upgrade into `ClassroomSessionDO` proving authenticated + guest presence and state echo.
+- [x] **1.6 Durable Object WebSocket Smoke Test:** Working `/api/live/[code]` WebSocket upgrade into `ClassroomSessionDO` proving authenticated + guest presence and state echo.
 
 ## Stage 2: Chess Core, Prep Studio, Host Launchpad & Live Classroom
 - [ ] **2.1 Core Chess Engine & Board UI:** Pure `moveTree.ts` (n-ary variations, glyphs, branch deletion), `fenUtils.ts` (free-edit validation), `Chessboard.svelte` (drag/click, flip, promotion picker, modifier arrows/highlights, engine arrow layer), `MoveList.svelte`.

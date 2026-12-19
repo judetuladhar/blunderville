@@ -44,10 +44,6 @@
 			}
 		}
 	}
-
-	let classroomCount = $derived(
-		activeRole === 'coach' ? data.coachClassrooms.length : data.studentHistory.length
-	);
 </script>
 
 <div class="min-h-screen px-4 py-5 sm:px-6">
@@ -128,11 +124,7 @@
 
 	<main class="mx-auto mt-6 max-w-6xl">
 		<div class="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:grid-rows-2">
-			<ProfileBentoCard
-				user={data.user}
-				friendCount={data.friends.totalCount}
-				{classroomCount}
-			/>
+			<ProfileBentoCard user={data.user} />
 
 			<CenterClassroomCard
 				user={data.user}

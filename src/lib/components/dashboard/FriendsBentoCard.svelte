@@ -46,9 +46,16 @@
 	</div>
 
 	<div
-		class="mt-4 border-t pt-3 text-xs"
+		class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-xs"
 		style="border-color: var(--border-subtle); color: var(--text-muted);"
 	>
-		<span><strong style="color: var(--text-primary);">{friends.totalCount}</strong> total connections</span>
+		<span>
+			<strong style="color: var(--text-primary);">{friends.totalCount}</strong>
+			{friends.totalCount === 1 ? 'friend' : 'friends'}
+		</span>
+		<span>
+			<strong style="color: var(--text-primary);">{friends.coachStudentConnectionCount}</strong>
+			{friends.coachStudentConnectionCount === 1 ? 'coach/student link' : 'coach/student links'}
+		</span>
 	</div>
 </a>
