@@ -6,6 +6,7 @@
 		toggleHighlight
 	} from '$lib/chess/boardGeometry';
 	import { FILES, findCheckedKingSquare, parseFenToBoard, RANKS } from '$lib/chess/fen';
+	import { getGlyphMeta } from '$lib/chess/glyphs';
 	import { getLegalDestinations } from '$lib/chess/moveTree';
 	import { getPieceLabel, getPieceSvg } from '$lib/chess/pieces';
 	import {
@@ -15,7 +16,9 @@
 		type BoardArrow,
 		type Color,
 		type EngineArrow,
-		type FreeEditBrush
+		type FreeEditBrush,
+		type MoveGlyph,
+		type Piece
 	} from '$lib/chess/types';
 	import BoardOverlaySvg from './BoardOverlaySvg.svelte';
 
@@ -25,11 +28,14 @@
 		lastMove = null,
 		annotations = EMPTY_ANNOTATIONS,
 		engineArrows = [],
+		activeGlyph = null,
+		showBoardBadges = true,
 		readOnly = false,
 		freeEditMode = false,
 		freeEditBrush = null,
 		onMove,
 		onFreeEditDrop,
+		onFreeEditPlace,
 		onFreeEditSquareClick,
 		onAnnotationsChange
 	}: {
@@ -38,11 +44,14 @@
 		lastMove?: { from: string; to: string } | null;
 		annotations?: BoardAnnotations;
 		engineArrows?: EngineArrow[];
+		activeGlyph?: MoveGlyph | null;
+		showBoardBadges?: boolean;
 		readOnly?: boolean;
 		freeEditMode?: boolean;
 		freeEditBrush?: FreeEditBrush;
 		onMove?: (from: string, to: string) => void;
 		onFreeEditDrop?: (from: string, to: string) => void;
+		onFreeEditPlace?: (square: string, piece: Piece) => void;
 		onFreeEditSquareClick?: (square: string) => void;
 		onAnnotationsChange?: (next: BoardAnnotations) => void;
 	} = $props();
@@ -54,11 +63,15 @@
 		yellow: 'rgba(217, 155, 38, 0.48)'
 	};
 
+	const DRAG_THRESHOLD_PX = 4;
+
 	let boardEl = $state<HTMLDivElement | null>(null);
 	let selectedSquare = $state<string | null>(null);
 	let dragFrom = $state<string | null>(null);
+	let dragStartPos = $state<{ x: number; y: number } | null>(null);
 	let dragPos = $state<{ x: number; y: number } | null>(null);
 	let dragMoved = $state(false);
+	let wasSelectedOnDown = $state(false);
 	let arrowStart = $state<string | null>(null);
 	let arrowHover = $state<string | null>(null);
 	let arrowColor = $state<ArrowColor>('green');
@@ -70,6 +83,7 @@
 	);
 	let legalBySquare = $derived(new Map(legalDests.map((d) => [d.to, d])));
 	let highlightMap = $derived(new Map(annotations.highlights.map((h) => [h.square, h.color])));
+	let glyphBadgeMeta = $derived(showBoardBadges && activeGlyph ? getGlyphMeta(activeGlyph) : null);
 
 	let orderedFiles = $derived(orientation === 'w' ? FILES : [...FILES].reverse());
 	let orderedRanks = $derived(orientation === 'w' ? RANKS : [...RANKS].reverse());
@@ -85,13 +99,13 @@
 		selectedSquare = null;
 	});
 
-	function getSquareFromPointer(event: PointerEvent): string | null {
+	function getSquareFromPoint(clientX: number, clientY: number): string | null {
 		if (!boardEl) return null;
-		return pointToSquare(event.clientX, event.clientY, boardEl.getBoundingClientRect(), orientation);
+		return pointToSquare(clientX, clientY, boardEl.getBoundingClientRect(), orientation);
 	}
 
 	function handlePointerDown(event: PointerEvent): void {
-		const sq = getSquareFromPointer(event);
+		const sq = getSquareFromPoint(event.clientX, event.clientY);
 		if (!sq) return;
 
 		if (event.button === 2) {
@@ -111,24 +125,36 @@
 			return;
 		}
 
-		const piece = boardMap[sq];
-		if (piece) {
+		if (!freeEditMode && selectedSquare && legalBySquare.has(sq)) {
+			const from = selectedSquare;
+			selectedSquare = null;
+			onMove?.(from, sq);
+			return;
+		}
+
+		if (boardMap[sq]) {
+			wasSelectedOnDown = selectedSquare === sq;
+			selectedSquare = sq;
 			dragFrom = sq;
+			dragStartPos = { x: event.clientX, y: event.clientY };
 			dragPos = { x: event.clientX, y: event.clientY };
 			dragMoved = false;
 			boardEl?.setPointerCapture(event.pointerId);
+		} else {
+			selectedSquare = null;
 		}
 	}
 
 	function handlePointerMove(event: PointerEvent): void {
 		if (arrowStart) {
-			arrowHover = getSquareFromPointer(event);
+			arrowHover = getSquareFromPoint(event.clientX, event.clientY);
 			return;
 		}
-		if (dragFrom) {
-			dragPos = { x: event.clientX, y: event.clientY };
-			const over = getSquareFromPointer(event);
-			if (over && over !== dragFrom) {
+		if (!dragFrom || !dragStartPos) return;
+		dragPos = { x: event.clientX, y: event.clientY };
+		if (!dragMoved) {
+			const dist = Math.hypot(event.clientX - dragStartPos.x, event.clientY - dragStartPos.y);
+			if (dist >= DRAG_THRESHOLD_PX) {
 				dragMoved = true;
 			}
 		}
@@ -140,7 +166,7 @@
 		}
 
 		if (arrowStart) {
-			const endSq = getSquareFromPointer(event) ?? arrowStart;
+			const endSq = getSquareFromPoint(event.clientX, event.clientY) ?? arrowStart;
 			const next =
 				endSq === arrowStart
 					? toggleHighlight(annotations, arrowStart, arrowColor)
@@ -153,45 +179,61 @@
 
 		if (!dragFrom) return;
 		const fromSq = dragFrom;
-		const dropSq = getSquareFromPointer(event);
+		const dropSq = getSquareFromPoint(event.clientX, event.clientY);
 		const wasDrag = dragMoved;
+		const reClickedSame = !wasDrag && wasSelectedOnDown && dropSq === fromSq;
 		dragFrom = null;
+		dragStartPos = null;
 		dragPos = null;
 		dragMoved = false;
+		wasSelectedOnDown = false;
 
-		if (!dropSq) return;
+		if (reClickedSame) {
+			selectedSquare = null;
+			return;
+		}
+		if (!wasDrag || !dropSq || dropSq === fromSq) return;
 
 		if (freeEditMode) {
-			if (wasDrag && dropSq !== fromSq) {
-				onFreeEditDrop?.(fromSq, dropSq);
-			}
+			onFreeEditDrop?.(fromSq, dropSq);
 			return;
 		}
 
-		if (wasDrag && dropSq !== fromSq && getLegalDestinations(fen, fromSq).some((d) => d.to === dropSq)) {
+		if (getLegalDestinations(fen, fromSq).some((d) => d.to === dropSq)) {
 			selectedSquare = null;
 			onMove?.(fromSq, dropSq);
 		}
 	}
 
-	function handleSquareClick(sq: string): void {
-		if (readOnly) return;
+	function handleKeyboardClick(event: MouseEvent, sq: string): void {
+		if (event.detail !== 0 || readOnly) return;
 		if (freeEditMode) {
 			onFreeEditSquareClick?.(sq);
 			return;
 		}
-
 		if (selectedSquare && legalBySquare.has(sq)) {
 			const from = selectedSquare;
 			selectedSquare = null;
 			onMove?.(from, sq);
 			return;
 		}
+		selectedSquare = boardMap[sq] && selectedSquare !== sq ? sq : null;
+	}
 
-		if (boardMap[sq]) {
-			selectedSquare = selectedSquare === sq ? null : sq;
-		} else {
-			selectedSquare = null;
+	function handlePaletteDrop(event: DragEvent): void {
+		if (!freeEditMode || readOnly) return;
+		const raw = event.dataTransfer?.getData('application/x-bv-piece');
+		if (!raw) return;
+		event.preventDefault();
+		const sq = getSquareFromPoint(event.clientX, event.clientY);
+		if (!sq) return;
+		try {
+			const piece = JSON.parse(raw) as Piece;
+			if ((piece.color === 'w' || piece.color === 'b') && piece.type) {
+				onFreeEditPlace?.(sq, piece);
+			}
+		} catch {
+			// Ignore malformed drop payload
 		}
 	}
 </script>
@@ -204,6 +246,10 @@
 	onpointermove={handlePointerMove}
 	onpointerup={handlePointerUp}
 	onpointercancel={handlePointerUp}
+	ondragover={(e) => {
+		if (freeEditMode && !readOnly) e.preventDefault();
+	}}
+	ondrop={handlePaletteDrop}
 	oncontextmenu={(e) => e.preventDefault()}
 	class="relative aspect-square w-full select-none touch-none overflow-hidden rounded-md border shadow-sm"
 	style="border-color: var(--border-subtle);"
@@ -221,9 +267,9 @@
 				{@const isChecked = checkedKingSq === sq}
 				<button
 					type="button"
-					onclick={() => handleSquareClick(sq)}
+					onclick={(e) => handleKeyboardClick(e, sq)}
 					aria-label={piece ? `${sq}: ${getPieceLabel(piece)}` : sq}
-					class="relative flex items-center justify-center p-0.5 focus-visible:z-30"
+					class="relative flex items-center justify-center focus-visible:z-30"
 					style={`background-color: ${isLight ? 'var(--board-light)' : 'var(--board-dark)'};`}
 				>
 					{#if isLastMove}
@@ -238,13 +284,24 @@
 					{#if isChecked}
 						<span
 							class="pointer-events-none absolute inset-0"
-							style="background: radial-gradient(circle, rgba(220,38,38,0.75) 0%, rgba(220,38,38,0) 75%);"
+							style="background: radial-gradient(circle, rgba(220,38,38,0.78) 0%, rgba(220,38,38,0) 76%);"
 						></span>
 					{/if}
 
 					{#if piece && !(dragFrom === sq && dragMoved)}
-						<span class="pointer-events-none relative z-10 h-[86%] w-[86%]">
+						<span class="pointer-events-none relative z-10 h-[90%] w-[90%]">
 							{@html getPieceSvg(piece)}
+						</span>
+					{/if}
+
+					{#if glyphBadgeMeta && lastMove?.to === sq}
+						<span
+							title={glyphBadgeMeta.label}
+							aria-label={glyphBadgeMeta.label}
+							class="pointer-events-auto absolute right-0.5 top-0.5 z-25 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-extrabold shadow-sm"
+							style={`background-color: ${glyphBadgeMeta.bgHex}; color: ${glyphBadgeMeta.textHex};`}
+						>
+							{glyphBadgeMeta.symbol}
 						</span>
 					{/if}
 
@@ -257,37 +314,22 @@
 					{/if}
 
 					{#if fIdx === 0}
-						<span
-							class="pointer-events-none absolute left-0.5 top-0.5 text-[10px] font-bold leading-none"
-							style={`color: ${isLight ? 'var(--board-dark)' : 'var(--board-light)'};`}
-						>
-							{rank}
-						</span>
+						<span class="pointer-events-none absolute left-0.5 top-0.5 text-[10px] font-bold leading-none" style={`color: ${isLight ? 'var(--board-dark)' : 'var(--board-light)'};`}>{rank}</span>
 					{/if}
 					{#if rIdx === 7}
-						<span
-							class="pointer-events-none absolute bottom-0.5 right-0.5 text-[10px] font-bold leading-none"
-							style={`color: ${isLight ? 'var(--board-dark)' : 'var(--board-light)'};`}
-						>
-							{file}
-						</span>
+						<span class="pointer-events-none absolute bottom-0.5 right-0.5 text-[10px] font-bold leading-none" style={`color: ${isLight ? 'var(--board-dark)' : 'var(--board-light)'};`}>{file}</span>
 					{/if}
 				</button>
 			{/each}
 		{/each}
 	</div>
 
-	<BoardOverlaySvg
-		{orientation}
-		arrows={annotations.arrows}
-		{previewArrow}
-		{engineArrows}
-	/>
+	<BoardOverlaySvg {orientation} arrows={annotations.arrows} {previewArrow} {engineArrows} />
 
 	{#if dragFrom && dragMoved && dragPos && boardMap[dragFrom]}
 		<div
-			class="pointer-events-none fixed z-50 h-14 w-14 -translate-x-1/2 -translate-y-1/2"
-			style={`left: ${dragPos.x}px; top: ${dragPos.y}px;`}
+			class="pointer-events-none fixed left-0 top-0 z-50 h-14 w-14"
+			style={`transform: translate3d(${dragPos.x}px, ${dragPos.y}px, 0) translate(-50%, -50%); will-change: transform; transition: none;`}
 		>
 			{@html getPieceSvg(boardMap[dragFrom])}
 		</div>

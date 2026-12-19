@@ -2,7 +2,13 @@
 	import { ArrowUpRight, Users } from '@lucide/svelte';
 	import type { FriendsSummary } from '$lib/server/dashboard/queries';
 
-	let { friends }: { friends: FriendsSummary } = $props();
+	let {
+		friends,
+		isCoach = false
+	}: {
+		friends: FriendsSummary;
+		isCoach?: boolean;
+	} = $props();
 
 	let visibleOnline = $derived(friends.items.filter((f) => f.online).slice(0, 3));
 </script>
@@ -51,11 +57,17 @@
 	>
 		<span>
 			<strong style="color: var(--text-primary);">{friends.totalCount}</strong>
-			{friends.totalCount === 1 ? 'friend' : 'friends'}
+			{friends.totalCount === 1 ? 'Friend' : 'Friends'}
 		</span>
 		<span>
 			<strong style="color: var(--text-primary);">{friends.coachStudentConnectionCount}</strong>
-			{friends.coachStudentConnectionCount === 1 ? 'coach/student link' : 'coach/student links'}
+			{friends.coachStudentConnectionCount === 1 ? 'Connection' : 'Connections'}
 		</span>
+		{#if isCoach}
+			<span>
+				<strong style="color: var(--text-primary);">{friends.managedStudentCount}</strong>
+				{friends.managedStudentCount === 1 ? 'Student' : 'Students'}
+			</span>
+		{/if}
 	</div>
 </a>

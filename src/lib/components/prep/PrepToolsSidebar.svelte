@@ -3,12 +3,15 @@
 	import { isValidBoardFen } from '$lib/chess/fen';
 	import { createMoveTree, getActiveNode } from '$lib/chess/moveTree';
 	import { exportPgn, importPgn } from '$lib/chess/pgn';
-	import type { MoveGlyph, MoveTreeState } from '$lib/chess/types';
+	import type { EvalGlyph, MoveGlyph, MoveTreeState, NicheGlyph } from '$lib/chess/types';
+	import GlyphPickerBar from '$lib/components/chess/GlyphPickerBar.svelte';
 	import MoveList from '$lib/components/chess/MoveList.svelte';
 
 	let {
 		tree,
 		coachNotes,
+		showBoardBadges = true,
+		onToggleBoardBadges,
 		onTreeChange,
 		onStepStart,
 		onStepBack,
@@ -18,11 +21,16 @@
 		onPromoteVariation,
 		onDeleteBranch,
 		onSetGlyph,
+		onSetEvalGlyph,
+		onSetNicheGlyph,
+		onSetCommentLabel,
 		onSetComment,
 		onCoachNotesChange
 	}: {
 		tree: MoveTreeState;
 		coachNotes: string;
+		showBoardBadges?: boolean;
+		onToggleBoardBadges: () => void;
 		onTreeChange: (nextTree: MoveTreeState) => void;
 		onStepStart: () => void;
 		onStepBack: () => void;
@@ -32,11 +40,12 @@
 		onPromoteVariation: (nodeId: string) => void;
 		onDeleteBranch: (nodeId: string) => void;
 		onSetGlyph: (glyph: MoveGlyph | undefined) => void;
+		onSetEvalGlyph: (glyph: EvalGlyph | undefined) => void;
+		onSetNicheGlyph: (glyph: NicheGlyph | undefined) => void;
+		onSetCommentLabel: (label: string) => void;
 		onSetComment: (comment: string) => void;
 		onCoachNotesChange: (notes: string) => void;
 	} = $props();
-
-	const GLYPHS: MoveGlyph[] = ['!', '?', '!!', '??', '!?', '?!'];
 
 	let ioText = $state('');
 	let ioStatus = $state('');
@@ -82,36 +91,32 @@
 	</div>
 
 	<div class="max-h-56 overflow-y-auto break-words pr-1">
-		<MoveList
-			{tree}
-			{onSelectNode}
-			{onPromoteVariation}
-			{onDeleteBranch}
-		/>
+		<MoveList {tree} {onSelectNode} {onPromoteVariation} {onDeleteBranch} />
 	</div>
 
 	<div class="space-y-2 border-t pt-3" style="border-color: var(--border-subtle);">
-		<div class="flex flex-wrap items-center justify-between gap-2">
-			<span class="text-xs font-semibold uppercase tracking-wide" style="color: var(--text-muted);">
-				Move Annotation
-			</span>
-			{#if activeNode.id !== tree.rootId}
-				<div class="flex gap-1">
-					{#each GLYPHS as g (g)}
-						<button
-							type="button"
-							onclick={() => onSetGlyph(activeNode.glyph === g ? undefined : g)}
-							class="bv-btn rounded-md border px-1.5 py-0.5 text-xs font-semibold cursor-pointer"
-							style={activeNode.glyph === g
-								? 'background-color: var(--accent-brand); border-color: var(--accent-brand); color: #FFFDF8;'
-								: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}
-						>
-							{g}
-						</button>
-					{/each}
-				</div>
-			{/if}
-		</div>
+		<GlyphPickerBar
+			disabled={activeNode.id === tree.rootId}
+			moveGlyph={activeNode.glyph}
+			evalGlyph={activeNode.evalGlyph}
+			nicheGlyph={activeNode.nicheGlyph}
+			{showBoardBadges}
+			onMoveGlyph={onSetGlyph}
+			onEvalGlyph={onSetEvalGlyph}
+			onNicheGlyph={onSetNicheGlyph}
+			{onToggleBoardBadges}
+		/>
+
+		<input
+			type="text"
+			maxlength="64"
+			value={activeNode.commentLabel ?? ''}
+			oninput={(e) => onSetCommentLabel((e.currentTarget as HTMLInputElement).value)}
+			placeholder="Comment label (e.g. Critical moment)"
+			aria-label="Comment label"
+			class="w-full rounded-md border px-2.5 py-1 text-xs font-medium"
+			style="background-color: var(--bg-canvas); border-color: var(--border-subtle); color: var(--text-primary);"
+		/>
 
 		<textarea
 			rows="2"
@@ -130,7 +135,7 @@
 		</label>
 		<textarea
 			id="prep-coach-notes"
-			rows="3"
+			rows="2"
 			value={coachNotes}
 			oninput={(e) => onCoachNotesChange((e.currentTarget as HTMLTextAreaElement).value)}
 			placeholder="Teaching prompts or questions to ask..."

@@ -7,7 +7,12 @@ export interface Piece {
 	type: PieceSymbol;
 }
 
-export type MoveGlyph = '!' | '?' | '!!' | '??' | '!?' | '?!';
+export type MoveGlyph = '!!' | '!' | '!?' | '?!' | '?' | '??';
+export type EvalGlyph = '=' | '⩲' | '⩱' | '±' | '∓' | '+-' | '-+' | '∞';
+export type NicheGlyph = '□' | '⨀' | '⇆' | '↑' | '→' | '∆';
+export type AnyGlyph = MoveGlyph | EvalGlyph | NicheGlyph;
+export type MoveTreeCondenseMode = 'open' | 'labels' | 'closed';
+
 export type ArrowColor = 'green' | 'red' | 'blue' | 'yellow';
 
 export interface BoardArrow {
@@ -40,6 +45,9 @@ export interface ChessNode {
 	fen: string;
 	ply: number;
 	glyph?: MoveGlyph;
+	evalGlyph?: EvalGlyph;
+	nicheGlyph?: NicheGlyph;
+	commentLabel?: string;
 	comment?: string;
 	annotations?: BoardAnnotations;
 	childrenIds: string[];

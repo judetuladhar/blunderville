@@ -3,8 +3,10 @@ import {
 	STARTING_FEN,
 	type BoardAnnotations,
 	type ChessNode,
+	type EvalGlyph,
 	type MoveGlyph,
 	type MoveTreeState,
+	type NicheGlyph,
 	type PromotionPiece
 } from './types';
 
@@ -220,6 +222,70 @@ export function setNodeComment(
 		updated.comment = trimmed;
 	} else {
 		delete updated.comment;
+	}
+	return {
+		...tree,
+		nodes: { ...tree.nodes, [nodeId]: updated }
+	};
+}
+
+export function setNodeEvalGlyph(
+	tree: MoveTreeState,
+	nodeId: string,
+	evalGlyph: EvalGlyph | undefined
+): MoveTreeState {
+	const node = tree.nodes[nodeId];
+	if (!node || nodeId === tree.rootId) {
+		return tree;
+	}
+	const updated: ChessNode = { ...node };
+	if (evalGlyph) {
+		updated.evalGlyph = evalGlyph;
+	} else {
+		delete updated.evalGlyph;
+	}
+	return {
+		...tree,
+		nodes: { ...tree.nodes, [nodeId]: updated }
+	};
+}
+
+export function setNodeNicheGlyph(
+	tree: MoveTreeState,
+	nodeId: string,
+	nicheGlyph: NicheGlyph | undefined
+): MoveTreeState {
+	const node = tree.nodes[nodeId];
+	if (!node || nodeId === tree.rootId) {
+		return tree;
+	}
+	const updated: ChessNode = { ...node };
+	if (nicheGlyph) {
+		updated.nicheGlyph = nicheGlyph;
+	} else {
+		delete updated.nicheGlyph;
+	}
+	return {
+		...tree,
+		nodes: { ...tree.nodes, [nodeId]: updated }
+	};
+}
+
+export function setNodeCommentLabel(
+	tree: MoveTreeState,
+	nodeId: string,
+	label: string
+): MoveTreeState {
+	const node = tree.nodes[nodeId];
+	if (!node) {
+		return tree;
+	}
+	const trimmed = label.trim().slice(0, 64);
+	const updated: ChessNode = { ...node };
+	if (trimmed) {
+		updated.commentLabel = trimmed;
+	} else {
+		delete updated.commentLabel;
 	}
 	return {
 		...tree,

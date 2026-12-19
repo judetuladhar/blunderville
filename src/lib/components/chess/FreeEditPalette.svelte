@@ -1,28 +1,57 @@
 <script lang="ts">
-	import { Eraser, RotateCcw, Trash } from '@lucide/svelte';
+	import { Crown, Eraser, RotateCcw, Trash } from '@lucide/svelte';
+	import {
+		getValidEnPassantSquares,
+		parseFenCastling,
+		parseFenEnPassant,
+		type CastlingRights
+	} from '$lib/chess/fen';
 	import { getPieceLabel, getPieceSvg } from '$lib/chess/pieces';
-	import type { Color, FreeEditBrush, PieceSymbol } from '$lib/chess/types';
+	import type { Color, FreeEditBrush, Piece, PieceSymbol } from '$lib/chess/types';
 
 	let {
+		fen,
 		brush,
 		turn,
 		onSelectBrush,
 		onTurnChange,
 		onResetStart,
-		onClearBoard
+		onPawnsAndKings,
+		onClearBoard,
+		onCastlingChange,
+		onEnPassantChange
 	}: {
+		fen: string;
 		brush: FreeEditBrush;
 		turn: Color;
 		onSelectBrush: (next: FreeEditBrush) => void;
 		onTurnChange: (nextTurn: Color) => void;
 		onResetStart: () => void;
+		onPawnsAndKings: () => void;
 		onClearBoard: () => void;
+		onCastlingChange: (rights: CastlingRights) => void;
+		onEnPassantChange: (epSquare: string) => void;
 	} = $props();
 
 	const SYMBOLS: PieceSymbol[] = ['k', 'q', 'r', 'b', 'n', 'p'];
 
+	let castling = $derived(parseFenCastling(fen));
+	let enPassant = $derived(parseFenEnPassant(fen));
+	let epOptions = $derived(getValidEnPassantSquares(fen));
+
 	function isSelected(color: Color, type: PieceSymbol): boolean {
 		return brush !== null && brush !== 'erase' && brush.color === color && brush.type === type;
+	}
+
+	function handleDragStart(event: DragEvent, piece: Piece): void {
+		if (!event.dataTransfer) return;
+		event.dataTransfer.setData('application/x-bv-piece', JSON.stringify(piece));
+		event.dataTransfer.effectAllowed = 'copy';
+		onSelectBrush(piece);
+	}
+
+	function toggleCastling(key: keyof CastlingRights): void {
+		onCastlingChange({ ...castling, [key]: !castling[key] });
 	}
 </script>
 
@@ -32,7 +61,7 @@
 >
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<span class="text-xs font-semibold uppercase tracking-wide" style="color: var(--text-muted);">
-			Free-Edit Palette
+			Free-Edit Palette (Drag or Click)
 		</span>
 
 		<div class="flex items-center gap-1 text-xs">
@@ -66,9 +95,12 @@
 					{@const piece = { color: color as Color, type }}
 					<button
 						type="button"
+						draggable="true"
+						ondragstart={(e) => handleDragStart(e, piece)}
 						onclick={() => onSelectBrush(isSelected(piece.color, type) ? null : piece)}
 						aria-label={getPieceLabel(piece)}
-						class="bv-btn aspect-square rounded-md border p-1 cursor-pointer"
+						title={`Drag or click: ${getPieceLabel(piece)}`}
+						class="bv-btn aspect-square rounded-md border p-1 cursor-grab active:cursor-grabbing"
 						style={isSelected(piece.color, type)
 							? 'background-color: var(--accent-action); border-color: var(--accent-action);'
 							: 'background-color: var(--bg-canvas); border-color: var(--border-subtle);'}
@@ -80,37 +112,46 @@
 		{/each}
 	</div>
 
-	<div class="flex flex-wrap gap-2">
-		<button
-			type="button"
-			onclick={() => onSelectBrush(brush === 'erase' ? null : 'erase')}
-			class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer"
-			style={brush === 'erase'
-				? 'background-color: var(--accent-brand); border-color: var(--accent-brand); color: #FFFDF8;'
-				: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}
-		>
-			<Eraser class="h-3.5 w-3.5" aria-hidden="true" />
-			<span>Eraser</span>
+	<div class="flex flex-wrap gap-1.5">
+		<button type="button" onclick={() => onSelectBrush(brush === 'erase' ? null : 'erase')} class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium cursor-pointer" style={brush === 'erase' ? 'background-color: var(--accent-brand); border-color: var(--accent-brand); color: #FFFDF8;' : 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}>
+			<Eraser class="h-3.5 w-3.5" aria-hidden="true" /><span>Eraser</span>
 		</button>
+		<button type="button" onclick={onResetStart} class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);">
+			<RotateCcw class="h-3.5 w-3.5" aria-hidden="true" /><span>Start Pos</span>
+		</button>
+		<button type="button" onclick={onPawnsAndKings} class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);">
+			<Crown class="h-3.5 w-3.5" aria-hidden="true" /><span>Pawns & Kings</span>
+		</button>
+		<button type="button" onclick={onClearBoard} class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);">
+			<Trash class="h-3.5 w-3.5" aria-hidden="true" /><span>Clear</span>
+		</button>
+	</div>
 
-		<button
-			type="button"
-			onclick={onResetStart}
-			class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer"
-			style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
-		>
-			<RotateCcw class="h-3.5 w-3.5" aria-hidden="true" />
-			<span>Start Pos</span>
-		</button>
+	<div class="flex flex-wrap items-center justify-between gap-3 border-t pt-2.5 text-xs" style="border-color: var(--border-subtle);">
+		<div class="flex flex-wrap items-center gap-2">
+			<span class="font-medium" style="color: var(--text-muted);">Castling:</span>
+			{#each [['K', 'W O-O'], ['Q', 'W O-O-O'], ['k', 'B O-O'], ['q', 'B O-O-O']] as [key, label] (key)}
+				{@const k = key as keyof CastlingRights}
+				<label class="inline-flex items-center gap-1 cursor-pointer" style="color: var(--text-primary);">
+					<input type="checkbox" checked={castling[k]} onchange={() => toggleCastling(k)} />
+					<span>{label}</span>
+				</label>
+			{/each}
+		</div>
 
-		<button
-			type="button"
-			onclick={onClearBoard}
-			class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer"
-			style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
-		>
-			<Trash class="h-3.5 w-3.5" aria-hidden="true" />
-			<span>Clear</span>
-		</button>
+		<label class="inline-flex items-center gap-1.5" style="color: var(--text-muted);">
+			<span>En Passant:</span>
+			<select
+				value={enPassant}
+				onchange={(e) => onEnPassantChange((e.currentTarget as HTMLSelectElement).value)}
+				class="rounded-md border px-2 py-0.5 font-mono text-xs"
+				style="background-color: var(--bg-canvas); border-color: var(--border-subtle); color: var(--text-primary);"
+			>
+				<option value="-">-</option>
+				{#each epOptions as ep (ep)}
+					<option value={ep}>{ep}</option>
+				{/each}
+			</select>
+		</label>
 	</div>
 </div>

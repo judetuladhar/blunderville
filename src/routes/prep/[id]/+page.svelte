@@ -6,8 +6,11 @@
 		isValidBoardFen,
 		movePieceFreeEdit,
 		parseFenTurn,
+		pawnsAndKingsFen,
 		placePieceOnFen,
 		removePieceFromFen,
+		setFenCastling,
+		setFenEnPassant,
 		setFenTurn
 	} from '$lib/chess/fen';
 	import {
@@ -21,7 +24,10 @@
 		selectNode,
 		setNodeAnnotations,
 		setNodeComment,
+		setNodeCommentLabel,
+		setNodeEvalGlyph,
 		setNodeGlyph,
+		setNodeNicheGlyph,
 		stepBackward,
 		stepForwardMainline,
 		stepToEnd,
@@ -33,9 +39,11 @@
 		STARTING_FEN,
 		type BoardAnnotations,
 		type Color,
+		type EvalGlyph,
 		type FreeEditBrush,
 		type MoveGlyph,
 		type MoveTreeState,
+		type NicheGlyph,
 		type PromotionPiece
 	} from '$lib/chess/types';
 	import Chessboard from '$lib/components/chess/Chessboard.svelte';
@@ -56,6 +64,7 @@
 	let orientation = $state<Color>('w');
 	let freeEditMode = $state(false);
 	let freeEditBrush = $state<FreeEditBrush>(null);
+	let showBoardBadges = $state(true);
 	let pendingPromo = $state<{ from: string; to: string; color: Color } | null>(null);
 	let isDirty = $state(false);
 	let saveState = $state<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -70,9 +79,7 @@
 		saveState = 'idle';
 	});
 
-	let activeChapter = $derived(
-		chapters.find((c) => c.id === activeChapterId) ?? chapters[0]
-	);
+	let activeChapter = $derived(chapters.find((c) => c.id === activeChapterId) ?? chapters[0]);
 	let activeTree = $derived(activeChapter?.moveTree ?? createMoveTree(STARTING_FEN));
 	let activeNode = $derived(getActiveNode(activeTree));
 	let lastMove = $derived(getLastMoveSquares(activeTree));
@@ -118,11 +125,8 @@
 		const id = `chap_${crypto.randomUUID()}`;
 		const chTitle = rawTitle.trim() || `Chapter ${chapters.length + 1}`;
 		let moveTree = createMoveTree(STARTING_FEN);
-		if (mode === 'fen' && isValidBoardFen(rawInput)) {
-			moveTree = createMoveTree(rawInput.trim());
-		} else if (mode === 'pgn' && rawInput.trim()) {
-			moveTree = importPgn(rawInput);
-		}
+		if (mode === 'fen' && isValidBoardFen(rawInput)) moveTree = createMoveTree(rawInput.trim());
+		else if (mode === 'pgn' && rawInput.trim()) moveTree = importPgn(rawInput);
 		const startingFen = moveTree.nodes[moveTree.rootId]?.fen ?? STARTING_FEN;
 		chapters = [...chapters, { id, title: chTitle, startingFen, moveTree, coachNotes: '' }];
 		activeChapterId = id;
@@ -143,12 +147,7 @@
 		const src = chapters.find((c) => c.id === id);
 		if (!src) return;
 		const copyId = `chap_${crypto.randomUUID()}`;
-		const copy: PrepChapterClientModel = {
-			...structuredClone(src),
-			id: copyId,
-			title: `${src.title} (Copy)`
-		};
-		chapters = [...chapters, copy];
+		chapters = [...chapters, { ...structuredClone(src), id: copyId, title: `${src.title} (Copy)` }];
 		activeChapterId = copyId;
 		markDirty();
 	}
@@ -267,10 +266,13 @@
 					{orientation}
 					{lastMove}
 					annotations={activeAnnotations}
+					activeGlyph={activeNode.glyph ?? null}
+					{showBoardBadges}
 					{freeEditMode}
 					{freeEditBrush}
 					onMove={handleMove}
 					onFreeEditDrop={(f, t) => applyFreeEditFen(movePieceFreeEdit(activeNode.fen, f, t))}
+					onFreeEditPlace={(sq, piece) => applyFreeEditFen(placePieceOnFen(activeNode.fen, sq, piece))}
 					onFreeEditSquareClick={(sq) => {
 						if (freeEditBrush === 'erase') applyFreeEditFen(removePieceFromFen(activeNode.fen, sq));
 						else if (freeEditBrush) applyFreeEditFen(placePieceOnFen(activeNode.fen, sq, freeEditBrush));
@@ -289,7 +291,18 @@
 			</div>
 
 			{#if freeEditMode}
-				<FreeEditPalette brush={freeEditBrush} turn={currentTurn} onSelectBrush={(b) => (freeEditBrush = b)} onTurnChange={(t) => applyFreeEditFen(setFenTurn(activeNode.fen, t))} onResetStart={() => applyFreeEditFen(STARTING_FEN)} onClearBoard={() => applyFreeEditFen(clearBoardFen(currentTurn))} />
+				<FreeEditPalette
+					fen={activeNode.fen}
+					brush={freeEditBrush}
+					turn={currentTurn}
+					onSelectBrush={(b) => (freeEditBrush = b)}
+					onTurnChange={(t) => applyFreeEditFen(setFenTurn(activeNode.fen, t))}
+					onResetStart={() => applyFreeEditFen(STARTING_FEN)}
+					onPawnsAndKings={() => applyFreeEditFen(pawnsAndKingsFen(currentTurn))}
+					onClearBoard={() => applyFreeEditFen(clearBoardFen(currentTurn))}
+					onCastlingChange={(r) => applyFreeEditFen(setFenCastling(activeNode.fen, r))}
+					onEnPassantChange={(ep) => applyFreeEditFen(setFenEnPassant(activeNode.fen, ep))}
+				/>
 			{/if}
 		</div>
 
@@ -297,6 +310,8 @@
 			<PrepToolsSidebar
 				tree={activeTree}
 				coachNotes={activeChapter.coachNotes}
+				{showBoardBadges}
+				onToggleBoardBadges={() => (showBoardBadges = !showBoardBadges)}
 				onTreeChange={updateActiveTree}
 				onStepStart={() => updateActiveTree(stepToStart(activeTree))}
 				onStepBack={() => updateActiveTree(stepBackward(activeTree))}
@@ -306,6 +321,9 @@
 				onPromoteVariation={(id) => updateActiveTree(promoteVariation(activeTree, id))}
 				onDeleteBranch={(id) => updateActiveTree(deleteNodeBranch(activeTree, id))}
 				onSetGlyph={(g: MoveGlyph | undefined) => updateActiveTree(setNodeGlyph(activeTree, activeNode.id, g))}
+				onSetEvalGlyph={(g: EvalGlyph | undefined) => updateActiveTree(setNodeEvalGlyph(activeTree, activeNode.id, g))}
+				onSetNicheGlyph={(g: NicheGlyph | undefined) => updateActiveTree(setNodeNicheGlyph(activeTree, activeNode.id, g))}
+				onSetCommentLabel={(lbl) => updateActiveTree(setNodeCommentLabel(activeTree, activeNode.id, lbl))}
 				onSetComment={(txt) => updateActiveTree(setNodeComment(activeTree, activeNode.id, txt))}
 				onCoachNotesChange={(notes) => { chapters = chapters.map((c) => (c.id === activeChapter.id ? { ...c, coachNotes: notes } : c)); markDirty(); }}
 			/>

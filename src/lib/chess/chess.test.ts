@@ -178,3 +178,62 @@ describe('Chess Domain Engine (moveTree, pgn, fen, boardGeometry)', () => {
 		expect(isEditableEventTarget({ tagName: 'BUTTON' } as unknown as EventTarget)).toBe(false);
 	});
 });
+
+import { EVAL_GLYPHS, getGlyphMeta, glyphToNag, MOVE_GLYPHS, NICHE_GLYPHS, parseNag } from './glyphs';
+import {
+	getValidEnPassantSquares,
+	parseFenCastling,
+	parseFenEnPassant,
+	pawnsAndKingsFen,
+	setFenCastling,
+	setFenEnPassant
+} from './fen';
+import { setNodeCommentLabel, setNodeEvalGlyph, setNodeNicheGlyph } from './moveTree';
+
+describe('Milestone 2.2.1: Rich NAGs, Labeled Comments & Advanced Free-Edit FEN', () => {
+	it('covers all 20 glyphs with hover labels and bidirectional NAG mappings', () => {
+		const all = [...MOVE_GLYPHS, ...EVAL_GLYPHS, ...NICHE_GLYPHS];
+		expect(all).toHaveLength(20);
+		for (const item of all) {
+			expect(item.label.length).toBeGreaterThan(2);
+			expect(getGlyphMeta(item.symbol)?.label).toBe(item.label);
+			expect(parseNag(item.nag)?.symbol).toBe(item.symbol);
+			expect(glyphToNag(item.symbol)).toBe(item.nag);
+		}
+	});
+
+	it('round-trips evalGlyph, nicheGlyph, and commentLabel through PGN', () => {
+		let tree = createMoveTree();
+		const e4 = playMoveOnTree(tree, 'e2', 'e4')!;
+		tree = setNodeGlyph(e4.tree, e4.node.id, '!!');
+		tree = setNodeEvalGlyph(tree, e4.node.id, '±');
+		tree = setNodeNicheGlyph(tree, e4.node.id, '⨀');
+		tree = setNodeCommentLabel(tree, e4.node.id, 'Critical moment');
+		tree = setNodeComment(tree, e4.node.id, 'Controls d5 and f5.');
+
+		const pgn = exportPgn(tree);
+		expect(pgn).toContain('$3 $16 $22');
+		expect(pgn).toContain('{[Critical moment] Controls d5 and f5.}');
+
+		const reimported = importPgn(pgn);
+		const firstMove = reimported.nodes[reimported.nodes[reimported.rootId].childrenIds[0]];
+		expect(firstMove.glyph).toBe('!!');
+		expect(firstMove.evalGlyph).toBe('±');
+		expect(firstMove.nicheGlyph).toBe('⨀');
+		expect(firstMove.commentLabel).toBe('Critical moment');
+		expect(firstMove.comment).toBe('Controls d5 and f5.');
+	});
+
+	it('supports Pawns & Kings preset, castling rights, and en passant FEN mutators', () => {
+		const pk = pawnsAndKingsFen('b');
+		expect(pk).toBe('4k3/pppppppp/8/8/8/8/PPPPPPPP/4K3 b - - 0 1');
+		expect(getValidEnPassantSquares(pk)).toEqual(['a3', 'b3', 'c3', 'd3', 'e3', 'f3', 'g3', 'h3']);
+
+		const withCastling = setFenCastling(pk, { K: true, Q: false, k: true, q: false });
+		expect(parseFenCastling(withCastling)).toEqual({ K: true, Q: false, k: true, q: false });
+
+		const withEp = setFenEnPassant(withCastling, 'e3');
+		expect(parseFenEnPassant(withEp)).toBe('e3');
+		expect(setFenEnPassant(withEp, 'e6').split(' ')[3]).toBe('-');
+	});
+});
