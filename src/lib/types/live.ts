@@ -86,6 +86,7 @@ export interface ProjectedRoomState {
 	chat: LiveChatMessage[];
 	effectivePermissions: EffectiveParticipantPermissions;
 	studentOverrides?: Record<string, ParticipantPermissionsOverride>;
+	kickedParticipants?: Array<{ actorId: string; displayName: string }>;
 }
 
 export type ClientLiveFrame =
@@ -113,7 +114,7 @@ export type ClientLiveFrame =
 			comment?: string | null;
 			commentLabel?: string | null;
 	  }
-	| { type: 'free_edit_fen'; chapterId: string; fen: string }
+	| { type: 'free_edit_fen'; chapterId: string; fen: string; lastMoveUci?: string | null }
 	| { type: 'update_room_settings'; settings: Partial<ClassroomSettings>; globalFreeze?: boolean }
 	| {
 			type: 'set_student_override';
@@ -124,6 +125,8 @@ export type ClientLiveFrame =
 	| { type: 'sync_everyone_to_coach' }
 	| { type: 'sync_and_freeze'; freeze: boolean }
 	| { type: 'coach_rename_participant'; targetActorId: string; displayName: string }
+	| { type: 'kick_participant'; targetActorId: string; displayName?: string }
+	| { type: 'unkick_participant'; targetActorId: string }
 	| { type: 'delete_chat_message'; messageId: string }
 	| { type: 'end_session' }
 	| { type: 'reopen_session' };
@@ -141,5 +144,6 @@ export type ServerLiveFrame =
 	| { type: 'sync_pulse'; chapterId: string; nodeId: string; issuedAt: number }
 	| { type: 'presence_sync'; participants: LiveParticipant[] }
 	| { type: 'chat_message'; message: LiveChatMessage }
+	| { type: 'kicked'; message: string }
 	| { type: 'pong'; clientTs: number; serverTs: number }
 	| { type: 'error'; code: string; message: string };

@@ -14,6 +14,7 @@
 	import {
 		applyOptimisticFreeEditFen,
 		applyOptimisticMove,
+		cloneClassroomToStudiesApi,
 		handleClassroomShortcut,
 		type OptimisticOverlay
 	} from '$lib/live/classroomHelpers';
@@ -163,11 +164,11 @@
 		socket.playMove(activeChapter.id, from, to, promo);
 	}
 
-	function handleFreeEditFen(nextFen: string): void {
-		const next = applyOptimisticFreeEditFen(activeChapter.id, nextFen);
+	function handleFreeEditFen(nextFen: string, lastMoveUci?: string | null): void {
+		const next = applyOptimisticFreeEditFen(activeChapter.id, nextFen, lastMoveUci ?? null);
 		optimisticOverlay = next;
 		viewNodeId = next.nodeId;
-		socket.freeEditFen(activeChapter.id, nextFen);
+		socket.freeEditFen(activeChapter.id, nextFen, lastMoveUci ?? null);
 	}
 
 	function handleAnnotationsChange(next: BoardAnnotations): void {
@@ -179,21 +180,10 @@
 		if (cloning) return;
 		cloning = true;
 		actionError = null;
-		try {
-			const res = await fetch(`/api/rooms/${encodeURIComponent(data.room.joinCode)}/clone`, {
-				method: 'POST'
-			});
-			const payload = (await res.json()) as { studyId?: string; message?: string };
-			if (!res.ok || !payload.studyId) {
-				actionError = payload.message ?? 'Could not clone classroom.';
-				return;
-			}
-			clonedStudyId = payload.studyId;
-		} catch {
-			actionError = 'Network error while cloning classroom.';
-		} finally {
-			cloning = false;
-		}
+		const res = await cloneClassroomToStudiesApi(data.room.joinCode);
+		if (res.studyId) clonedStudyId = res.studyId;
+		else actionError = res.error ?? 'Could not clone classroom.';
+		cloning = false;
 	}
 
 	function stepEnd(): void {
@@ -223,6 +213,7 @@
 			joinCode={roomState.joinCode}
 			status={roomState.status}
 			globalFreeze={roomState.globalFreeze}
+			roomLocked={roomState.settings.roomLocked}
 			{isCoach}
 			isAuthenticated={data.actor.kind === 'user'}
 			socketStatus={socket.status}
@@ -242,10 +233,20 @@
 			onCloneToStudies={handleCloneToStudies}
 			onSyncEveryone={() => socket.syncEveryoneToCoach()}
 			onSyncAndFreeze={(freeze) => socket.syncAndFreeze(freeze)}
+			onToggleRoomLock={() => socket.updateRoomSettings({ roomLocked: !roomState.settings.roomLocked })}
 			onEndSession={() => socket.endSession()}
 			onReopenSession={() => socket.reopenSession()}
 		/>
 
+		{#if socket.status === 'kicked'}
+			<div class="mx-auto max-w-md rounded-lg border p-6 text-center shadow-sm space-y-3" style="background-color: var(--bg-card); border-color: var(--border-subtle);">
+				<h2 class="text-lg font-bold" style="color: var(--text-primary);">Removed by coach</h2>
+				<p class="text-sm" style="color: var(--text-muted);">{socket.kickedMessage ?? 'You were removed from this classroom by the coach.'}</p>
+				<a href={data.actor.kind === 'user' ? '/dashboard' : '/'} class="bv-btn inline-flex items-center rounded-md px-4 py-2 text-xs font-semibold text-[#FFFDF8]" style="background-color: var(--accent-action);">
+					{data.actor.kind === 'user' ? 'Back to Dashboard' : 'Back to Home'}
+				</a>
+			</div>
+		{:else}
 		{#if socket.status === 'unsupported_dev_mode'}
 			<p class="rounded-md border px-3 py-2 text-xs" style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-muted);">
 				Running in <code class="font-mono">vite dev</code> archive mode. Run <code class="font-mono">npm run preview</code> and open <code class="font-mono">http://localhost:8787</code> for live multi-tab WebSockets.
@@ -258,7 +259,7 @@
 			</p>
 		{/if}
 
-		<div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,280px)_minmax(0,1fr)_minmax(0,360px)]">
+		<div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,260px)_auto_minmax(0,1fr)]">
 			<ClassroomLeftSidebar
 				chapters={roomState.chapters}
 				activeChapterId={activeChapter.id}
@@ -270,10 +271,13 @@
 				{roomEnded}
 				roomSettings={roomState.settings}
 				studentOverrides={roomState.studentOverrides}
+				kickedParticipants={roomState.kickedParticipants}
 				chat={roomState.chat}
 				onSelectChapter={selectChapter}
 				onAddChapter={(t, m, p) => socket.addLiveChapter(t, m, p)}
 				onRenameParticipant={(id, name) => socket.coachRenameParticipant(id, name)}
+				onKickParticipant={(id) => socket.kickParticipant(id)}
+				onUnkickParticipant={(id) => socket.unkickParticipant(id)}
 				onSetOverride={(id, ov, clear) => socket.setStudentOverride(id, ov, clear)}
 				onSendChat={(text) => socket.sendChat(text)}
 				onToggleChatMute={() => socket.updateRoomSettings({ chatMuted: !roomState.settings.chatMuted })}
@@ -288,6 +292,7 @@
 				{engineArrows}
 				topEvalLine={evalData?.status === 'ok' && (isCoach || perms.canUseEngine) ? (evalData.lines[0] ?? null) : null}
 				activeGlyph={showBoardBadges ? (activeNode.glyph ?? null) : null}
+				lastMoveUci={activeNode.uci}
 				readOnly={roomEnded || (!isCoach && !perms.canMove && !perms.canFreeEdit)}
 				allowArrows={!roomEnded && (isCoach || perms.canAnnotate)}
 				canFreeEdit={perms.canFreeEdit}
@@ -330,5 +335,6 @@
 				}}
 			/>
 		</div>
+		{/if}
 	</div>
 </div>

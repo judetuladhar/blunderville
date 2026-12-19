@@ -20,6 +20,7 @@ export type SocketStatus =
 	| 'connected'
 	| 'reconnecting'
 	| 'unsupported_dev_mode'
+	| 'kicked'
 	| 'closed';
 
 /**
@@ -35,6 +36,7 @@ export class ClassroomSocketClient {
 	lastSyncPulse = $state<{ chapterId: string; nodeId: string; issuedAt: number } | null>(null);
 	latencyMs = $state<number | null>(null);
 	lastError = $state<string | null>(null);
+	kickedMessage = $state<string | null>(null);
 
 	#ws: WebSocket | null = null;
 	#joinCode = '';
@@ -108,8 +110,8 @@ export class ClassroomSocketClient {
 		this.#send({ type: 'set_glyphs_or_comment', chapterId, nodeId, ...patch });
 	}
 
-	freeEditFen(chapterId: string, fen: string): void {
-		this.#send({ type: 'free_edit_fen', chapterId, fen });
+	freeEditFen(chapterId: string, fen: string, lastMoveUci?: string | null): void {
+		this.#send({ type: 'free_edit_fen', chapterId, fen, lastMoveUci });
 	}
 
 	updateRoomSettings(settings: Partial<ClassroomSettings>, globalFreeze?: boolean): void {
@@ -136,6 +138,14 @@ export class ClassroomSocketClient {
 		const trimmed = displayName.trim().slice(0, 32);
 		if (!trimmed) return;
 		this.#send({ type: 'coach_rename_participant', targetActorId, displayName: trimmed });
+	}
+
+	kickParticipant(targetActorId: string): void {
+		this.#send({ type: 'kick_participant', targetActorId });
+	}
+
+	unkickParticipant(targetActorId: string): void {
+		this.#send({ type: 'unkick_participant', targetActorId });
 	}
 
 	deleteChatMessage(messageId: string): void {
@@ -189,8 +199,17 @@ export class ClassroomSocketClient {
 			this.#handleFrame(event.data);
 		});
 
-		ws.addEventListener('close', () => {
+		ws.addEventListener('close', (event) => {
 			this.#ws = null;
+			if (this.status === 'kicked') {
+				return;
+			}
+			if (event.code === 1008) {
+				this.kickedMessage = this.kickedMessage ?? 'You were removed from this classroom by the coach.';
+				this.status = 'kicked';
+				this.#manuallyClosed = true;
+				return;
+			}
 			if (this.#manuallyClosed) {
 				this.status = 'closed';
 				return;
@@ -272,6 +291,22 @@ export class ClassroomSocketClient {
 			}
 			if (frame.type === 'pong') {
 				this.latencyMs = Math.max(0, Date.now() - frame.clientTs);
+				return;
+			}
+			if (frame.type === 'kicked') {
+				this.kickedMessage = frame.message;
+				this.status = 'kicked';
+				this.#manuallyClosed = true;
+				if (this.#reconnectTimer !== null) {
+					clearTimeout(this.#reconnectTimer);
+					this.#reconnectTimer = null;
+				}
+				try {
+					this.#ws?.close(1008, 'Removed by coach');
+				} catch {
+					// Ignore close error
+				}
+				this.#ws = null;
 				return;
 			}
 			if (frame.type === 'error') {

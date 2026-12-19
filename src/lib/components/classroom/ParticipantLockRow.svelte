@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronDown, ChevronRight, Hand, Snowflake } from '@lucide/svelte';
+	import { ChevronDown, ChevronRight, Hand, Snowflake, UserX } from '@lucide/svelte';
 	import type { ClassroomSettings, StudentMoveVisibility } from '$lib/types/db';
 	import type { LiveParticipant, ParticipantPermissionsOverride } from '$lib/types/live';
 
@@ -10,6 +10,7 @@
 		roomSettings,
 		override,
 		onRenameParticipant,
+		onKickParticipant,
 		onSetOverride
 	}: {
 		participant: LiveParticipant;
@@ -18,6 +19,7 @@
 		roomSettings: ClassroomSettings;
 		override?: ParticipantPermissionsOverride;
 		onRenameParticipant: (targetActorId: string, name: string) => void;
+		onKickParticipant: (targetActorId: string) => void;
 		onSetOverride: (
 			targetActorId: string,
 			next: ParticipantPermissionsOverride | null,
@@ -214,6 +216,16 @@
 						Lower Hand
 					</button>
 				{/if}
+
+				<button
+					type="button"
+					onclick={() => onKickParticipant(participant.actorId)}
+					class="ml-auto inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold cursor-pointer"
+					style="background-color: rgba(200, 62, 59, 0.12); border-color: rgba(200, 62, 59, 0.35); color: #b91c1c;"
+				>
+					<UserX class="h-3 w-3" aria-hidden="true" />
+					<span>Kick</span>
+				</button>
 			</div>
 		</div>
 	{/if}

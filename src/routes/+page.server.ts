@@ -1,6 +1,7 @@
 import { dev } from '$app/environment';
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
+import { resolveRoomActor } from '$lib/server/auth/guards';
 import {
 	createGuestIdentity,
 	resolveAuthSecret,
@@ -11,12 +12,14 @@ import {
 import { authenticateUser } from '$lib/server/auth/provisioning';
 import { createSession, setSessionCookie } from '$lib/server/auth/sessions';
 import { getDb } from '$lib/server/db/client';
+import { canEnterLockedClassroom } from '$lib/server/rooms/access';
 import {
 	isValidJoinCode,
 	normalizeJoinCode,
 	resolveClassroomByJoinCode
 } from '$lib/server/rooms/joinCode';
 import type { GuestIdentity } from '$lib/types/auth';
+import { parseClassroomSettings } from '$lib/types/db';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	if (locals.user) {
@@ -77,6 +80,34 @@ export const actions: Actions = {
 			return fail(404, {
 				mode: 'join' as const,
 				error: 'No classroom found for that code.',
+				code: normalized,
+				displayName: rawDisplayName
+			});
+		}
+
+		const existingActor = resolveRoomActor(locals);
+		if (existingActor) {
+			const lockCheck = await canEnterLockedClassroom(
+				db,
+				classroom,
+				existingActor,
+				platform?.env?.CLASSROOM_DO
+			);
+			if (!lockCheck.allowed) {
+				return fail(403, {
+					mode: 'join' as const,
+					error: lockCheck.message,
+					code: normalized,
+					displayName: rawDisplayName
+				});
+			}
+		} else if (
+			classroom.status === 'live' &&
+			parseClassroomSettings(classroom.settings_json).roomLocked
+		) {
+			return fail(403, {
+				mode: 'join' as const,
+				error: 'This classroom is currently locked by the coach.',
 				code: normalized,
 				displayName: rawDisplayName
 			});

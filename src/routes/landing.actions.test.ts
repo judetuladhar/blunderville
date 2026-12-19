@@ -237,4 +237,28 @@ describe('Landing actions, logout, and room loader', () => {
 			} as unknown as Parameters<typeof roomLoad>[0])
 		).rejects.toMatchObject({ status: 404 });
 	});
+
+	it('rejects new guest joinCode entry with 403 when classroom is locked', async () => {
+		const { platform, sqlite } = createTestEnv();
+		sqlite
+			.prepare(
+				`UPDATE classrooms SET status = 'live', settings_json = ? WHERE join_code = 'CASTLE'`
+			)
+			.run(JSON.stringify({ roomLocked: true }));
+
+		const { cookies } = createMockCookies();
+		const res = (await actions.joinCode({
+			request: makeFormRequest({ code: 'castle', displayName: 'Intruder' }),
+			platform,
+			locals: { user: null, sessionId: null, guest: null },
+			cookies,
+			url: new URL('http://localhost/')
+		} as unknown as Parameters<typeof actions.joinCode>[0])) as {
+			status: number;
+			data: { error: string };
+		};
+
+		expect(res.status).toBe(403);
+		expect(res.data.error).toBe('This classroom is currently locked by the coach.');
+	});
 });

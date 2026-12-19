@@ -224,7 +224,7 @@
 			</p>
 		{/if}
 
-		<div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,360px)]">
+		<div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,270px)_auto_minmax(0,1fr)]">
 			<StudyLibrarySidebar
 				{folders}
 				{studies}
@@ -292,6 +292,7 @@
 				{engineArrows}
 				topEvalLine={evalData?.status === 'ok' ? (evalData.lines[0] ?? null) : null}
 				activeGlyph={showBoardBadges ? (activeNode.glyph ?? null) : null}
+				lastMoveUci={activeNode.uci}
 				{freeEditMode}
 				isStudyMode={activeStudy !== null}
 				studyTitle={activeStudy?.title ?? ''}
@@ -312,7 +313,8 @@
 					if (played) updateCurrentTree(played.tree);
 				}}
 				onAnnotationsChange={(next) => updateCurrentTree(setNodeAnnotations(currentTree, activeNode.id, next))}
-				onFreeEditFen={(nextFen) => updateCurrentTree(createMoveTree(nextFen))}
+				onFreeEditFen={(nextFen, nextLastMoveUci) =>
+					updateCurrentTree(createMoveTree(nextFen, nextLastMoveUci ?? null))}
 			/>
 
 			<AnalysisRightSidebar

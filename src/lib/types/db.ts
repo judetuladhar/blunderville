@@ -41,6 +41,7 @@ export interface ClassroomSettings {
 	allowStudentNotations: boolean;
 	allowEngineEval: boolean;
 	allowOpeningsDb: boolean;
+	roomLocked: boolean;
 }
 
 export const DEFAULT_CLASSROOM_SETTINGS: ClassroomSettings = {
@@ -54,7 +55,8 @@ export const DEFAULT_CLASSROOM_SETTINGS: ClassroomSettings = {
 	allowStudentMoves: true,
 	allowStudentNotations: true,
 	allowEngineEval: false,
-	allowOpeningsDb: true
+	allowOpeningsDb: true,
+	roomLocked: false
 };
 
 export function getHostAccessPresetSettings(preset: HostAccessPreset): ClassroomSettings {
@@ -156,7 +158,11 @@ export function parseClassroomSettings(rawJson: string | null | undefined): Clas
 		allowOpeningsDb:
 			typeof parsed.allowOpeningsDb === 'boolean'
 				? parsed.allowOpeningsDb
-				: DEFAULT_CLASSROOM_SETTINGS.allowOpeningsDb
+				: DEFAULT_CLASSROOM_SETTINGS.allowOpeningsDb,
+		roomLocked:
+			typeof parsed.roomLocked === 'boolean'
+				? parsed.roomLocked
+				: DEFAULT_CLASSROOM_SETTINGS.roomLocked
 	};
 }
 

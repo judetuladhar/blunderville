@@ -15,7 +15,6 @@
 		placePieceOnFen,
 		removePieceFromFen,
 		setFenCastling,
-		setFenEnPassant,
 		setFenTurn,
 		type CastlingRights
 	} from '$lib/chess/fen';
@@ -43,6 +42,7 @@
 		engineArrows,
 		topEvalLine = null,
 		activeGlyph = null,
+		lastMoveUci = null,
 		readOnly,
 		allowArrows = true,
 		canFreeEdit = false,
@@ -66,6 +66,7 @@
 		engineArrows: EngineArrow[];
 		topEvalLine?: EvalLine | null;
 		activeGlyph?: MoveGlyph | null;
+		lastMoveUci?: string | null;
 		readOnly: boolean;
 		allowArrows?: boolean;
 		canFreeEdit?: boolean;
@@ -79,7 +80,7 @@
 		onStepEnd: () => void;
 		onPlayMove: (from: string, to: string, promotion?: PromotionPiece) => void;
 		onAnnotationsChange: (next: BoardAnnotations) => void;
-		onFreeEditFen: (nextFen: string) => void;
+		onFreeEditFen: (nextFen: string, lastMoveUci?: string | null) => void;
 		onUpdateSettings: (patch: Partial<ClassroomSettings>) => void;
 	} = $props();
 
@@ -120,8 +121,8 @@
 </script>
 
 <section class="flex min-w-0 flex-col items-center gap-3">
-	<div class="flex w-full max-w-[680px] flex-col items-start gap-3 md:flex-row">
-		<div class="flex w-full max-w-[540px] flex-1 items-stretch gap-2">
+	<div class={`flex w-full flex-col items-start gap-2.5 md:flex-row ${activeFreeEdit ? 'md:w-[688px]' : 'md:w-[520px]'}`}>
+		<div class={`flex w-full flex-1 items-stretch gap-2 ${activeFreeEdit ? 'md:w-[518px]' : 'md:w-[520px]'}`}>
 			{#if evalWhitePct !== null}
 				<div
 					aria-label="Evaluation bar"
@@ -177,26 +178,26 @@
 		</div>
 
 		{#if activeFreeEdit}
-			<div class="w-full md:w-52 md:shrink-0">
+			<div class="w-full md:w-40 md:shrink-0">
 				<FreeEditPalette
 					{fen}
-					layout="vertical"
 					brush={freeEditBrush}
 					turn={currentTurn}
+					{lastMoveUci}
 					onSelectBrush={(b) => (freeEditBrush = b)}
-					onTurnChange={(turn: Color) => onFreeEditFen(setFenTurn(fen, turn))}
-					onCastlingChange={(rights: CastlingRights) => onFreeEditFen(setFenCastling(fen, rights))}
-					onEnPassantChange={(ep: string) => onFreeEditFen(setFenEnPassant(fen, ep))}
-					onResetStart={() => onFreeEditFen(STARTING_FEN)}
-					onPawnsAndKings={() => onFreeEditFen(pawnsAndKingsFen(currentTurn))}
-					onClearBoard={() => onFreeEditFen(clearBoardFen(currentTurn))}
+					onTurnChange={(turn: Color) => onFreeEditFen(setFenTurn(fen, turn), lastMoveUci)}
+					onCastlingChange={(rights: CastlingRights) => onFreeEditFen(setFenCastling(fen, rights), lastMoveUci)}
+					onLastMoveChange={(nextFen, nextUci) => onFreeEditFen(nextFen, nextUci)}
+					onResetStart={() => onFreeEditFen(STARTING_FEN, null)}
+					onPawnsAndKings={() => onFreeEditFen(pawnsAndKingsFen(currentTurn), null)}
+					onClearBoard={() => onFreeEditFen(clearBoardFen(currentTurn), null)}
 				/>
 			</div>
 		{/if}
 	</div>
 
 	<div
-		class="flex w-full max-w-[680px] flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 shadow-sm"
+		class={`flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 shadow-sm ${activeFreeEdit ? 'md:w-[688px]' : 'md:w-[520px]'}`}
 		style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 	>
 		<div class="flex items-center gap-1">
@@ -240,7 +241,7 @@
 
 	{#if isCoach && !roomEnded}
 		<div
-			class="flex w-full max-w-[680px] flex-wrap items-center gap-1.5 rounded-lg border px-3 py-2 text-[11px]"
+			class={`flex w-full flex-wrap items-center gap-1.5 rounded-lg border px-3 py-2 text-[11px] ${activeFreeEdit ? 'md:w-[688px]' : 'md:w-[520px]'}`}
 			style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 		>
 			<span class="mr-1 font-bold uppercase tracking-wide" style="color: var(--text-muted);">

@@ -11,10 +11,11 @@ import {
 import { getDb } from '$lib/server/db/client';
 import { projectStateForActor } from '$lib/server/do/classroomState';
 import { hydrateRoomStateFromD1 } from '$lib/server/do/persistence';
-import { canAccessClassroom, resolveRoleInRoom } from '$lib/server/rooms/access';
+import { canAccessClassroom, canEnterLockedClassroom, resolveRoleInRoom } from '$lib/server/rooms/access';
 import { resolveClassroomByJoinCode } from '$lib/server/rooms/joinCode';
 import { getLessonNote } from '$lib/server/rooms/notesAndClone';
 import type { RoomActor } from '$lib/types/auth';
+import { parseClassroomSettings } from '$lib/types/db';
 
 export const load: PageServerLoad = async ({ params, platform, locals, cookies, url }) => {
 	const db = getDb(platform);
@@ -28,6 +29,12 @@ export const load: PageServerLoad = async ({ params, platform, locals, cookies, 
 	if (!actor) {
 		if (classroom.visibility === 'invite_only') {
 			throw error(403, 'This classroom is invite-only.');
+		}
+		if (
+			classroom.status === 'live' &&
+			parseClassroomSettings(classroom.settings_json).roomLocked
+		) {
+			throw error(403, 'This classroom is currently locked by the coach.');
 		}
 		const guest = createGuestIdentity();
 		const secret = resolveAuthSecret(platform, dev);
@@ -46,6 +53,15 @@ export const load: PageServerLoad = async ({ params, platform, locals, cookies, 
 		const allowed = await canAccessClassroom(db, classroom, actor);
 		if (!allowed) {
 			throw error(403, 'This classroom is invite-only.');
+		}
+		const lockCheck = await canEnterLockedClassroom(
+			db,
+			classroom,
+			actor,
+			platform?.env?.CLASSROOM_DO
+		);
+		if (!lockCheck.allowed) {
+			throw error(403, lockCheck.message);
 		}
 	}
 

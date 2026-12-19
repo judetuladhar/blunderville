@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
+import { resolveRoomActor } from '$lib/server/auth/guards';
 import { ensureUserConnectCode } from '$lib/server/auth/connectCode';
 import { respondToConnectionRequest } from '$lib/server/auth/provisioning';
 import {
@@ -13,6 +14,7 @@ import {
 	recordParticipantHistory
 } from '$lib/server/dashboard/queries';
 import { execute, getDb, queryFirst } from '$lib/server/db/client';
+import { canEnterLockedClassroom } from '$lib/server/rooms/access';
 import {
 	isValidJoinCode,
 	normalizeJoinCode,
@@ -86,6 +88,22 @@ export const actions: Actions = {
 				joinError: 'No classroom found for that code.',
 				code: normalized
 			});
+		}
+
+		const actor = resolveRoomActor(locals);
+		if (actor) {
+			const lockCheck = await canEnterLockedClassroom(
+				db,
+				classroom,
+				actor,
+				platform?.env?.CLASSROOM_DO
+			);
+			if (!lockCheck.allowed) {
+				return fail(403, {
+					joinError: lockCheck.message,
+					code: normalized
+				});
+			}
 		}
 
 		const roleInRoom = classroom.coach_id === locals.user.id ? 'coach' : 'student';

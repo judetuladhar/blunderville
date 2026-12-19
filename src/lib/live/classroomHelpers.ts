@@ -32,9 +32,10 @@ export function applyOptimisticMove(
 
 export function applyOptimisticFreeEditFen(
 	chapterId: string,
-	fen: string
+	fen: string,
+	lastMoveUci: string | null = null
 ): OptimisticOverlay {
-	const tree = createMoveTree(fen);
+	const tree = createMoveTree(fen, lastMoveUci);
 	return {
 		chapterId,
 		tree,
@@ -69,5 +70,22 @@ export function handleClassroomShortcut(
 	} else if (event.key === 'End') {
 		event.preventDefault();
 		actions.onEnd();
+	}
+}
+
+export async function cloneClassroomToStudiesApi(
+	joinCode: string
+): Promise<{ studyId?: string; error?: string }> {
+	try {
+		const res = await fetch(`/api/rooms/${encodeURIComponent(joinCode)}/clone`, {
+			method: 'POST'
+		});
+		const payload = (await res.json()) as { studyId?: string; message?: string };
+		if (!res.ok || !payload.studyId) {
+			return { error: payload.message ?? 'Could not clone classroom.' };
+		}
+		return { studyId: payload.studyId };
+	} catch {
+		return { error: 'Network error while cloning classroom.' };
 	}
 }

@@ -1,4 +1,4 @@
-import { isValidBoardFen } from '$lib/chess/fen';
+import { isValidBoardFen, parseLastMoveInput } from '$lib/chess/fen';
 import {
 	createMoveTree,
 	playMoveOnTree,
@@ -51,6 +51,8 @@ export interface ClassroomRoomState {
 	chapters: LiveChapterState[];
 	studentOverrides: Record<string, ParticipantPermissionsOverride>;
 	participantNameOverrides?: Record<string, string>;
+	kickedActors?: Record<string, string>;
+	admittedActorIds?: string[];
 	handsRaised: Record<string, boolean>;
 	chat: LiveChatMessage[];
 	dirty: boolean;
@@ -66,6 +68,7 @@ export interface IntentApplyResult {
 	broadcastPresence: boolean;
 	syncPulse?: { chapterId: string; nodeId: string };
 	chatMessage?: LiveChatMessage;
+	kickTargetActorId?: string;
 	error?: { code: string; message: string };
 }
 
@@ -194,6 +197,9 @@ export function projectStateForActor(
 
 	if (role === 'coach') {
 		base.studentOverrides = state.studentOverrides;
+		base.kickedParticipants = Object.entries(state.kickedActors ?? {}).map(
+			([kickedId, displayName]) => ({ actorId: kickedId, displayName })
+		);
 	}
 
 	return base;
@@ -476,7 +482,9 @@ export function applyClientIntent(
 			if (!chapter) {
 				return noOp(state, 'NOT_FOUND', 'Chapter not found.');
 			}
-			const freshTree = createMoveTree(frame.fen);
+			const parsedLastMove =
+				typeof frame.lastMoveUci === 'string' ? parseLastMoveInput(frame.lastMoveUci) : null;
+			const freshTree = createMoveTree(frame.fen, parsedLastMove?.uci ?? null);
 			return {
 				state: updateChapter(state, chapter.id, (ch) => ({
 					...ch,
@@ -500,6 +508,7 @@ export function applyClientIntent(
 				...state.settings,
 				...frame.settings
 			};
+			const lockChanged = nextSettings.roomLocked !== state.settings.roomLocked;
 			const nextFreeze =
 				typeof frame.globalFreeze === 'boolean' ? frame.globalFreeze : state.globalFreeze;
 			return {
@@ -510,7 +519,7 @@ export function applyClientIntent(
 					dirty: true
 				},
 				changed: true,
-				persistToD1Now: false,
+				persistToD1Now: lockChanged,
 				dirtyForD1: true,
 				broadcastState: true,
 				broadcastPresence: nextFreeze !== state.globalFreeze
@@ -614,6 +623,64 @@ export function applyClientIntent(
 				dirtyForD1: false,
 				broadcastState: false,
 				broadcastPresence: true
+			};
+		}
+
+		case 'kick_participant': {
+			if (!isCoach) {
+				return noOp(state, 'FORBIDDEN', 'Only the coach can remove participants.');
+			}
+			if (!frame.targetActorId || frame.targetActorId === actor.actorId) {
+				return noOp(state, 'INVALID_TARGET', 'Cannot remove this participant.');
+			}
+			const displayName =
+				frame.displayName?.trim() ||
+				state.participantNameOverrides?.[frame.targetActorId] ||
+				'Participant';
+			const nextKicked = {
+				...(state.kickedActors ?? {}),
+				[frame.targetActorId]: displayName
+			};
+			const nextHands = { ...state.handsRaised };
+			delete nextHands[frame.targetActorId];
+			const nextAdmitted = (state.admittedActorIds ?? []).filter(
+				(id) => id !== frame.targetActorId
+			);
+			return {
+				state: {
+					...state,
+					kickedActors: nextKicked,
+					handsRaised: nextHands,
+					admittedActorIds: nextAdmitted
+				},
+				changed: true,
+				persistToD1Now: false,
+				dirtyForD1: false,
+				broadcastState: true,
+				broadcastPresence: true,
+				kickTargetActorId: frame.targetActorId
+			};
+		}
+
+		case 'unkick_participant': {
+			if (!isCoach) {
+				return noOp(state, 'FORBIDDEN', 'Only the coach can allow participants back.');
+			}
+			if (!state.kickedActors?.[frame.targetActorId]) {
+				return noOp(state);
+			}
+			const nextKicked = { ...state.kickedActors };
+			delete nextKicked[frame.targetActorId];
+			return {
+				state: {
+					...state,
+					kickedActors: nextKicked
+				},
+				changed: true,
+				persistToD1Now: false,
+				dirtyForD1: false,
+				broadcastState: true,
+				broadcastPresence: false
 			};
 		}
 

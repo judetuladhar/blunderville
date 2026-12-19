@@ -10,7 +10,6 @@
 		placePieceOnFen,
 		removePieceFromFen,
 		setFenCastling,
-		setFenEnPassant,
 		setFenTurn
 	} from '$lib/chess/fen';
 	import {
@@ -117,8 +116,8 @@
 		if (played) updateActiveTree(played.tree);
 	}
 
-	function applyFreeEditFen(nextFen: string): void {
-		updateActiveTree(createMoveTree(nextFen));
+	function applyFreeEditFen(nextFen: string, lastMoveUci: string | null = null): void {
+		updateActiveTree(createMoveTree(nextFen, lastMoveUci));
 	}
 
 	function handleAddChapter(mode: 'blank' | 'fen' | 'pgn', rawInput: string, rawTitle: string): void {
@@ -242,7 +241,7 @@
 		<p role="alert" class="mx-auto mt-3 max-w-[1400px] rounded-md border px-3 py-2 text-xs" style="background-color: var(--bg-card); border-color: var(--text-primary); color: var(--text-primary);">{saveError}</p>
 	{/if}
 
-	<main class="mx-auto mt-4 grid max-w-[1400px] grid-cols-1 items-start gap-5 xl:grid-cols-[280px_minmax(420px,540px)_minmax(280px,1fr)]">
+	<main class="mx-auto mt-4 grid max-w-[1400px] grid-cols-1 items-start gap-4 xl:grid-cols-[270px_auto_minmax(280px,1fr)]">
 		<PrepChaptersSidebar
 			{title}
 			{description}
@@ -260,8 +259,8 @@
 		/>
 
 		<div class="min-w-0 space-y-3">
-			<div class="flex flex-col items-start gap-3 md:flex-row">
-				<div class="relative w-full max-w-[540px] flex-1">
+			<div class={`flex w-full flex-col items-start gap-2.5 md:flex-row ${freeEditMode ? 'md:w-[688px]' : 'md:w-[520px]'}`}>
+				<div class={`relative w-full flex-1 ${freeEditMode ? 'md:w-[518px]' : 'md:w-[520px]'}`}>
 					<Chessboard
 						fen={activeNode.fen}
 						{orientation}
@@ -286,19 +285,19 @@
 				</div>
 
 				{#if freeEditMode}
-					<div class="w-full md:w-52 md:shrink-0">
+					<div class="w-full md:w-40 md:shrink-0">
 						<FreeEditPalette
 							fen={activeNode.fen}
-							layout="vertical"
 							brush={freeEditBrush}
 							turn={currentTurn}
+							lastMoveUci={activeNode.uci}
 							onSelectBrush={(b) => (freeEditBrush = b)}
-							onTurnChange={(t) => applyFreeEditFen(setFenTurn(activeNode.fen, t))}
-							onResetStart={() => applyFreeEditFen(STARTING_FEN)}
-							onPawnsAndKings={() => applyFreeEditFen(pawnsAndKingsFen(currentTurn))}
-							onClearBoard={() => applyFreeEditFen(clearBoardFen(currentTurn))}
-							onCastlingChange={(r) => applyFreeEditFen(setFenCastling(activeNode.fen, r))}
-							onEnPassantChange={(ep) => applyFreeEditFen(setFenEnPassant(activeNode.fen, ep))}
+							onTurnChange={(t) => applyFreeEditFen(setFenTurn(activeNode.fen, t), activeNode.uci)}
+							onResetStart={() => applyFreeEditFen(STARTING_FEN, null)}
+							onPawnsAndKings={() => applyFreeEditFen(pawnsAndKingsFen(currentTurn), null)}
+							onClearBoard={() => applyFreeEditFen(clearBoardFen(currentTurn), null)}
+							onCastlingChange={(r) => applyFreeEditFen(setFenCastling(activeNode.fen, r), activeNode.uci)}
+							onLastMoveChange={applyFreeEditFen}
 						/>
 					</div>
 				{/if}

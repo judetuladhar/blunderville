@@ -111,15 +111,58 @@ export class ClassroomSessionDO extends DurableObject<ClassroomEnv> {
 			});
 		}
 
+		if (request.method === 'GET' && url.pathname === '/admission') {
+			const classroomId = url.searchParams.get('classroomId') ?? '';
+			const actorId = url.searchParams.get('actorId') ?? '';
+			const state = await this.#ensureState(classroomId);
+			if (!state) {
+				return new Response('Classroom not found', { status: 404 });
+			}
+			const activeHasActor = this.ctx
+				.getWebSockets()
+				.some((s) => readAttachment(s)?.actorId === actorId);
+			return Response.json({
+				locked: state.settings.roomLocked && state.status === 'live',
+				admitted: activeHasActor || Boolean(state.admittedActorIds?.includes(actorId)),
+				kicked: Boolean(state.kickedActors?.[actorId])
+			});
+		}
+
 		if (request.headers.get('Upgrade')?.toLowerCase() === 'websocket') {
 			const attachment = parseTrustedHeaders(request.headers);
 			if (!attachment) {
 				return new Response('Missing trusted actor headers.', { status: 400 });
 			}
 
-			const state = await this.#ensureState(attachment.classroomId);
+			let state = await this.#ensureState(attachment.classroomId);
 			if (!state) {
 				return new Response('Classroom not found.', { status: 404 });
+			}
+
+			if (state.kickedActors?.[attachment.actorId]) {
+				return new Response('You were removed from this classroom by the coach.', { status: 403 });
+			}
+
+			const existingSockets = this.ctx.getWebSockets();
+			const alreadyAdmitted =
+				Boolean(state.admittedActorIds?.includes(attachment.actorId)) ||
+				existingSockets.some((s) => readAttachment(s)?.actorId === attachment.actorId);
+
+			if (
+				state.settings.roomLocked &&
+				state.status === 'live' &&
+				attachment.roleInRoom !== 'coach' &&
+				!alreadyAdmitted
+			) {
+				return new Response('This classroom is currently locked by the coach.', { status: 403 });
+			}
+
+			if (!state.admittedActorIds?.includes(attachment.actorId)) {
+				state = {
+					...state,
+					admittedActorIds: [...(state.admittedActorIds ?? []), attachment.actorId]
+				};
+				await this.ctx.storage.put(ROOM_STATE_STORAGE_KEY, state);
 			}
 
 			const pair = new WebSocketPair();
@@ -204,7 +247,27 @@ export class ClassroomSessionDO extends DurableObject<ClassroomEnv> {
 			return;
 		}
 
-		const result = applyClientIntent(state, att, parsed as ClientLiveFrame);
+		let intent = parsed as ClientLiveFrame;
+		if (intent.type === 'kick_participant') {
+			const targetActorId = intent.targetActorId;
+			const targetSockets = sockets.filter(
+				(s) => readAttachment(s)?.actorId === targetActorId
+			);
+			const targetIsCoach = targetSockets.some(
+				(s) => readAttachment(s)?.roleInRoom === 'coach'
+			);
+			if (targetIsCoach) {
+				sendFrame(ws, { type: 'error', code: 'FORBIDDEN', message: 'Cannot remove a coach.' });
+				return;
+			}
+			const resolvedName =
+				state.participantNameOverrides?.[targetActorId] ??
+				(targetSockets[0] ? readAttachment(targetSockets[0])?.displayName : undefined) ??
+				intent.displayName;
+			intent = { ...intent, displayName: resolvedName };
+		}
+
+		const result = applyClientIntent(state, att, intent);
 		if (result.error) {
 			sendFrame(ws, {
 				type: 'error',
@@ -224,19 +287,39 @@ export class ClassroomSessionDO extends DurableObject<ClassroomEnv> {
 			);
 		}
 
+		if (result.kickTargetActorId) {
+			const kickedMsg = 'You were removed from this classroom by the coach.';
+			for (const s of sockets) {
+				if (readAttachment(s)?.actorId === result.kickTargetActorId) {
+					sendFrame(s, { type: 'kicked', message: kickedMsg });
+					try {
+						s.close(1008, 'Removed by coach');
+					} catch {
+						// Ignore already closed socket
+					}
+				}
+			}
+		}
+
+		const remainingSockets = result.kickTargetActorId
+			? this.ctx
+					.getWebSockets()
+					.filter((s) => readAttachment(s)?.actorId !== result.kickTargetActorId)
+			: sockets;
+
 		if (result.broadcastPresence) {
-			broadcastFrame(sockets, {
+			broadcastFrame(remainingSockets, {
 				type: 'presence_sync',
-				participants: buildPresenceList(sockets, undefined, nextState)
+				participants: buildPresenceList(remainingSockets, undefined, nextState)
 			});
 		}
 
 		if (result.chatMessage) {
-			broadcastFrame(sockets, { type: 'chat_message', message: result.chatMessage });
+			broadcastFrame(remainingSockets, { type: 'chat_message', message: result.chatMessage });
 		}
 
 		if (result.syncPulse) {
-			broadcastFrame(sockets, {
+			broadcastFrame(remainingSockets, {
 				type: 'sync_pulse',
 				chapterId: result.syncPulse.chapterId,
 				nodeId: result.syncPulse.nodeId,

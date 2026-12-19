@@ -21,10 +21,13 @@
 		roomEnded,
 		roomSettings,
 		studentOverrides,
+		kickedParticipants = [],
 		chat,
 		onSelectChapter,
 		onAddChapter,
 		onRenameParticipant,
+		onKickParticipant,
+		onUnkickParticipant,
 		onSetOverride,
 		onSendChat,
 		onToggleChatMute,
@@ -40,10 +43,13 @@
 		roomEnded: boolean;
 		roomSettings: ClassroomSettings;
 		studentOverrides?: Record<string, ParticipantPermissionsOverride>;
+		kickedParticipants?: Array<{ actorId: string; displayName: string }>;
 		chat: LiveChatMessage[];
 		onSelectChapter: (chapterId: string) => void;
 		onAddChapter: (title: string, mode: 'blank' | 'fen' | 'pgn', payload?: string) => void;
 		onRenameParticipant: (targetActorId: string, name: string) => void;
+		onKickParticipant: (targetActorId: string) => void;
+		onUnkickParticipant: (targetActorId: string) => void;
 		onSetOverride: (
 			targetActorId: string,
 			next: ParticipantPermissionsOverride | null,
@@ -178,10 +184,35 @@
 						{roomSettings}
 						override={studentOverrides?.[participant.actorId]}
 						{onRenameParticipant}
+						{onKickParticipant}
 						{onSetOverride}
 					/>
 				{/each}
 			</ul>
+		{/if}
+
+		{#if isCoach && kickedParticipants.length > 0}
+			<div class="space-y-1 border-t pt-2" style="border-color: var(--border-subtle);">
+				<span class="text-[10px] font-bold uppercase tracking-wide" style="color: var(--text-muted);">
+					Removed ({kickedParticipants.length})
+				</span>
+				{#each kickedParticipants as removed (removed.actorId)}
+					<div
+						class="flex items-center justify-between gap-2 rounded-md border px-2 py-1 text-[11px]"
+						style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+					>
+						<span class="truncate" style="color: var(--text-primary);">{removed.displayName}</span>
+						<button
+							type="button"
+							onclick={() => onUnkickParticipant(removed.actorId)}
+							class="shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold cursor-pointer"
+							style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--accent-action);"
+						>
+							Allow Back
+						</button>
+					</div>
+				{/each}
+			</div>
 		{/if}
 	</div>
 

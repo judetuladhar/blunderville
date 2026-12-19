@@ -5,6 +5,8 @@
 		Copy,
 		Eye,
 		Hand,
+		Lock,
+		LockOpen,
 		Play,
 		Radio,
 		RefreshCw,
@@ -20,6 +22,7 @@
 		joinCode,
 		status,
 		globalFreeze,
+		roomLocked,
 		isCoach,
 		isAuthenticated,
 		socketStatus,
@@ -33,6 +36,7 @@
 		onCloneToStudies,
 		onSyncEveryone,
 		onSyncAndFreeze,
+		onToggleRoomLock,
 		onEndSession,
 		onReopenSession
 	}: {
@@ -40,6 +44,7 @@
 		joinCode: string;
 		status: ClassroomStatus;
 		globalFreeze: boolean;
+		roomLocked: boolean;
 		isCoach: boolean;
 		isAuthenticated: boolean;
 		socketStatus: SocketStatus;
@@ -53,6 +58,7 @@
 		onCloneToStudies: () => void;
 		onSyncEveryone: () => void;
 		onSyncAndFreeze: (freeze: boolean) => void;
+		onToggleRoomLock: () => void;
 		onEndSession: () => void;
 		onReopenSession: () => void;
 	} = $props();
@@ -101,6 +107,12 @@
 						></span>
 						<span>{status === 'live' ? (globalFreeze ? 'FROZEN' : 'LIVE') : 'ENDED'}</span>
 					</span>
+					{#if status === 'live' && roomLocked}
+						<span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide" style="color: var(--text-muted);">
+							<span class="h-2 w-2 rounded-full" style="background-color: #b91c1c;"></span>
+							<span>LOCKED</span>
+						</span>
+					{/if}
 				</div>
 
 				<div class="mt-0.5 flex flex-wrap items-center gap-2 text-xs" style="color: var(--text-muted);">
@@ -152,6 +164,23 @@
 					>
 						<Snowflake class="h-3.5 w-3.5" aria-hidden="true" />
 						<span>{globalFreeze ? 'Unfreeze' : 'Sync & Freeze'}</span>
+					</button>
+					<button
+						type="button"
+						onclick={onToggleRoomLock}
+						aria-pressed={roomLocked}
+						class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
+						style={roomLocked
+							? 'background-color: #b91c1c; border-color: #b91c1c; color: #FFFDF8;'
+							: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}
+					>
+						{#if roomLocked}
+							<LockOpen class="h-3.5 w-3.5" aria-hidden="true" />
+							<span>Unlock Room</span>
+						{:else}
+							<Lock class="h-3.5 w-3.5" aria-hidden="true" />
+							<span>Lock Room</span>
+						{/if}
 					</button>
 					<button
 						type="button"

@@ -11,7 +11,7 @@ import {
 	HEADER_ROLE_IN_ROOM
 } from '$lib/server/do/presence';
 import { getDb } from '$lib/server/db/client';
-import { canAccessClassroom, resolveRoleInRoom } from '$lib/server/rooms/access';
+import { canAccessClassroom, canEnterLockedClassroom, resolveRoleInRoom } from '$lib/server/rooms/access';
 import { resolveClassroomByJoinCode } from '$lib/server/rooms/joinCode';
 
 const PASSTHROUGH_WS_HEADERS = [
@@ -59,6 +59,16 @@ export const GET: RequestHandler = async ({ params, request, locals, platform, u
 	const allowed = await canAccessClassroom(db, classroom, actor);
 	if (!allowed) {
 		throw error(403, 'This classroom is invite-only.');
+	}
+
+	const lockCheck = await canEnterLockedClassroom(
+		db,
+		classroom,
+		actor,
+		platform?.env?.CLASSROOM_DO
+	);
+	if (!lockCheck.allowed) {
+		throw error(403, lockCheck.message);
 	}
 
 	const doNamespace = platform?.env?.CLASSROOM_DO;
