@@ -1,12 +1,44 @@
 <script lang="ts">
-	import { ExternalLink } from '@lucide/svelte';
+	import { enhance } from '$app/forms';
+	import { ExternalLink, Lock, Settings } from '@lucide/svelte';
 	import PageShellHeader from '$lib/components/layout/PageShellHeader.svelte';
 	import CoachConsentCard from '$lib/components/profile/CoachConsentCard.svelte';
 	import ExternalTelemetryPanel from '$lib/components/profile/ExternalTelemetryPanel.svelte';
+	import GuardianSafetyCard from '$lib/components/profile/GuardianSafetyCard.svelte';
 	import ProfileSettingsForm from '$lib/components/profile/ProfileSettingsForm.svelte';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
+
+	let editOpen = $state(false);
+	let guardianDraft = $state('');
+	let verifiedGuardianPw = $state('');
+	let guardianUnlocked = $state(false);
+
+	$effect(() => {
+		if (
+			form?.profileMessage ||
+			form?.profileError ||
+			form?.passwordMessage ||
+			form?.passwordError ||
+			form?.consentMessage ||
+			form?.issuedRecoveryKey ||
+			form?.safetyMessage ||
+			form?.safetyError ||
+			form?.guardianError
+		) {
+			editOpen = true;
+		}
+		if (form?.guardianUnlocked && guardianDraft) {
+			verifiedGuardianPw = guardianDraft;
+			guardianUnlocked = true;
+			editOpen = true;
+		}
+		if (!data.user.kidModeEnabled) {
+			guardianUnlocked = false;
+			verifiedGuardianPw = '';
+		}
+	});
 
 	let roleLabels = $derived.by(() => {
 		const list: string[] = [];
@@ -44,15 +76,16 @@
 				{/if}
 			</div>
 
-			<div class="flex items-center gap-3">
+			<div class="flex flex-wrap items-center gap-2.5">
 				{#if data.telemetry.peakElo || data.user.selfReportedElo}
-					<div class="text-right">
+					<div class="mr-2 text-right">
 						<p class="text-[11px] uppercase" style="color: var(--text-muted);">Peak Elo</p>
 						<p class="font-mono text-lg font-extrabold" style="color: var(--accent-brand);">
 							{data.telemetry.peakElo ?? data.user.selfReportedElo}
 						</p>
 					</div>
 				{/if}
+
 				<a
 					href={`/profile/${data.user.username}`}
 					class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold"
@@ -61,6 +94,17 @@
 					<span>Public View</span>
 					<ExternalLink class="h-3.5 w-3.5" aria-hidden="true" />
 				</a>
+
+				<button
+					type="button"
+					onclick={() => (editOpen = !editOpen)}
+					aria-expanded={editOpen}
+					class="bv-btn inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold text-[#FFFDF8] cursor-pointer"
+					style="background-color: var(--accent-action);"
+				>
+					<Settings class="h-3.5 w-3.5" aria-hidden="true" />
+					<span>{editOpen ? 'Close Settings' : 'Edit Profile & Settings'}</span>
+				</button>
 			</div>
 		</section>
 
@@ -72,17 +116,67 @@
 			canRefresh={true}
 		/>
 
-		<ProfileSettingsForm
-			user={data.user}
-			profileMessage={form?.profileMessage ?? null}
-			profileError={form?.profileError ?? null}
-			passwordMessage={form?.passwordMessage ?? null}
-			passwordError={form?.passwordError ?? null}
-		/>
+		{#if editOpen}
+			{#if data.user.kidModeEnabled && !guardianUnlocked}
+				<section
+					class="space-y-3 rounded-lg border p-5 shadow-sm"
+					style="background-color: var(--bg-card); border-color: var(--border-subtle);"
+				>
+					<div class="flex items-center gap-2">
+						<Lock class="h-4 w-4" style="color: var(--accent-brand);" aria-hidden="true" />
+						<h2 class="text-base font-bold" style="color: var(--text-primary);">
+							Kid Mode Active: Adult / Guardian Unlock Required
+						</h2>
+					</div>
+					<p class="text-xs" style="color: var(--text-muted);">
+						Enter the Adult / Guardian password to edit profile handles, password, or safety settings.
+					</p>
+					<form method="POST" action="?/verifyGuardian" use:enhance class="flex flex-wrap items-center gap-2">
+						<input
+							name="guardianPassword"
+							type="password"
+							required
+							bind:value={guardianDraft}
+							placeholder="Adult / Guardian password"
+							class="min-w-[220px] rounded-md border px-3 py-1.5 text-sm"
+							style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+						/>
+						<button
+							type="submit"
+							class="bv-btn rounded-md px-4 py-1.5 text-xs font-semibold text-[#FFFDF8] cursor-pointer"
+							style="background-color: var(--accent-action);"
+						>
+							Unlock Settings
+						</button>
+					</form>
+					{#if form?.guardianError}
+						<p role="alert" class="text-xs font-medium text-red-700">{form.guardianError}</p>
+					{/if}
+				</section>
+			{:else}
+				<ProfileSettingsForm
+					user={data.user}
+					guardianPassword={verifiedGuardianPw}
+					profileMessage={form?.profileMessage ?? null}
+					profileError={form?.profileError ?? null}
+					passwordMessage={form?.passwordMessage ?? null}
+					passwordError={form?.passwordError ?? null}
+				/>
 
-		<CoachConsentCard
-			coaches={data.connectedCoaches}
-			consentMessage={form?.consentMessage ?? null}
-		/>
+				<GuardianSafetyCard
+					user={data.user}
+					guardianPassword={verifiedGuardianPw}
+					issuedRecoveryKey={form?.issuedRecoveryKey ?? null}
+					safetyMessage={form?.safetyMessage ?? null}
+					safetyError={form?.safetyError ?? null}
+				/>
+
+				<CoachConsentCard
+					coaches={data.connectedCoaches}
+					guardianPassword={verifiedGuardianPw}
+					consentMessage={form?.consentMessage ?? null}
+				/>
+			{/if}
+		{/if}
 	</main>
 </div>

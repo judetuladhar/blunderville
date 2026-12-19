@@ -1,10 +1,15 @@
 <script lang="ts">
 	import {
+		detectForwardGlide,
+		getGlideTransformStyle,
+		HIGHLIGHT_FILL,
+		parsePaletteDropPayload,
 		pointToSquare,
 		resolveArrowColor,
 		toggleArrow,
 		toggleHighlight
 	} from '$lib/chess/boardGeometry';
+	import { boardAnim } from '$lib/stores/boardAnim.svelte';
 	import { FILES, findCheckedKingSquare, parseFenToBoard, RANKS } from '$lib/chess/fen';
 	import { getGlyphMeta } from '$lib/chess/glyphs';
 	import { getLegalDestinations } from '$lib/chess/moveTree';
@@ -58,13 +63,6 @@
 		onAnnotationsChange?: (next: BoardAnnotations) => void;
 	} = $props();
 
-	const HIGHLIGHT_FILL: Record<ArrowColor, string> = {
-		green: 'rgba(46, 125, 91, 0.45)',
-		red: 'rgba(200, 62, 59, 0.45)',
-		blue: 'rgba(45, 108, 223, 0.45)',
-		yellow: 'rgba(217, 155, 38, 0.48)'
-	};
-
 	const DRAG_THRESHOLD_PX = 4;
 
 	let boardEl = $state<HTMLDivElement | null>(null);
@@ -78,6 +76,10 @@
 	let arrowStart = $state<string | null>(null);
 	let arrowHover = $state<string | null>(null);
 	let arrowColor = $state<ArrowColor>('green');
+	let glidePiece = $state<{ square: string; dxPct: number; dyPct: number; active: boolean } | null>(null);
+	let prevFen: string | null = null;
+	let skipNextGlideKey: string | null = null;
+	let glideTimer: ReturnType<typeof setTimeout> | null = null;
 
 	let boardMap = $derived(parseFenToBoard(fen));
 	let checkedKingSq = $derived(freeEditMode ? null : findCheckedKingSquare(fen));
@@ -98,19 +100,37 @@
 	);
 
 	$effect(() => {
-		fen;
+		const currFen = fen;
+		const currLastMove = lastMove;
 		selectedSquare = null;
+		if (boardAnim.mode === 'glide' && !freeEditMode && currLastMove) {
+			const moveKey = `${currLastMove.from}${currLastMove.to}`;
+			if (skipNextGlideKey === moveKey) {
+				skipNextGlideKey = null;
+			} else {
+				const delta = detectForwardGlide(prevFen, currFen, currLastMove, orientation);
+				if (delta) {
+					if (glideTimer) clearTimeout(glideTimer);
+					glidePiece = { ...delta, active: false };
+					requestAnimationFrame(() => {
+						if (glidePiece?.square === delta.square) glidePiece = { ...glidePiece, active: true };
+					});
+					glideTimer = setTimeout(() => (glidePiece = null), 150);
+				}
+			}
+		} else {
+			skipNextGlideKey = null;
+		}
+		prevFen = currFen;
 	});
 
 	function getSquareFromPoint(clientX: number, clientY: number): string | null {
-		if (!boardEl) return null;
-		return pointToSquare(clientX, clientY, boardEl.getBoundingClientRect(), orientation);
+		return boardEl ? pointToSquare(clientX, clientY, boardEl.getBoundingClientRect(), orientation) : null;
 	}
 
 	function handlePointerDown(event: PointerEvent): void {
 		const sq = getSquareFromPoint(event.clientX, event.clientY);
 		if (!sq) return;
-
 		if (event.button === 2) {
 			if (!allowArrows) return;
 			event.preventDefault();
@@ -120,21 +140,17 @@
 			boardEl?.setPointerCapture(event.pointerId);
 			return;
 		}
-
 		if (event.button !== 0 || readOnly) return;
-
 		if (freeEditMode && freeEditBrush) {
 			onFreeEditSquareClick?.(sq);
 			return;
 		}
-
 		if (!freeEditMode && selectedSquare && legalBySquare.has(sq)) {
 			const from = selectedSquare;
 			selectedSquare = null;
 			onMove?.(from, sq);
 			return;
 		}
-
 		if (boardMap[sq]) {
 			wasSelectedOnDown = selectedSquare === sq;
 			selectedSquare = sq;
@@ -157,31 +173,23 @@
 		if (!dragFrom || !dragStartPos) return;
 		dragPos = { x: event.clientX, y: event.clientY };
 		dragVisualActive = true;
-		if (!dragMoved) {
-			const dist = Math.hypot(event.clientX - dragStartPos.x, event.clientY - dragStartPos.y);
-			if (dist >= DRAG_THRESHOLD_PX) {
-				dragMoved = true;
-			}
+		if (!dragMoved && Math.hypot(event.clientX - dragStartPos.x, event.clientY - dragStartPos.y) >= DRAG_THRESHOLD_PX) {
+			dragMoved = true;
 		}
 	}
 
 	function handlePointerUp(event: PointerEvent): void {
-		if (boardEl?.hasPointerCapture(event.pointerId)) {
-			boardEl.releasePointerCapture(event.pointerId);
-		}
-
+		if (boardEl?.hasPointerCapture(event.pointerId)) boardEl.releasePointerCapture(event.pointerId);
 		if (arrowStart) {
 			const endSq = getSquareFromPoint(event.clientX, event.clientY) ?? arrowStart;
-			const next =
-				endSq === arrowStart
-					? toggleHighlight(annotations, arrowStart, arrowColor)
-					: toggleArrow(annotations, arrowStart, endSq, arrowColor);
+			const next = endSq === arrowStart
+				? toggleHighlight(annotations, arrowStart, arrowColor)
+				: toggleArrow(annotations, arrowStart, endSq, arrowColor);
 			arrowStart = null;
 			arrowHover = null;
 			onAnnotationsChange?.(next);
 			return;
 		}
-
 		if (!dragFrom) return;
 		const fromSq = dragFrom;
 		const dropSq = getSquareFromPoint(event.clientX, event.clientY);
@@ -207,6 +215,7 @@
 
 		if (getLegalDestinations(fen, fromSq).some((d) => d.to === dropSq)) {
 			selectedSquare = null;
+			skipNextGlideKey = `${fromSq}${dropSq}`;
 			onMove?.(fromSq, dropSq);
 		}
 	}
@@ -228,19 +237,11 @@
 
 	function handlePaletteDrop(event: DragEvent): void {
 		if (!freeEditMode || readOnly) return;
-		const raw = event.dataTransfer?.getData('application/x-bv-piece');
-		if (!raw) return;
+		const piece = parsePaletteDropPayload(event.dataTransfer?.getData('application/x-bv-piece'));
+		if (!piece) return;
 		event.preventDefault();
 		const sq = getSquareFromPoint(event.clientX, event.clientY);
-		if (!sq) return;
-		try {
-			const piece = JSON.parse(raw) as Piece;
-			if ((piece.color === 'w' || piece.color === 'b') && piece.type) {
-				onFreeEditPlace?.(sq, piece);
-			}
-		} catch {
-			// Ignore malformed drop payload
-		}
+		if (sq) onFreeEditPlace?.(sq, piece);
 	}
 </script>
 
@@ -295,7 +296,7 @@
 					{/if}
 
 					{#if piece && !(dragFrom === sq && dragVisualActive)}
-						<span class="pointer-events-none relative z-10 h-[90%] w-[90%]">
+						<span class="pointer-events-none relative z-10 h-[90%] w-[90%]" style={getGlideTransformStyle(glidePiece, sq)}>
 							{@html getPieceSvg(piece)}
 						</span>
 					{/if}

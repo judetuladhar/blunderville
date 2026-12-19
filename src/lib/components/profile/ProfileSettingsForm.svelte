@@ -5,12 +5,14 @@
 
 	let {
 		user,
+		guardianPassword = '',
 		profileMessage = null,
 		profileError = null,
 		passwordMessage = null,
 		passwordError = null
 	}: {
 		user: User;
+		guardianPassword?: string;
 		profileMessage?: string | null;
 		profileError?: string | null;
 		passwordMessage?: string | null;
@@ -60,6 +62,7 @@
 		</div>
 
 		<form method="POST" action="?/updateProfile" use:enhance class="space-y-3 text-xs">
+			<input type="hidden" name="guardianPassword" value={guardianPassword} />
 			<div class="space-y-1">
 				<label for="prof-display-name" class="block font-semibold" style="color: var(--text-primary);">
 					Display Name
@@ -167,6 +170,7 @@
 		</div>
 
 		<form method="POST" action="?/changePassword" use:enhance class="space-y-3 text-xs">
+			<input type="hidden" name="guardianPassword" value={guardianPassword} />
 			<div class="space-y-1">
 				<label for="pw-current" class="block font-semibold" style="color: var(--text-primary);">
 					Current Password

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Crown, Eraser, RotateCcw, Trash, X } from '@lucide/svelte';
+	import { Crown, Eraser, RotateCcw, Trash, Undo2, X } from '@lucide/svelte';
 	import {
 		deriveEnPassantFromLastMove,
 		parseFenCastling,
@@ -43,6 +43,8 @@
 	let enPassant = $derived(parseFenEnPassant(fen));
 	let lastMoveDraft = $state('');
 	let lastMoveError = $state('');
+	let prePkFen = $state<string | null>(null);
+	let prePkLastMove = $state<string | null>(null);
 
 	$effect(() => {
 		lastMoveDraft = lastMoveUci ?? '';
@@ -156,26 +158,65 @@
 		<button type="button" onclick={() => onSelectBrush(brush === 'erase' ? null : 'erase')} class="bv-btn inline-flex items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-medium cursor-pointer" style={brush === 'erase' ? 'background-color: var(--accent-brand); border-color: var(--accent-brand); color: #FFFDF8;' : 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}>
 			<Eraser class="h-3 w-3" aria-hidden="true" /><span>Erase</span>
 		</button>
-		<button type="button" onclick={onResetStart} class="bv-btn inline-flex items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-medium cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);">
+		<button type="button" onclick={() => { prePkFen = null; onResetStart(); }} class="bv-btn inline-flex items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-medium cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);">
 			<RotateCcw class="h-3 w-3" aria-hidden="true" /><span>Start</span>
 		</button>
-		<button type="button" onclick={onPawnsAndKings} class="bv-btn inline-flex items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-medium cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);">
-			<Crown class="h-3 w-3" aria-hidden="true" /><span>P+K</span>
-		</button>
-		<button type="button" onclick={onClearBoard} class="bv-btn inline-flex items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-medium cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);">
+		{#if prePkFen !== null}
+			<button
+				type="button"
+				onclick={() => {
+					const restoreFen = prePkFen;
+					const restoreMove = prePkLastMove;
+					prePkFen = null;
+					prePkLastMove = null;
+					if (restoreFen) onLastMoveChange(restoreFen, restoreMove);
+				}}
+				class="bv-btn inline-flex items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-semibold cursor-pointer"
+				style="background-color: var(--accent-action); border-color: var(--accent-action); color: #FFFDF8;"
+			>
+				<Undo2 class="h-3 w-3" aria-hidden="true" /><span>Restore</span>
+			</button>
+		{:else}
+			<button
+				type="button"
+				onclick={() => {
+					prePkFen = fen;
+					prePkLastMove = lastMoveUci;
+					onPawnsAndKings();
+				}}
+				class="bv-btn inline-flex items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-medium cursor-pointer"
+				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+			>
+				<Crown class="h-3 w-3" aria-hidden="true" /><span>P+K</span>
+			</button>
+		{/if}
+		<button type="button" onclick={() => { prePkFen = null; onClearBoard(); }} class="bv-btn inline-flex items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-medium cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);">
 			<Trash class="h-3 w-3" aria-hidden="true" /><span>Clear</span>
 		</button>
 	</div>
 
 	<div class="border-t pt-1.5 space-y-1.5 text-[10px]" style="border-color: var(--border-subtle);">
-		<div class="grid grid-cols-4 gap-1">
-			{#each [['K', 'K'], ['Q', 'Q'], ['k', 'k'], ['q', 'q']] as [key, label] (key)}
-				{@const k = key as keyof CastlingRights}
-				<label class="inline-flex items-center gap-0.5 cursor-pointer font-mono" style="color: var(--text-primary);">
-					<input type="checkbox" checked={castling[k]} onchange={() => toggleCastling(k)} class="h-3 w-3" />
-					<span>{label}</span>
-				</label>
-			{/each}
+		<div class="space-y-1">
+			<div class="flex items-center gap-1.5">
+				<span class="w-9 font-semibold" style="color: var(--text-muted);">White:</span>
+				{#each [['K', 'O-O'], ['Q', 'O-O-O']] as [key, label] (key)}
+					{@const k = key as keyof CastlingRights}
+					<label class="inline-flex items-center gap-0.5 cursor-pointer font-mono" style="color: var(--text-primary);">
+						<input type="checkbox" checked={castling[k]} onchange={() => toggleCastling(k)} class="h-3 w-3" />
+						<span>{label}</span>
+					</label>
+				{/each}
+			</div>
+			<div class="flex items-center gap-1.5">
+				<span class="w-9 font-semibold" style="color: var(--text-muted);">Black:</span>
+				{#each [['k', 'O-O'], ['q', 'O-O-O']] as [key, label] (key)}
+					{@const k = key as keyof CastlingRights}
+					<label class="inline-flex items-center gap-0.5 cursor-pointer font-mono" style="color: var(--text-primary);">
+						<input type="checkbox" checked={castling[k]} onchange={() => toggleCastling(k)} class="h-3 w-3" />
+						<span>{label}</span>
+					</label>
+				{/each}
+			</div>
 		</div>
 
 		<div class="space-y-0.5">

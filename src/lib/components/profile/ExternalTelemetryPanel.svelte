@@ -26,11 +26,12 @@
 	let telemetry = $state<ExternalRatingsSnapshot>({ lichess: null, chesscom: null, peakElo: null });
 	let refreshing = $state(false);
 	let refreshError = $state<string | null>(null);
-	let syncedUsername = $state('');
+	let syncedKey = $state('');
 
 	$effect(() => {
-		if (syncedUsername !== username) {
-			syncedUsername = username;
+		const nextKey = `${username}:${lichessUsername ?? ''}:${chesscomUsername ?? ''}:${initialTelemetry.lichess?.fetchedAt ?? ''}:${initialTelemetry.chesscom?.fetchedAt ?? ''}`;
+		if (syncedKey !== nextKey) {
+			syncedKey = nextKey;
 			telemetry = initialTelemetry;
 			refreshError = null;
 		}

@@ -78,3 +78,24 @@ body::before {
 .bv-btn:active {
 	transform: scale(0.97);
 }
+
+.bv-bento-card {
+	background-color: var(--bg-card);
+	border-color: var(--border-subtle);
+	transition:
+		background-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+		border-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+		box-shadow 180ms cubic-bezier(0.23, 1, 0.32, 1),
+		transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.bv-bento-card:hover {
+	background-color: color-mix(in srgb, var(--bg-card) 82%, var(--accent-brand) 6%);
+	border-color: color-mix(in srgb, var(--border-subtle) 55%, var(--accent-brand) 45%);
+	box-shadow: 0 8px 20px -6px rgba(30, 27, 24, 0.12);
+	transform: translateY(-1px);
+}
+
+.bv-bento-card:active {
+	transform: scale(0.985);
+}

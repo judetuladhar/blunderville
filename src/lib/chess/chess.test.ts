@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	detectForwardGlide,
 	isEditableEventTarget,
 	pointToSquare,
 	resolveArrowColor,
@@ -282,5 +283,27 @@ describe('Milestone 2.2.1: Rich NAGs, Labeled Comments & Advanced Free-Edit FEN'
 
 		const tree = createMoveTree(afterE4, 'e2e4');
 		expect(getLastMoveSquares(tree)).toEqual({ from: 'e2', to: 'e4' });
+	});
+
+	it('detects forward piece glide deltas and ignores backward/stationary transitions', () => {
+		const startFen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+		const afterE4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1';
+
+		// Forward e2 -> e4 (white orientation: +2 rows down from target = +200%)
+		expect(detectForwardGlide(startFen, afterE4, { from: 'e2', to: 'e4' }, 'w')).toEqual({
+			square: 'e4',
+			dxPct: 0,
+			dyPct: 200
+		});
+
+		// Black orientation flips vertical delta
+		expect(detectForwardGlide(startFen, afterE4, { from: 'e2', to: 'e4' }, 'b')).toEqual({
+			square: 'e4',
+			dxPct: 0,
+			dyPct: -200
+		});
+
+		// Backward step (piece was NOT on lastMove.from in prevFen) returns null
+		expect(detectForwardGlide(afterE4, startFen, { from: 'e2', to: 'e4' }, 'w')).toBeNull();
 	});
 });

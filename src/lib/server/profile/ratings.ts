@@ -197,9 +197,13 @@ export async function fetchLichessTelemetry(handle: string): Promise<PlatformTel
 		};
 	}
 
+	const cleanHandle = handle.trim().toLowerCase();
 	try {
-		const userRes = await fetch(`https://lichess.org/api/user/${encodeURIComponent(handle)}`, {
-			headers: { Accept: 'application/json' },
+		const userRes = await fetch(`https://lichess.org/api/user/${encodeURIComponent(cleanHandle)}`, {
+			headers: {
+				Accept: 'application/json',
+				'User-Agent': 'BlundervilleChessClassroom/2.0 (https://blunderville.com)'
+			},
 			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
 		});
 		if (userRes.status === 404) {
@@ -229,9 +233,12 @@ export async function fetchLichessTelemetry(handle: string): Promise<PlatformTel
 		let historyPayload: unknown = [];
 		try {
 			const histRes = await fetch(
-				`https://lichess.org/api/user/${encodeURIComponent(handle)}/rating-history`,
+				`https://lichess.org/api/user/${encodeURIComponent(cleanHandle)}/rating-history`,
 				{
-					headers: { Accept: 'application/json' },
+					headers: {
+						Accept: 'application/json',
+						'User-Agent': 'BlundervilleChessClassroom/2.0 (https://blunderville.com)'
+					},
 					signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
 				}
 			);
@@ -349,6 +356,22 @@ function parseCacheRow(row: ExternalRatingsCacheRow): PlatformTelemetry | null {
 	} catch {
 		return null;
 	}
+}
+
+export async function invalidateExternalRatingsCache(
+	db: D1Database,
+	userId: string,
+	platform?: RatingPlatform
+): Promise<void> {
+	if (platform) {
+		await execute(
+			db,
+			`DELETE FROM external_ratings_cache WHERE user_id = ? AND platform = ?`,
+			[userId, platform]
+		);
+		return;
+	}
+	await execute(db, `DELETE FROM external_ratings_cache WHERE user_id = ?`, [userId]);
 }
 
 async function upsertCacheRow(

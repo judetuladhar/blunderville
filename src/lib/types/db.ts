@@ -181,6 +181,9 @@ export interface UserRow {
 	bio: string | null;
 	self_reported_elo: number | null;
 	cached_elo: number | null;
+	recovery_key_hash?: string | null;
+	kid_mode_enabled?: SqlBool;
+	guardian_pin_hash?: string | null;
 	theme_prefs_json: string;
 	created_by_user_id: string | null;
 	last_seen_at: string | null;
@@ -206,6 +209,9 @@ export interface User {
 	bio: string | null;
 	selfReportedElo: number | null;
 	cachedElo: number | null;
+	hasRecoveryKey: boolean;
+	kidModeEnabled: boolean;
+	hasGuardianPin: boolean;
 	themePrefs: ThemePrefs;
 	createdByUserId: string | null;
 	lastSeenAt: string | null;

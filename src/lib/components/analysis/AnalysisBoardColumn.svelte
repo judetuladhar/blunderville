@@ -35,6 +35,7 @@
 	import Chessboard from '$lib/components/chess/Chessboard.svelte';
 	import FreeEditPalette from '$lib/components/chess/FreeEditPalette.svelte';
 	import PromotionModal from '$lib/components/chess/PromotionModal.svelte';
+	import { boardAnim } from '$lib/stores/boardAnim.svelte';
 
 	let {
 		fen,
@@ -274,6 +275,9 @@
 			</button>
 			<button type="button" onclick={onClearAnnotations} class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);">
 				<Eraser class="h-3.5 w-3.5" aria-hidden="true" /><span>Clear Arrows</span>
+			</button>
+			<button type="button" onclick={() => boardAnim.toggle()} class="bv-btn rounded-md border px-2 py-1 text-xs font-medium cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);" title="Toggle piece move animation">
+				{boardAnim.mode === 'glide' ? 'Glide' : 'Instant'}
 			</button>
 		</div>
 	</div>

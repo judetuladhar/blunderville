@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowUpRight, BookMarked, ExternalLink } from '@lucide/svelte';
+	import { BookMarked, ExternalLink } from '@lucide/svelte';
 	import type { CoachHomeworkSummary } from '$lib/server/dashboard/queries';
 	import type { HomeworkAssignmentRow, HomeworkSourceType } from '$lib/types/db';
 	import { sanitizeHomeworkHref } from '$lib/utils/links';
@@ -98,18 +98,14 @@
 {:else}
 	<a
 		href="/homework"
-		class="bv-btn group flex flex-col justify-between rounded-lg border p-5 shadow-sm hover:shadow-md"
-		style="background-color: var(--bg-card); border-color: var(--border-subtle);"
+		class="bv-bento-card flex flex-col justify-between rounded-lg border p-5 shadow-sm"
 	>
 		<div>
-			<div class="flex items-start justify-between gap-3">
-				<div class="flex items-center gap-2.5">
-					<BookMarked class="h-5 w-5" style="color: var(--accent-action);" aria-hidden="true" />
-					<h2 class="text-base font-semibold" style="color: var(--text-primary);">
-						Assigned Homework
-					</h2>
-				</div>
-				<ArrowUpRight class="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" style="color: var(--text-muted);" aria-hidden="true" />
+			<div class="flex items-center gap-2.5">
+				<BookMarked class="h-5 w-5" style="color: var(--accent-action);" aria-hidden="true" />
+				<h2 class="text-base font-semibold" style="color: var(--text-primary);">
+					Assigned Homework
+				</h2>
 			</div>
 
 			<p class="mt-3 text-sm" style="color: var(--text-muted);">

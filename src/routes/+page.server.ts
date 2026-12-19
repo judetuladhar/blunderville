@@ -10,6 +10,7 @@ import {
 	signGuestCookie
 } from '$lib/server/auth/guest';
 import { authenticateUser } from '$lib/server/auth/provisioning';
+import { recoverPasswordWithKey } from '$lib/server/auth/recovery';
 import { createSession, setSessionCookie } from '$lib/server/auth/sessions';
 import { getDb } from '$lib/server/db/client';
 import { canEnterLockedClassroom } from '$lib/server/rooms/access';
@@ -18,7 +19,7 @@ import {
 	normalizeJoinCode,
 	resolveClassroomByJoinCode
 } from '$lib/server/rooms/joinCode';
-import type { GuestIdentity } from '$lib/types/auth';
+import { AuthServiceError, type GuestIdentity } from '$lib/types/auth';
 import { parseClassroomSettings } from '$lib/types/db';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -134,5 +135,40 @@ export const actions: Actions = {
 
 		const targetCode = classroom.join_code ?? normalized;
 		throw redirect(303, `/rooms/${targetCode}`);
+	},
+
+	recoverPassword: async ({ request, platform }) => {
+		const formData = await request.formData();
+		const username = String(formData.get('username') ?? '').trim();
+		const recoveryKey = String(formData.get('recoveryKey') ?? '');
+		const newPassword = String(formData.get('newPassword') ?? '');
+		const confirmPassword = String(formData.get('confirmPassword') ?? '');
+
+		if (newPassword !== confirmPassword) {
+			return fail(400, {
+				mode: 'recover' as const,
+				error: 'New passwords do not match.',
+				username
+			});
+		}
+
+		const db = getDb(platform);
+		try {
+			await recoverPasswordWithKey(db, username, recoveryKey, newPassword);
+			return {
+				mode: 'login' as const,
+				success: 'Password updated. You can now log in with your new password.',
+				username
+			};
+		} catch (err) {
+			if (err instanceof AuthServiceError) {
+				return fail(err.status, {
+					mode: 'recover' as const,
+					error: err.message,
+					username
+				});
+			}
+			throw err;
+		}
 	}
 };

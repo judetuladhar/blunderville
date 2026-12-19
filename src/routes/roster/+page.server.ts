@@ -6,6 +6,7 @@ import {
 	adminLinkCoachStudent,
 	createCoachAccount,
 	createStudentAccount,
+	issueRecoveryKeyForManagedStudent,
 	requestConnectionByCode,
 	resetStudentPassword,
 	setUserCoachRole,
@@ -54,7 +55,9 @@ export const actions: Actions = {
 				password: String(formData.get('password') ?? ''),
 				parentEmail: String(formData.get('parentEmail') ?? ''),
 				chesscomUsername: String(formData.get('chesscomUsername') ?? ''),
-				lichessUsername: String(formData.get('lichessUsername') ?? '')
+				lichessUsername: String(formData.get('lichessUsername') ?? ''),
+				kidModeEnabled: formData.get('kidModeEnabled') === 'on',
+				guardianPassword: String(formData.get('guardianPassword') ?? '')
 			});
 			return {
 				section: 'student' as const,
@@ -88,6 +91,35 @@ export const actions: Actions = {
 				section: 'reset' as const,
 				resetStudentId: studentId,
 				success: 'Password updated and active sessions cleared.'
+			};
+		} catch (err) {
+			if (err instanceof AuthServiceError) {
+				return fail(err.status, {
+					section: 'reset' as const,
+					resetStudentId: studentId,
+					error: err.message
+				});
+			}
+			throw err;
+		}
+	},
+
+	issueStudentRecoveryKey: async ({ request, locals, platform }) => {
+		if (!locals.user) {
+			throw redirect(302, '/');
+		}
+		const actor = requireCoach(locals);
+		const db = getDb(platform);
+		const formData = await request.formData();
+		const studentId = String(formData.get('studentId') ?? '').trim();
+
+		try {
+			const issuedKey = await issueRecoveryKeyForManagedStudent(db, actor, studentId);
+			return {
+				section: 'reset' as const,
+				resetStudentId: studentId,
+				issuedKey,
+				success: `Recovery Key issued: ${issuedKey}`
 			};
 		} catch (err) {
 			if (err instanceof AuthServiceError) {
