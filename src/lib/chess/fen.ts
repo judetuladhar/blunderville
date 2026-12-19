@@ -1,0 +1,188 @@
+import { Chess } from 'chess.js';
+import type { Color, Piece, PieceSymbol } from './types';
+
+export const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
+export const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'] as const;
+
+const PIECE_CHARS = new Set(['p', 'n', 'b', 'r', 'q', 'k', 'P', 'N', 'B', 'R', 'Q', 'K']);
+
+export function isValidSquare(square: string): boolean {
+	return /^[a-h][1-8]$/.test(square);
+}
+
+/**
+ * Structural 8-rank FEN validator supporting kingless and custom teaching drills
+ * in free-edit mode.
+ */
+export function isValidBoardFen(fen: string): boolean {
+	const parts = fen.trim().split(/\s+/);
+	if (parts.length < 1 || !parts[0]) {
+		return false;
+	}
+
+	const ranks = parts[0].split('/');
+	if (ranks.length !== 8) {
+		return false;
+	}
+
+	for (const rank of ranks) {
+		let fileCount = 0;
+		for (const ch of rank) {
+			if (ch >= '1' && ch <= '8') {
+				fileCount += Number(ch);
+			} else if (PIECE_CHARS.has(ch)) {
+				fileCount += 1;
+			} else {
+				return false;
+			}
+		}
+		if (fileCount !== 8) {
+			return false;
+		}
+	}
+
+	if (parts.length >= 2 && parts[1] !== 'w' && parts[1] !== 'b') {
+		return false;
+	}
+
+	return true;
+}
+
+export function isLegalChessJsFen(fen: string): boolean {
+	try {
+		new Chess(fen);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+export function parseFenTurn(fen: string): Color {
+	const parts = fen.trim().split(/\s+/);
+	return parts[1] === 'b' ? 'b' : 'w';
+}
+
+export function parseFenToBoard(fen: string): Record<string, Piece> {
+	const board: Record<string, Piece> = {};
+	const placement = fen.trim().split(/\s+/)[0] ?? '';
+	const ranks = placement.split('/');
+	if (ranks.length !== 8) {
+		return board;
+	}
+
+	for (let r = 0; r < 8; r += 1) {
+		let fileIdx = 0;
+		for (const ch of ranks[r]) {
+			if (ch >= '1' && ch <= '8') {
+				fileIdx += Number(ch);
+			} else if (PIECE_CHARS.has(ch) && fileIdx < 8) {
+				const square = `${FILES[fileIdx]}${RANKS[r]}`;
+				const lower = ch.toLowerCase() as PieceSymbol;
+				const color: Color = ch === ch.toUpperCase() ? 'w' : 'b';
+				board[square] = { color, type: lower };
+				fileIdx += 1;
+			}
+		}
+	}
+
+	return board;
+}
+
+export function boardToPlacement(board: Record<string, Piece>): string {
+	const rankStrings: string[] = [];
+
+	for (let r = 0; r < 8; r += 1) {
+		let row = '';
+		let emptyCount = 0;
+		for (let f = 0; f < 8; f += 1) {
+			const square = `${FILES[f]}${RANKS[r]}`;
+			const piece = board[square];
+			if (!piece) {
+				emptyCount += 1;
+			} else {
+				if (emptyCount > 0) {
+					row += String(emptyCount);
+					emptyCount = 0;
+				}
+				row += piece.color === 'w' ? piece.type.toUpperCase() : piece.type;
+			}
+		}
+		if (emptyCount > 0) {
+			row += String(emptyCount);
+		}
+		rankStrings.push(row);
+	}
+
+	return rankStrings.join('/');
+}
+
+function buildFen(placement: string, turn: Color): string {
+	return `${placement} ${turn} - - 0 1`;
+}
+
+export function findCheckedKingSquare(fen: string): string | null {
+	try {
+		const chess = new Chess(fen);
+		if (!chess.inCheck()) {
+			return null;
+		}
+		const turn = chess.turn();
+		const board = parseFenToBoard(fen);
+		for (const [sq, piece] of Object.entries(board)) {
+			if (piece.color === turn && piece.type === 'k') {
+				return sq;
+			}
+		}
+		return null;
+	} catch {
+		return null;
+	}
+}
+
+export function placePieceOnFen(fen: string, square: string, piece: Piece): string {
+	if (!isValidSquare(square) || !isValidBoardFen(fen)) {
+		return fen;
+	}
+	const board = parseFenToBoard(fen);
+	board[square] = piece;
+	return buildFen(boardToPlacement(board), parseFenTurn(fen));
+}
+
+export function removePieceFromFen(fen: string, square: string): string {
+	if (!isValidSquare(square) || !isValidBoardFen(fen)) {
+		return fen;
+	}
+	const board = parseFenToBoard(fen);
+	delete board[square];
+	return buildFen(boardToPlacement(board), parseFenTurn(fen));
+}
+
+export function movePieceFreeEdit(fen: string, from: string, to: string): string {
+	if (!isValidSquare(from) || !isValidSquare(to) || from === to || !isValidBoardFen(fen)) {
+		return fen;
+	}
+	const board = parseFenToBoard(fen);
+	const moving = board[from];
+	if (!moving) {
+		return fen;
+	}
+	delete board[from];
+	board[to] = moving;
+	return buildFen(boardToPlacement(board), parseFenTurn(fen));
+}
+
+export function clearBoardFen(turn: Color = 'w'): string {
+	return `8/8/8/8/8/8/8/8 ${turn} - - 0 1`;
+}
+
+export function setFenTurn(fen: string, turn: Color): string {
+	if (!isValidBoardFen(fen)) {
+		return fen;
+	}
+	const parts = fen.trim().split(/\s+/);
+	parts[1] = turn;
+	while (parts.length < 6) {
+		parts.push(parts.length === 2 || parts.length === 3 ? '-' : parts.length === 4 ? '0' : '1');
+	}
+	return parts.slice(0, 6).join(' ');
+}
