@@ -25,3 +25,6 @@ You MUST read and obey these rules at the start of every task in this repository
 - **2-Strike Fix Limit:** If a test or build error fails two consecutive fix attempts, STOP immediately, summarize what failed, and ask the user before trying speculative workarounds.
 - **Component Budget:** Keep `.svelte` components under ~350 lines. Prefer pure `.ts` modules with unit tests for all domain/state logic.
 - **Svelte 5 Runes Only:** Use `$state`, `$derived`, `$effect`, `$props`. Never use Svelte 4 stores, `export let`, or `<svelte:self>`.
+
+## 4. Explicit Closing Sentinel
+- End EVERY response with a single closing sentinel line: `[END OF ANTIGRAVITY ALIGN — <milestone>]` for alignment responses or `[END OF ANTIGRAVITY EXECUTE — <milestone>]` for execution responses.
