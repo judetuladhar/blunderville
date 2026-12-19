@@ -10,7 +10,7 @@
 
 ## Stage 2: Chess Core, Prep Studio, Host Launchpad & Live Classroom
 - [x] **2.1 Core Chess Engine & Board UI:** Pure `moveTree.ts` (n-ary variations, glyphs, branch deletion), `fenUtils.ts` (free-edit validation), `Chessboard.svelte` (drag/click, flip, promotion picker, modifier arrows/highlights, engine arrow layer), `MoveList.svelte`.
-- [ ] **2.2 Coach Prep Studio:** Async multi-chapter classroom builder (PGN/FEN import, pre-drawn arrows/notes, 1-click jump to student profile/OpeningTree).
+- [x] **2.2 Coach Prep Studio:** Async multi-chapter classroom builder (PGN/FEN import, pre-drawn arrows/notes, 1-click jump to student profile/OpeningTree).
 - [ ] **2.3 3-Column Host Launchpad:** Left (Title, Description, Student invite search, Invite-Only/Public toggle), Center (Saved/Previous classrooms expandable settings preview), Right (6-char code + Reroll button + Host Live button).
 - [ ] **2.4 Live Multiplayer Classroom:** 3-column room (Left: title, live participants + states, chapters list; Center: Chessboard + bottom-middle Raise Hand / Chat / Coach Board Permissions / Free-Edit / Global & Individual Student Freeze + "Follow Coach" sync toggle [ON by default]; Right: Lichess-style tabs for Move Tree, Notations, Engine, Openings DB + bottom-right Student Notepad & Coach per-student tool/visibility locks).
 
