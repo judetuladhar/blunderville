@@ -33,7 +33,9 @@ export interface LiveSocketAttachment extends LiveParticipant {
 export interface ParticipantPermissionsOverride {
 	frozen?: boolean;
 	canMove?: boolean;
+	canFreeEdit?: boolean;
 	canAnnotate?: boolean;
+	chatMuted?: boolean;
 	moveVisibility?: StudentMoveVisibility;
 	canUseEngine?: boolean;
 	canUseOpeningsDb?: boolean;
@@ -43,6 +45,7 @@ export interface EffectiveParticipantPermissions {
 	isCoach: boolean;
 	frozen: boolean;
 	canMove: boolean;
+	canFreeEdit: boolean;
 	canAnnotate: boolean;
 	canChat: boolean;
 	canEditName: boolean;
@@ -119,6 +122,9 @@ export type ClientLiveFrame =
 			clearHand?: boolean;
 	  }
 	| { type: 'sync_everyone_to_coach' }
+	| { type: 'sync_and_freeze'; freeze: boolean }
+	| { type: 'coach_rename_participant'; targetActorId: string; displayName: string }
+	| { type: 'delete_chat_message'; messageId: string }
 	| { type: 'end_session' }
 	| { type: 'reopen_session' };
 

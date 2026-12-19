@@ -5,7 +5,7 @@
 	import HostTemplatesColumn from '$lib/components/host/HostTemplatesColumn.svelte';
 	import PageShellHeader from '$lib/components/layout/PageShellHeader.svelte';
 	import type { HostClassroomOption } from '$lib/server/host/service';
-	import type { ClassroomVisibility } from '$lib/types/db';
+	import type { ClassroomVisibility, HostAccessPreset } from '$lib/types/db';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -20,6 +20,7 @@
 	let title = $state('');
 	let description = $state('');
 	let visibility = $state<ClassroomVisibility>('invite_only');
+	let accessPreset = $state<HostAccessPreset | 'keep'>('standard');
 	let joinCode = $state('');
 	let selectedStudentIds = $state<string[]>([]);
 	let rerolling = $state(false);
@@ -114,6 +115,7 @@
 					bind:title
 					bind:description
 					bind:visibility
+					bind:accessPreset
 					bind:selectedStudentIds
 					students={data.students}
 				/>

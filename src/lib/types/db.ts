@@ -27,12 +27,15 @@ export const DEFAULT_THEME_PREFS: ThemePrefs = {
 };
 
 export type StudentMoveVisibility = 'full' | 'played_only' | 'hidden';
+export type HostAccessPreset = 'lock_all' | 'standard' | 'unlock_all';
 
 export interface ClassroomSettings {
 	followCoachDefault: boolean;
 	allowNameEdit: boolean;
 	guestCanMove: boolean;
 	freeEditMode: boolean;
+	allowStudentFreeEdit: boolean;
+	chatMuted: boolean;
 	studentMoveVisibility: StudentMoveVisibility;
 	allowStudentMoves: boolean;
 	allowStudentNotations: boolean;
@@ -42,15 +45,47 @@ export interface ClassroomSettings {
 
 export const DEFAULT_CLASSROOM_SETTINGS: ClassroomSettings = {
 	followCoachDefault: true,
-	allowNameEdit: true,
+	allowNameEdit: false,
 	guestCanMove: true,
 	freeEditMode: false,
+	allowStudentFreeEdit: false,
+	chatMuted: false,
 	studentMoveVisibility: 'played_only',
 	allowStudentMoves: true,
 	allowStudentNotations: true,
 	allowEngineEval: false,
 	allowOpeningsDb: true
 };
+
+export function getHostAccessPresetSettings(preset: HostAccessPreset): ClassroomSettings {
+	if (preset === 'lock_all') {
+		return {
+			...DEFAULT_CLASSROOM_SETTINGS,
+			allowStudentMoves: false,
+			allowStudentFreeEdit: false,
+			allowStudentNotations: false,
+			allowEngineEval: false,
+			allowOpeningsDb: false,
+			studentMoveVisibility: 'played_only',
+			chatMuted: true,
+			guestCanMove: false
+		};
+	}
+	if (preset === 'unlock_all') {
+		return {
+			...DEFAULT_CLASSROOM_SETTINGS,
+			allowStudentMoves: true,
+			allowStudentFreeEdit: true,
+			allowStudentNotations: true,
+			allowEngineEval: true,
+			allowOpeningsDb: true,
+			studentMoveVisibility: 'full',
+			chatMuted: false,
+			guestCanMove: true
+		};
+	}
+	return { ...DEFAULT_CLASSROOM_SETTINGS };
+}
 
 /**
  * Parses serialized `classrooms.settings_json` safely and backfills defaults
@@ -97,6 +132,14 @@ export function parseClassroomSettings(rawJson: string | null | undefined): Clas
 			typeof parsed.freeEditMode === 'boolean'
 				? parsed.freeEditMode
 				: DEFAULT_CLASSROOM_SETTINGS.freeEditMode,
+		allowStudentFreeEdit:
+			typeof parsed.allowStudentFreeEdit === 'boolean'
+				? parsed.allowStudentFreeEdit
+				: DEFAULT_CLASSROOM_SETTINGS.allowStudentFreeEdit,
+		chatMuted:
+			typeof parsed.chatMuted === 'boolean'
+				? parsed.chatMuted
+				: DEFAULT_CLASSROOM_SETTINGS.chatMuted,
 		studentMoveVisibility,
 		allowStudentMoves:
 			typeof parsed.allowStudentMoves === 'boolean'

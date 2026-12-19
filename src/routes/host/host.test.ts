@@ -229,4 +229,45 @@ describe('Host Launchpad (settings, reroll, launch & permissions)', () => {
 		expect(caught).toBeInstanceOf(HostLaunchError);
 		expect((caught as HostLaunchError).status).toBe(409);
 	});
+
+	it('persists Lock All and Unlock All host safety presets into classrooms.settings_json', async () => {
+		const { platform, sqlite } = createTestEnv();
+		const db = platform.env.DB;
+		const coach = (await authenticateUser(db, 'coach_jude', 'blunderville-dev-123'))!;
+
+		const locked = await launchHostedClassroom(db, coach, {
+			classroomId: null,
+			title: 'Lecture Room',
+			description: '',
+			visibility: 'public',
+			joinCode: 'LECT23',
+			inviteStudentIds: [],
+			accessPreset: 'lock_all'
+		});
+		const lockedRow = sqlite
+			.prepare(`SELECT settings_json FROM classrooms WHERE id = ?`)
+			.get(locked.classroomId) as { settings_json: string };
+		const lockedSettings = parseClassroomSettings(lockedRow.settings_json);
+		expect(lockedSettings.allowStudentMoves).toBe(false);
+		expect(lockedSettings.allowStudentNotations).toBe(false);
+		expect(lockedSettings.chatMuted).toBe(true);
+
+		const unlocked = await launchHostedClassroom(db, coach, {
+			classroomId: null,
+			title: 'Workshop Room',
+			description: '',
+			visibility: 'public',
+			joinCode: 'WRK234',
+			inviteStudentIds: [],
+			accessPreset: 'unlock_all'
+		});
+		const unlockedRow = sqlite
+			.prepare(`SELECT settings_json FROM classrooms WHERE id = ?`)
+			.get(unlocked.classroomId) as { settings_json: string };
+		const unlockedSettings = parseClassroomSettings(unlockedRow.settings_json);
+		expect(unlockedSettings.allowStudentMoves).toBe(true);
+		expect(unlockedSettings.allowStudentFreeEdit).toBe(true);
+		expect(unlockedSettings.allowEngineEval).toBe(true);
+		expect(unlockedSettings.studentMoveVisibility).toBe('full');
+	});
 });

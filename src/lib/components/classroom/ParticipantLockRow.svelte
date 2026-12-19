@@ -7,19 +7,17 @@
 		participant,
 		isSelf,
 		isCoach,
-		canEditName,
 		roomSettings,
 		override,
-		onRenameGuest,
+		onRenameParticipant,
 		onSetOverride
 	}: {
 		participant: LiveParticipant;
 		isSelf: boolean;
 		isCoach: boolean;
-		canEditName: boolean;
 		roomSettings: ClassroomSettings;
 		override?: ParticipantPermissionsOverride;
-		onRenameGuest: (name: string) => void;
+		onRenameParticipant: (targetActorId: string, name: string) => void;
 		onSetOverride: (
 			targetActorId: string,
 			next: ParticipantPermissionsOverride | null,
@@ -37,18 +35,17 @@
 	let effectiveMoveVis = $derived<StudentMoveVisibility>(
 		override?.moveVisibility ?? roomSettings.studentMoveVisibility
 	);
-	let effectiveCanMove = $derived(
-		override?.canMove ??
-			(roomSettings.allowStudentMoves && (participant.roleInRoom !== 'guest' || roomSettings.guestCanMove))
-	);
+	let effectiveCanMove = $derived(override?.canMove ?? roomSettings.allowStudentMoves);
+	let effectiveCanFreeEdit = $derived(override?.canFreeEdit ?? roomSettings.allowStudentFreeEdit);
 	let effectiveCanAnnotate = $derived(override?.canAnnotate ?? roomSettings.allowStudentNotations);
 	let effectiveCanEngine = $derived(override?.canUseEngine ?? roomSettings.allowEngineEval);
 	let effectiveCanOpenings = $derived(override?.canUseOpeningsDb ?? roomSettings.allowOpeningsDb);
+	let effectiveChatMuted = $derived(Boolean(override?.chatMuted));
 
 	function submitRename(event: SubmitEvent): void {
 		event.preventDefault();
 		if (renameDraft.trim()) {
-			onRenameGuest(renameDraft.trim());
+			onRenameParticipant(participant.actorId, renameDraft.trim());
 		}
 	}
 </script>
@@ -74,10 +71,7 @@
 		</div>
 
 		<div class="flex shrink-0 items-center gap-1">
-			<span
-				class="rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase"
-				style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--accent-brand);"
-			>
+			<span class="text-[10px] font-semibold uppercase" style="color: var(--text-muted);">
 				{participant.roleInRoom}
 			</span>
 			{#if isCoach && participant.roleInRoom !== 'coach'}
@@ -99,28 +93,26 @@
 		</div>
 	</div>
 
-	{#if isSelf && canEditName}
-		<form onsubmit={submitRename} class="mt-2 flex gap-1">
-			<input
-				type="text"
-				bind:value={renameDraft}
-				maxlength="32"
-				aria-label="Guest display name"
-				class="min-w-0 flex-1 rounded-md border px-2 py-1 text-[11px]"
-				style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
-			/>
-			<button
-				type="submit"
-				class="bv-btn rounded-md border px-2 py-1 text-[11px] font-semibold cursor-pointer"
-				style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
-			>
-				Save
-			</button>
-		</form>
-	{/if}
-
 	{#if expanded && isCoach && participant.roleInRoom !== 'coach'}
 		<div class="mt-2 space-y-2 border-t pt-2" style="border-color: var(--border-subtle);">
+			<form onsubmit={submitRename} class="flex gap-1">
+				<input
+					type="text"
+					bind:value={renameDraft}
+					maxlength="32"
+					aria-label={`Rename ${participant.displayName}`}
+					class="min-w-0 flex-1 rounded-md border px-2 py-1 text-[11px]"
+					style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
+				/>
+				<button
+					type="submit"
+					class="bv-btn rounded-md border px-2 py-1 text-[11px] font-semibold cursor-pointer"
+					style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
+				>
+					Rename
+				</button>
+			</form>
+
 			<div class="flex flex-wrap gap-1">
 				<button
 					type="button"
@@ -140,7 +132,17 @@
 						? 'background-color: var(--accent-action); border-color: var(--accent-action); color: #FFFDF8;'
 						: 'background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-muted);'}
 				>
-					Moves: {effectiveCanMove ? 'On' : 'Off'}
+					Movement
+				</button>
+				<button
+					type="button"
+					onclick={() => onSetOverride(participant.actorId, { canFreeEdit: !effectiveCanFreeEdit })}
+					class="rounded-md border px-2 py-0.5 text-[11px] font-medium cursor-pointer"
+					style={effectiveCanFreeEdit
+						? 'background-color: var(--accent-action); border-color: var(--accent-action); color: #FFFDF8;'
+						: 'background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-muted);'}
+				>
+					Free Move
 				</button>
 				<button
 					type="button"
@@ -150,7 +152,7 @@
 						? 'background-color: var(--accent-action); border-color: var(--accent-action); color: #FFFDF8;'
 						: 'background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-muted);'}
 				>
-					Annotate: {effectiveCanAnnotate ? 'On' : 'Off'}
+					Annotation
 				</button>
 				<button
 					type="button"
@@ -160,7 +162,7 @@
 						? 'background-color: var(--accent-action); border-color: var(--accent-action); color: #FFFDF8;'
 						: 'background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-muted);'}
 				>
-					Engine: {effectiveCanEngine ? 'On' : 'Off'}
+					Engine
 				</button>
 				<button
 					type="button"
@@ -170,7 +172,17 @@
 						? 'background-color: var(--accent-action); border-color: var(--accent-action); color: #FFFDF8;'
 						: 'background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-muted);'}
 				>
-					Openings: {effectiveCanOpenings ? 'On' : 'Off'}
+					Database
+				</button>
+				<button
+					type="button"
+					onclick={() => onSetOverride(participant.actorId, { chatMuted: !effectiveChatMuted })}
+					class="rounded-md border px-2 py-0.5 text-[11px] font-medium cursor-pointer"
+					style={effectiveChatMuted
+						? 'background-color: rgba(200, 62, 59, 0.12); border-color: rgba(200, 62, 59, 0.35); color: #b91c1c;'
+						: 'background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);'}
+				>
+					{effectiveChatMuted ? 'Unmute Chat' : 'Mute Chat'}
 				</button>
 			</div>
 

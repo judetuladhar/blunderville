@@ -107,6 +107,7 @@ export async function hydrateRoomStateFromD1(
 		coachActiveChapterId: activeChapterId,
 		chapters,
 		studentOverrides: {},
+		participantNameOverrides: {},
 		handsRaised: {},
 		chat: [],
 		dirty: false,

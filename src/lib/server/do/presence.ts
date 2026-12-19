@@ -117,6 +117,7 @@ export function buildPresenceList(
 		}
 		const existing = byActor.get(att.actorId);
 		const isCoach = att.roleInRoom === 'coach';
+		const displayName = roomState?.participantNameOverrides?.[att.actorId] ?? att.displayName;
 		const handRaised = !isCoach && Boolean(roomState?.handsRaised[att.actorId]);
 		const frozen =
 			!isCoach &&
@@ -127,14 +128,14 @@ export function buildPresenceList(
 				actorId: att.actorId,
 				kind: att.kind,
 				roleInRoom: att.roleInRoom,
-				displayName: att.displayName,
+				displayName,
 				connectedAt: att.connectedAt,
 				handRaised,
 				frozen
 			});
 		} else {
 			existing.connectedAt = Math.min(existing.connectedAt, att.connectedAt);
-			existing.displayName = att.displayName;
+			existing.displayName = displayName;
 			existing.handRaised = handRaised;
 			existing.frozen = frozen;
 		}

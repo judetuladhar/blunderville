@@ -25,6 +25,7 @@ You MUST read and obey these rules at the start of every task in this repository
 - **2-Strike Fix Limit:** If a test or build error fails two consecutive fix attempts, STOP immediately, summarize what failed, and ask the user before trying speculative workarounds.
 - **Component Budget:** Keep `.svelte` components under ~350 lines. Prefer pure `.ts` modules with unit tests for all domain/state logic.
 - **Svelte 5 Runes Only:** Use `$state`, `$derived`, `$effect`, `$props`. Never use Svelte 4 stores, `export let`, or `<svelte:self>`.
+- **Lichess-Style Status Indicators (No AI Tinted-Box Badges):** Never wrap non-button status words (e.g., `LIVE`, `FROZEN`, `ENDED`, `Connected`, `Reconnecting`, `Saved`, `Online`) in light-tinted pastel boxes with matching colored borders. Render plain typographic status text next to a small solid status dot (green = live/connected/online, amber = reconnecting/frozen/unsaved, red or muted ink = ended/offline/error).
 
 ## 4. Explicit Closing Sentinel
 - End EVERY response with a single closing sentinel line: `[END OF ANTIGRAVITY ALIGN — <milestone>]` for alignment responses or `[END OF ANTIGRAVITY EXECUTE — <milestone>]` for execution responses.

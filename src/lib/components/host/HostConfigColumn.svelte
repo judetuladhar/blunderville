@@ -1,18 +1,20 @@
 <script lang="ts">
 	import { Globe, Lock, Search, UserPlus, X } from '@lucide/svelte';
 	import type { InvitableStudent } from '$lib/server/host/service';
-	import type { ClassroomVisibility } from '$lib/types/db';
+	import type { ClassroomVisibility, HostAccessPreset } from '$lib/types/db';
 
 	let {
 		title = $bindable(),
 		description = $bindable(),
 		visibility = $bindable(),
+		accessPreset = $bindable(),
 		selectedStudentIds = $bindable(),
 		students
 	}: {
 		title: string;
 		description: string;
 		visibility: ClassroomVisibility;
+		accessPreset: HostAccessPreset | 'keep';
 		selectedStudentIds: string[];
 		students: InvitableStudent[];
 	} = $props();
@@ -120,6 +122,37 @@
 				<Globe class="h-3.5 w-3.5" aria-hidden="true" />
 				<span>Public</span>
 			</button>
+		</div>
+	</div>
+
+	<div class="space-y-1.5">
+		<span class="block text-xs font-semibold" style="color: var(--text-primary);">
+			Initial Student Access
+		</span>
+		<input type="hidden" name="accessPreset" value={accessPreset} />
+		<div
+			role="group"
+			aria-label="Initial student access preset"
+			class="grid grid-cols-3 gap-1 rounded-md border p-1"
+			style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+		>
+			{#each [
+				['lock_all', 'Lock All'],
+				['standard', 'Standard'],
+				['unlock_all', 'Unlock All']
+			] as [presetKey, label] (presetKey)}
+				<button
+					type="button"
+					onclick={() => (accessPreset = presetKey as HostAccessPreset)}
+					aria-pressed={accessPreset === presetKey}
+					class="bv-btn rounded-md px-2 py-1.5 text-[11px] font-semibold cursor-pointer"
+					style={accessPreset === presetKey
+						? 'background-color: var(--bg-card); color: var(--text-primary); box-shadow: 0 1px 2px rgba(0,0,0,0.06);'
+						: 'color: var(--text-muted);'}
+				>
+					{label}
+				</button>
+			{/each}
 		</div>
 	</div>
 

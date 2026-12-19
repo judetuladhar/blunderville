@@ -30,6 +30,8 @@ export class ClassroomSocketClient {
 	participants = $state<LiveParticipant[]>([]);
 	self = $state<LiveParticipant | null>(null);
 	roomState = $state<ProjectedRoomState | null>(null);
+	stateVersion = $state(0);
+	errorVersion = $state(0);
 	lastSyncPulse = $state<{ chapterId: string; nodeId: string; issuedAt: number } | null>(null);
 	latencyMs = $state<number | null>(null);
 	lastError = $state<string | null>(null);
@@ -124,6 +126,20 @@ export class ClassroomSocketClient {
 
 	syncEveryoneToCoach(): void {
 		this.#send({ type: 'sync_everyone_to_coach' });
+	}
+
+	syncAndFreeze(freeze: boolean): void {
+		this.#send({ type: 'sync_and_freeze', freeze });
+	}
+
+	coachRenameParticipant(targetActorId: string, displayName: string): void {
+		const trimmed = displayName.trim().slice(0, 32);
+		if (!trimmed) return;
+		this.#send({ type: 'coach_rename_participant', targetActorId, displayName: trimmed });
+	}
+
+	deleteChatMessage(messageId: string): void {
+		this.#send({ type: 'delete_chat_message', messageId });
 	}
 
 	endSession(): void {
@@ -227,10 +243,12 @@ export class ClassroomSocketClient {
 				this.self = frame.self;
 				this.participants = frame.participants;
 				this.roomState = frame.state;
+				this.stateVersion += 1;
 				return;
 			}
 			if (frame.type === 'room_state') {
 				this.roomState = frame.state;
+				this.stateVersion += 1;
 				return;
 			}
 			if (frame.type === 'sync_pulse') {
@@ -258,6 +276,7 @@ export class ClassroomSocketClient {
 			}
 			if (frame.type === 'error') {
 				this.lastError = frame.message;
+				this.errorVersion += 1;
 			}
 		} catch {
 			this.lastError = 'Received malformed server frame.';
