@@ -14,6 +14,7 @@ import { authenticateUser } from '$lib/server/auth/provisioning';
 import { canAccessClassroom } from '$lib/server/rooms/access';
 import type { RoomActor } from '$lib/types/auth';
 import type { ClassroomRow } from '$lib/types/db';
+import { handle as serverHandle } from '../../../hooks.server';
 import { GET as liveGet } from '../../../routes/api/live/[code]/+server';
 
 const MIGRATION_0001 = readFileSync('migrations/0001_initial_schema.sql', 'utf8');
@@ -154,6 +155,7 @@ describe('ClassroomSessionDO presence, /api/live/[code] & room access', () => {
 		const noUpgrade = await liveGet({
 			params: { code: 'CASTLE' },
 			request: new Request('http://localhost/api/live/CASTLE'),
+			url: new URL('http://localhost/api/live/CASTLE'),
 			locals: { user: null, sessionId: null, guest: null },
 			platform
 		} as unknown as Parameters<typeof liveGet>[0]);
@@ -166,6 +168,7 @@ describe('ClassroomSessionDO presence, /api/live/[code] & room access', () => {
 				request: new Request('http://localhost/api/live/CASTLE', {
 					headers: { Upgrade: 'websocket' }
 				}),
+				url: new URL('http://localhost/api/live/CASTLE'),
 				locals: { user: null, sessionId: null, guest: null },
 				platform
 			} as unknown as Parameters<typeof liveGet>[0])
@@ -182,6 +185,7 @@ describe('ClassroomSessionDO presence, /api/live/[code] & room access', () => {
 					[HEADER_ACTOR_ID]: 'spoofed_admin'
 				}
 			}),
+			url: new URL('http://localhost/api/live/castle'),
 			locals: { user: null, sessionId: null, guest },
 			platform
 		} as unknown as Parameters<typeof liveGet>[0]);
@@ -264,5 +268,48 @@ describe('ClassroomSessionDO presence, /api/live/[code] & room access', () => {
 			all
 		);
 		expect(JSON.parse(coachTab.sent.at(-1)!)).toMatchObject({ type: 'error', code: 'FORBIDDEN' });
+	});
+
+	it('preserves WebSocket upgrade responses in hooks.server.ts and returns 501 on ?probe=1 when DO unavailable', async () => {
+		const { db } = createTestEnv();
+
+		// Probe returns 501 when CLASSROOM_DO is missing
+		const probeRes = await liveGet({
+			params: { code: 'CASTLE' },
+			request: new Request('http://localhost/api/live/CASTLE?probe=1'),
+			url: new URL('http://localhost/api/live/CASTLE?probe=1'),
+			locals: { user: null, sessionId: null, guest: null },
+			platform: {
+				env: { DB: db, ASSETS: {} as Fetcher } as unknown as App.Platform['env'],
+				ctx: {} as ExecutionContext,
+				caches: {} as CacheStorage
+			}
+		} as unknown as Parameters<typeof liveGet>[0]);
+		expect(probeRes.status).toBe(501);
+
+		// hooks.server.ts must return WebSocket upgrade responses untouched (no Cache-Control, no Response clone)
+		const originalResponse = new Response('upgrade-placeholder', { status: 200 });
+		const fakeEvent = {
+			request: new Request('http://localhost/api/live/CASTLE', {
+				headers: { Upgrade: 'websocket' }
+			}),
+			url: new URL('http://localhost/api/live/CASTLE'),
+			cookies: {
+				get: (name: string) => (name === 'bv_guest' ? 'fake-cookie' : undefined),
+				set: () => {},
+				delete: () => {},
+				getAll: () => [],
+				serialize: () => ''
+			},
+			locals: { user: null, sessionId: null, guest: null },
+			platform: { env: { DB: db } }
+		} as unknown as Parameters<typeof serverHandle>[0]['event'];
+
+		const returned = await serverHandle({
+			event: fakeEvent,
+			resolve: async () => originalResponse
+		});
+		expect(returned).toBe(originalResponse);
+		expect(returned.headers.get('Cache-Control')).toBeNull();
 	});
 });

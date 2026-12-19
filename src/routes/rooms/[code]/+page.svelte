@@ -241,7 +241,7 @@
 				class="rounded-md border px-3 py-2 text-xs"
 				style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-muted);"
 			>
-				Running in <code class="font-mono">vite dev</code> archive mode. Start <code class="font-mono">npm run preview</code> (wrangler dev) for live multi-tab WebSockets.
+				Running in <code class="font-mono">vite dev</code> archive mode. Run <code class="font-mono">npm run preview</code> and open <code class="font-mono">http://localhost:8787</code> for live multi-tab WebSockets.
 			</p>
 		{/if}
 

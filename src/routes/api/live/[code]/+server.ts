@@ -23,7 +23,20 @@ const PASSTHROUGH_WS_HEADERS = [
 	'sec-websocket-extensions'
 ] as const;
 
-export const GET: RequestHandler = async ({ params, request, locals, platform }) => {
+export const GET: RequestHandler = async ({ params, request, locals, platform, url }) => {
+	if (url.searchParams.get('probe') === '1') {
+		if (dev || !platform?.env?.CLASSROOM_DO) {
+			return json(
+				{
+					code: 'DO_UNAVAILABLE_IN_VITE_DEV',
+					message: 'Durable Object WebSockets require npm run preview (wrangler dev on http://localhost:8787).'
+				},
+				{ status: 501 }
+			);
+		}
+		return json({ ok: true });
+	}
+
 	const upgradeHeader = request.headers.get('Upgrade');
 	if (!upgradeHeader || upgradeHeader.toLowerCase() !== 'websocket') {
 		return new Response('Expected Upgrade: websocket', {
@@ -84,11 +97,12 @@ export const GET: RequestHandler = async ({ params, request, locals, platform })
 		const stub = doNamespace.get(doNamespace.idFromName(classroom.id));
 		return await stub.fetch(doRequest);
 	} catch (err) {
-		if (dev) {
+		const errMsg = err instanceof Error ? err.message : String(err);
+		if (dev || errMsg.toLowerCase().includes('websocket') || errMsg.toLowerCase().includes('upgrade')) {
 			return json(
 				{
 					code: 'DO_UNAVAILABLE_IN_VITE_DEV',
-					message: 'Durable Object WebSockets require npm run preview (wrangler dev).'
+					message: 'Durable Object WebSockets require npm run preview (wrangler dev on http://localhost:8787).'
 				},
 				{ status: 501 }
 			);

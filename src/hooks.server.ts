@@ -73,6 +73,13 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	const response = await resolve(event);
 
+	if (
+		response.status === 101 ||
+		event.request.headers.get('Upgrade')?.toLowerCase() === 'websocket'
+	) {
+		return response;
+	}
+
 	if (shouldPreventCaching(event.url.pathname, hasAnyCookie)) {
 		const headers = new Headers(response.headers);
 		headers.set('Cache-Control', 'private, no-store, must-revalidate');
