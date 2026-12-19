@@ -1,4 +1,9 @@
-import type { ClientLiveFrame, LiveParticipant, ServerLiveFrame } from '$lib/types/live';
+import type {
+	ClientLiveFrame,
+	LiveParticipant,
+	ProjectedRoomState,
+	ServerLiveFrame
+} from '$lib/types/live';
 
 export type SocketStatus =
 	| 'idle'
@@ -15,6 +20,7 @@ export class ClassroomSocketClient {
 	status = $state<SocketStatus>('idle');
 	participants = $state<LiveParticipant[]>([]);
 	self = $state<LiveParticipant | null>(null);
+	roomState = $state<ProjectedRoomState | null>(null);
 	latencyMs = $state<number | null>(null);
 	lastError = $state<string | null>(null);
 
@@ -142,6 +148,18 @@ export class ClassroomSocketClient {
 			if (frame.type === 'welcome') {
 				this.self = frame.self;
 				this.participants = frame.participants;
+				this.roomState = frame.state;
+				return;
+			}
+			if (frame.type === 'room_state') {
+				this.roomState = frame.state;
+				return;
+			}
+			if (frame.type === 'chat_message' && this.roomState) {
+				this.roomState = {
+					...this.roomState,
+					chat: [...this.roomState.chat, frame.message].slice(-100)
+				};
 				return;
 			}
 			if (frame.type === 'presence_sync') {

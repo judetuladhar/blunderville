@@ -1,0 +1,353 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { describe, expect, it } from 'vitest';
+import { serializeChapterState } from '$lib/chess/chapter';
+import { importPgn } from '$lib/chess/pgn';
+import { authenticateUser } from '$lib/server/auth/provisioning';
+import type { LiveParticipant } from '$lib/types/live';
+import { POST as evalPost } from '../../../routes/api/chess/eval/+server';
+import { GET as mastersGet } from '../../../routes/api/chess/masters/+server';
+import { POST as clonePost } from '../../../routes/api/rooms/[code]/clone/+server';
+import { GET as notesGet, PUT as notesPut } from '../../../routes/api/rooms/[code]/notes/+server';
+import { applyClientIntent, projectStateForActor } from './classroomState';
+import {
+	checkpointRoomStateToD1,
+	loadOrHydrateRoomState,
+	type StorageAdapter
+} from './persistence';
+
+const MIGRATION_0001 = readFileSync('migrations/0001_initial_schema.sql', 'utf8');
+const MIGRATION_0002 = readFileSync('migrations/0002_collections_and_homework_v2.sql', 'utf8');
+const SEED_SQL = readFileSync('scripts/seed-local.sql', 'utf8');
+
+function createTestEnv(): { platform: App.Platform; sqlite: DatabaseSync; storage: StorageAdapter } {
+	const sqlite = new DatabaseSync(':memory:');
+	sqlite.exec('PRAGMA foreign_keys = ON;');
+	sqlite.exec(MIGRATION_0001);
+	sqlite.exec(MIGRATION_0002);
+	sqlite.exec(SEED_SQL);
+
+	const makeStmt = (sql: string, bound: SQLInputValue[] = []) => ({
+		bind(...params: unknown[]) {
+			return makeStmt(sql, params as SQLInputValue[]);
+		},
+		async first<T>() {
+			const row = sqlite.prepare(sql).get(...bound) as T | undefined;
+			return row ?? null;
+		},
+		async all<T>() {
+			const results = sqlite.prepare(sql).all(...bound) as T[];
+			return { results, success: true, meta: {} };
+		},
+		async run() {
+			const info = sqlite.prepare(sql).run(...bound);
+			return { success: true, meta: { changes: info.changes } };
+		}
+	});
+
+	const db = {
+		prepare(sql: string) {
+			return makeStmt(sql);
+		}
+	} as unknown as D1Database;
+
+	const kv = new Map<string, unknown>();
+	const storage: StorageAdapter = {
+		async get<T>(key: string) {
+			return kv.get(key) as T | undefined;
+		},
+		async put<T>(key: string, value: T) {
+			kv.set(key, structuredClone(value));
+		}
+	};
+
+	const platform = {
+		env: {
+			DB: db,
+			CLASSROOM_DO: {} as DurableObjectNamespace,
+			ASSETS: {} as Fetcher
+		},
+		ctx: {} as ExecutionContext,
+		caches: {} as CacheStorage
+	};
+
+	return { platform, sqlite, storage };
+}
+
+describe('Milestone 2.4a: Live Classroom DO Engine, Visibility Masks & Room APIs', () => {
+	it('enforces freeze/overrides and strips unplayed moves & coachNotes in raw serialized JSON', async () => {
+		const { platform, sqlite, storage } = createTestEnv();
+		const db = platform.env.DB;
+
+		// Seed chapter 1 with a full PGN and active_node_id left at the END of the line (as in Prep Studio)
+		const preparedTree = importPgn('1. e4 e5 2. Nf3 Nc6 *');
+		const endNodeId = Object.values(preparedTree.nodes).find((n) => n.san === 'Nc6')!.id;
+		const serialized = serializeChapterState({ ...preparedTree, activeNodeId: endNodeId });
+		sqlite
+			.prepare(
+				`UPDATE classroom_chapters
+				 SET starting_fen = ?, move_tree_json = ?, active_node_id = ?, coach_notes = 'Secret Coach Tip'
+				 WHERE id = 'chap_najdorf_1'`
+			)
+			.run(serialized.startingFen, serialized.moveTreeJson, serialized.activeNodeId);
+
+		let state = (await loadOrHydrateRoomState(db, storage, 'cls_sicilian_basics'))!;
+		// Safeguard: prepared chapter starts at root so future moves are unspoiled on room entry
+		expect(state.chapters[0].coachCursorNodeId).toBe('root');
+
+		const coach: LiveParticipant = {
+			actorId: 'usr_coach_jude',
+			kind: 'user',
+			roleInRoom: 'coach',
+			displayName: 'Coach Jude',
+			connectedAt: 100
+		};
+		const studentA: LiveParticipant = {
+			actorId: 'usr_student_a',
+			kind: 'user',
+			roleInRoom: 'student',
+			displayName: 'Student A',
+			connectedAt: 200
+		};
+		const studentB: LiveParticipant = {
+			actorId: 'usr_student_b',
+			kind: 'user',
+			roleInRoom: 'student',
+			displayName: 'Student B',
+			connectedAt: 300
+		};
+		const studentC: LiveParticipant = {
+			actorId: 'usr_student_c',
+			kind: 'user',
+			roleInRoom: 'student',
+			displayName: 'Student C',
+			connectedAt: 400
+		};
+
+		// Coach steps forward 1 move to 1. e4
+		const e4NodeId = state.chapters[0].moveTree.nodes['root'].childrenIds[0];
+		state = applyClientIntent(state, coach, {
+			type: 'navigate_node',
+			chapterId: 'chap_najdorf_1',
+			nodeId: e4NodeId
+		}).state;
+
+		// Coach sets per-student overrides: A -> full, B -> played_only (frozen), C -> hidden
+		state = applyClientIntent(state, coach, {
+			type: 'set_student_override',
+			targetActorId: studentA.actorId,
+			override: { moveVisibility: 'full', canMove: true }
+		}).state;
+		state = applyClientIntent(state, coach, {
+			type: 'set_student_override',
+			targetActorId: studentB.actorId,
+			override: { moveVisibility: 'played_only', frozen: true }
+		}).state;
+		state = applyClientIntent(state, coach, {
+			type: 'set_student_override',
+			targetActorId: studentC.actorId,
+			override: { moveVisibility: 'hidden' }
+		}).state;
+
+		// Frozen Student B is blocked from moving, annotating, and chatting
+		const frozenMove = applyClientIntent(state, studentB, {
+			type: 'play_move',
+			chapterId: 'chap_najdorf_1',
+			from: 'e7',
+			to: 'e5'
+		});
+		expect(frozenMove.error?.code).toBe('FORBIDDEN');
+
+		const frozenChat = applyClientIntent(state, studentB, {
+			type: 'send_chat',
+			text: 'Hello?'
+		});
+		expect(frozenChat.error?.code).toBe('FROZEN');
+
+		// Network-tab proof on raw serialized JSON per student
+		const rawCoach = JSON.stringify(projectStateForActor(state, coach.actorId, 'coach'));
+		const rawA = JSON.stringify(projectStateForActor(state, studentA.actorId, 'student'));
+		const rawB = JSON.stringify(projectStateForActor(state, studentB.actorId, 'student'));
+		const rawC = JSON.stringify(projectStateForActor(state, studentC.actorId, 'student'));
+
+		expect(rawCoach).toContain('Secret Coach Tip');
+		expect(rawCoach).toContain('Nc6');
+
+		expect(rawA).not.toContain('Secret Coach Tip');
+		expect(rawA).toContain('Nc6');
+
+		expect(rawB).not.toContain('Secret Coach Tip');
+		expect(rawB).toContain('"e4"');
+		expect(rawB).not.toContain('"e5"');
+		expect(rawB).not.toContain('"Nf3"');
+		expect(rawB).not.toContain('"Nc6"');
+
+		expect(rawC).not.toContain('Secret Coach Tip');
+		expect(rawC).not.toContain('"e4"');
+		expect(rawC).not.toContain('"e5"');
+		expect(rawC).not.toContain('"Nc6"');
+	});
+
+	it('survives storage reload, checkpoints to D1 on end_session, and syncs newer Prep Studio edits', async () => {
+		const { platform, sqlite, storage } = createTestEnv();
+		const db = platform.env.DB;
+		const coach: LiveParticipant = {
+			actorId: 'usr_coach_jude',
+			kind: 'user',
+			roleInRoom: 'coach',
+			displayName: 'Coach Jude',
+			connectedAt: 100
+		};
+
+		let state = (await loadOrHydrateRoomState(db, storage, 'cls_sicilian_basics'))!;
+		// chap_najdorf_1 starts with Black to move (6...e6)
+		const moved = applyClientIntent(state, coach, {
+			type: 'play_move',
+			chapterId: 'chap_najdorf_1',
+			from: 'e7',
+			to: 'e6'
+		});
+		expect(moved.error).toBeUndefined();
+		state = moved.state;
+		await storage.put('room_state_v1', state);
+
+		// Simulate DO wake while dirty: storage state wins and retains 6...e6
+		const reloaded = (await loadOrHydrateRoomState(db, storage, 'cls_sicilian_basics'))!;
+		expect(Object.values(reloaded.chapters[0].moveTree.nodes).some((n) => n.san === 'e6')).toBe(
+			true
+		);
+
+		// End session and checkpoint to D1
+		const ended = applyClientIntent(reloaded, coach, { type: 'end_session' });
+		expect(ended.persistToD1Now).toBe(true);
+		await checkpointRoomStateToD1(db, storage, ended.state);
+
+		const d1Row = sqlite
+			.prepare(`SELECT status FROM classrooms WHERE id = 'cls_sicilian_basics'`)
+			.get() as { status: string };
+		expect(d1Row.status).toBe('ended');
+
+		// Simulate Prep Studio editing the classroom in D1 after session ended
+		const futureIso = '2099-01-01T00:00:00.000Z';
+		sqlite
+			.prepare(`UPDATE classrooms SET title = 'Updated in Prep Studio', updated_at = ? WHERE id = 'cls_sicilian_basics'`)
+			.run(futureIso);
+
+		const refreshed = (await loadOrHydrateRoomState(db, storage, 'cls_sicilian_basics'))!;
+		expect(refreshed.title).toBe('Updated in Prep Studio');
+	});
+
+	it('validates eval/masters FENs and enforces live-room tool locks', async () => {
+		const { platform } = createTestEnv();
+		const db = platform.env.DB;
+		const student = (await authenticateUser(db, 'student_alex', 'blunderville-dev-123'))!;
+
+		// Kingless free-edit FEN returns graceful illegal_fen
+		const badEvalRes = await evalPost({
+			request: new Request('http://localhost/api/chess/eval', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ fen: '8/8/8/8/8/8/4P3/8 w - - 0 1' })
+			}),
+			locals: { user: student, sessionId: 's1', guest: null },
+			platform
+		} as unknown as Parameters<typeof evalPost>[0]);
+		expect(badEvalRes.status).toBe(200);
+		expect(((await badEvalRes.json()) as { status: string }).status).toBe('illegal_fen');
+
+		const badMastersRes = await mastersGet({
+			url: new URL('http://localhost/api/chess/masters?fen=8/8/8/8/8/8/4P3/8%20w%20-%20-%200%201'),
+			locals: { user: student, sessionId: 's1', guest: null },
+			platform
+		} as unknown as Parameters<typeof mastersGet>[0]);
+		expect(badMastersRes.status).toBe(200);
+		expect(((await badMastersRes.json()) as { status: string }).status).toBe('illegal_fen');
+
+		// Seed classroom has allowEngineEval = false by default -> 403 for student
+		const lockedEvalRes = await evalPost({
+			request: new Request('http://localhost/api/chess/eval', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+					classroomCode: 'CASTLE'
+				})
+			}),
+			locals: { user: student, sessionId: 's1', guest: null },
+			platform
+		} as unknown as Parameters<typeof evalPost>[0]);
+		expect(lockedEvalRes.status).toBe(403);
+	});
+
+	it('persists lesson_notes and clones classroom to saved_studies respecting live vs ended masks', async () => {
+		const { platform, sqlite } = createTestEnv();
+		const db = platform.env.DB;
+		const student = (await authenticateUser(db, 'student_alex', 'blunderville-dev-123'))!;
+
+		// Save and load lesson notes
+		const putRes = await notesPut({
+			params: { code: 'CASTLE' },
+			request: new Request('http://localhost/api/rooms/CASTLE/notes', {
+				method: 'PUT',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ contentMd: 'Watch the c6 knight outpost!' })
+			}),
+			locals: { user: student, sessionId: 's1', guest: null },
+			platform
+		} as unknown as Parameters<typeof notesPut>[0]);
+		expect(putRes.status).toBe(200);
+
+		const getRes = await notesGet({
+			params: { code: 'CASTLE' },
+			locals: { user: student, sessionId: 's1', guest: null },
+			platform
+		} as unknown as Parameters<typeof notesGet>[0]);
+		expect(((await getRes.json()) as { contentMd: string }).contentMd).toBe(
+			'Watch the c6 knight outpost!'
+		);
+
+		// Add a prepared move to chap_najdorf_1 while status='live' and studentMoveVisibility='played_only'
+		const pgnTree = importPgn('1. e4 c5 2. Nf3 *');
+		const ser = serializeChapterState(pgnTree);
+		sqlite
+			.prepare(
+				`UPDATE classroom_chapters SET starting_fen = ?, move_tree_json = ?, coach_notes = 'Hidden Coach Note' WHERE id = 'chap_najdorf_1'`
+			)
+			.run(ser.startingFen, ser.moveTreeJson);
+		sqlite
+			.prepare(`UPDATE classrooms SET status = 'live' WHERE id = 'cls_sicilian_basics'`)
+			.run();
+
+		// Clone while live -> unplayed moves and coachNotes are masked out
+		const liveCloneRes = await clonePost({
+			params: { code: 'CASTLE' },
+			locals: { user: student, sessionId: 's1', guest: null },
+			platform
+		} as unknown as Parameters<typeof clonePost>[0]);
+		expect(liveCloneRes.status).toBe(201);
+		const { studyId: liveStudyId } = (await liveCloneRes.json()) as { studyId: string };
+		const liveStudyRow = sqlite
+			.prepare(`SELECT chapters_json FROM saved_studies WHERE id = ?`)
+			.get(liveStudyId) as { chapters_json: string };
+		expect(liveStudyRow.chapters_json).not.toContain('Hidden Coach Note');
+		expect(liveStudyRow.chapters_json).not.toContain('Nf3');
+
+		// End classroom -> clone gets full final moves, still without coachNotes
+		sqlite
+			.prepare(`UPDATE classrooms SET status = 'ended' WHERE id = 'cls_sicilian_basics'`)
+			.run();
+		const endedCloneRes = await clonePost({
+			params: { code: 'CASTLE' },
+			locals: { user: student, sessionId: 's1', guest: null },
+			platform
+		} as unknown as Parameters<typeof clonePost>[0]);
+		expect(endedCloneRes.status).toBe(201);
+		const { studyId: endedStudyId } = (await endedCloneRes.json()) as { studyId: string };
+		const endedStudyRow = sqlite
+			.prepare(`SELECT chapters_json FROM saved_studies WHERE id = ?`)
+			.get(endedStudyId) as { chapters_json: string };
+		expect(endedStudyRow.chapters_json).toContain('Nf3');
+		expect(endedStudyRow.chapters_json).not.toContain('Hidden Coach Note');
+	});
+});

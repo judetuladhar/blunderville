@@ -5,6 +5,7 @@ import type {
 	LiveSocketAttachment,
 	ServerLiveFrame
 } from '$lib/types/live';
+import type { ClassroomRoomState } from './classroomState';
 
 export const HEADER_CLASSROOM_ID = 'x-bv-classroom-id';
 export const HEADER_JOIN_CODE = 'x-bv-join-code';
@@ -77,7 +78,7 @@ export function parseTrustedHeaders(
 	};
 }
 
-function readAttachment(ws: HibernatingSocket): LiveSocketAttachment | null {
+export function readAttachment(ws: HibernatingSocket): LiveSocketAttachment | null {
 	const raw = ws.deserializeAttachment() as Partial<LiveSocketAttachment> | null | undefined;
 	if (!raw || typeof raw.actorId !== 'string' || typeof raw.displayName !== 'string') {
 		return null;
@@ -101,7 +102,8 @@ function readAttachment(ws: HibernatingSocket): LiveSocketAttachment | null {
 
 export function buildPresenceList(
 	sockets: readonly HibernatingSocket[],
-	exclude?: HibernatingSocket
+	exclude?: HibernatingSocket,
+	roomState?: ClassroomRoomState | null
 ): LiveParticipant[] {
 	const byActor = new Map<string, LiveParticipant>();
 
@@ -114,17 +116,27 @@ export function buildPresenceList(
 			continue;
 		}
 		const existing = byActor.get(att.actorId);
+		const isCoach = att.roleInRoom === 'coach';
+		const handRaised = !isCoach && Boolean(roomState?.handsRaised[att.actorId]);
+		const frozen =
+			!isCoach &&
+			Boolean(roomState && (roomState.globalFreeze || roomState.studentOverrides[att.actorId]?.frozen));
+
 		if (!existing) {
 			byActor.set(att.actorId, {
 				actorId: att.actorId,
 				kind: att.kind,
 				roleInRoom: att.roleInRoom,
 				displayName: att.displayName,
-				connectedAt: att.connectedAt
+				connectedAt: att.connectedAt,
+				handRaised,
+				frozen
 			});
 		} else {
 			existing.connectedAt = Math.min(existing.connectedAt, att.connectedAt);
 			existing.displayName = att.displayName;
+			existing.handRaised = handRaised;
+			existing.frozen = frozen;
 		}
 	}
 
