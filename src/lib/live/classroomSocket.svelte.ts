@@ -189,7 +189,7 @@ export class ClassroomSocketClient {
 
 	async #probeDevModeAndMaybeReconnect(): Promise<void> {
 		try {
-			const res = await fetch(`/api/live/${encodeURIComponent(this.#joinCode)}`);
+			const res = await fetch(`/api/live/${encodeURIComponent(this.#joinCode)}?probe=1`);
 			if (res.status === 501) {
 				this.status = 'unsupported_dev_mode';
 				return;
