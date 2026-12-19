@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { LogOut, Moon, Shield, Sun } from '@lucide/svelte';
+	import { enhance } from '$app/forms';
+	import { LogOut, Shield, UserCheck, X } from '@lucide/svelte';
 	import AnalysisBentoCard from '$lib/components/dashboard/AnalysisBentoCard.svelte';
 	import CenterClassroomCard from '$lib/components/dashboard/CenterClassroomCard.svelte';
 	import ClassroomHistoryModal from '$lib/components/dashboard/ClassroomHistoryModal.svelte';
@@ -7,7 +8,7 @@
 	import HomeworkBentoCard from '$lib/components/dashboard/HomeworkBentoCard.svelte';
 	import InviteBanner from '$lib/components/dashboard/InviteBanner.svelte';
 	import ProfileBentoCard from '$lib/components/dashboard/ProfileBentoCard.svelte';
-	import { themeStore } from '$lib/stores/theme.svelte';
+	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
 	import type { ActionData, PageData } from './$types';
 
 	const ROLE_STORAGE_KEY = 'blunderville-dashboard-role';
@@ -68,19 +69,7 @@
 		</div>
 
 		<div class="flex items-center gap-2">
-			<button
-				type="button"
-				onclick={() => themeStore.toggle()}
-				aria-label="Toggle color theme"
-				class="bv-btn inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium cursor-pointer"
-				style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
-			>
-				{#if themeStore.isDark}
-					<Sun class="h-4 w-4" aria-hidden="true" />
-				{:else}
-					<Moon class="h-4 w-4" aria-hidden="true" />
-				{/if}
-			</button>
+			<ThemeToggle />
 
 			<form method="POST" action="/logout">
 				<button
@@ -95,8 +84,46 @@
 		</div>
 	</header>
 
-	<div class="mx-auto mt-4 max-w-3xl">
+	<div class="mx-auto mt-4 max-w-3xl space-y-2">
 		<InviteBanner invites={data.invites} />
+
+		{#each data.connectionRequests as req (req.id)}
+			<div
+				class="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-2.5 shadow-sm"
+				style="background-color: var(--bg-card); border-color: var(--accent-brand);"
+			>
+				<div class="flex items-center gap-2 text-sm" style="color: var(--text-primary);">
+					<UserCheck class="h-4 w-4 shrink-0" style="color: var(--accent-brand);" aria-hidden="true" />
+					<span>
+						<strong>{req.requesterDisplayName}</strong> (@{req.requesterUsername}) sent a
+						{req.kind === 'coach_student' ? 'coach-student' : 'friend'} request.
+					</span>
+				</div>
+				<div class="flex items-center gap-2">
+					<form method="POST" action="?/acceptConnection" use:enhance>
+						<input type="hidden" name="requestId" value={req.id} />
+						<button
+							type="submit"
+							class="bv-btn rounded-md px-3 py-1 text-xs font-semibold text-[#FFFDF8] cursor-pointer"
+							style="background-color: var(--accent-action);"
+						>
+							Accept
+						</button>
+					</form>
+					<form method="POST" action="?/declineConnection" use:enhance>
+						<input type="hidden" name="requestId" value={req.id} />
+						<button
+							type="submit"
+							class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium cursor-pointer"
+							style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);"
+						>
+							<X class="h-3.5 w-3.5" aria-hidden="true" />
+							<span>Decline</span>
+						</button>
+					</form>
+				</div>
+			</div>
+		{/each}
 	</div>
 
 	<main class="mx-auto mt-6 max-w-6xl">
@@ -124,7 +151,8 @@
 
 			<HomeworkBentoCard
 				mode={activeRole}
-				assignments={data.studentHomework}
+				assignments={data.studentHomework.items}
+				totalActiveCount={data.studentHomework.totalActiveCount}
 				coachSummary={data.coachHomeworkSummary}
 			/>
 		</div>

@@ -2,8 +2,8 @@
 -- Dev password for all seeded accounts: blunderville-dev-123
 -- Hash format: pbkdf2_sha256$100000$<salt_base64url>$<derived_key_base64url>
 
-INSERT OR IGNORE INTO users (
-	id, username, display_name, password_hash,
+INSERT INTO users (
+	id, username, display_name, password_hash, connect_code,
 	is_admin, is_coach, is_student,
 	parent_email, chesscom_username, lichess_username, bio,
 	theme_prefs_json, created_by_user_id, last_seen_at, created_at, updated_at
@@ -13,6 +13,7 @@ INSERT OR IGNORE INTO users (
 	'admin_jude',
 	'Jude (Admin)',
 	'pbkdf2_sha256$100000$YnYtZGV2LXNhbHQtYWRtMQ$HyvFRWzk80N1fZj4DeJN2Q-WMvYmrSOVCxYt_dUR1h4',
+	'BVADM234',
 	1, 1, 0,
 	NULL, NULL, NULL, 'Platform administrator and head coach.',
 	'{"mode":"light"}', NULL, '2026-12-18T00:00:00.000Z', '2026-12-18T00:00:00.000Z', '2026-12-18T00:00:00.000Z'
@@ -22,6 +23,7 @@ INSERT OR IGNORE INTO users (
 	'coach_jude',
 	'Coach Jude',
 	'pbkdf2_sha256$100000$YnYtZGV2LXNhbHQtY2NoMQ$6l5RLAMHouFpvmzvOOw11UE_iT_2w61G_0upzq793lI',
+	'BVCCH567',
 	0, 1, 1,
 	NULL, 'coach_jude_dev', 'coach_jude_dev', 'Tactics, endgames, and Sicilian structures.',
 	'{"mode":"light"}', 'user_admin_jude', '2026-12-18T00:00:00.000Z', '2026-12-18T00:00:00.000Z', '2026-12-18T00:00:00.000Z'
@@ -31,10 +33,13 @@ INSERT OR IGNORE INTO users (
 	'student_alex',
 	'Alex Rivera',
 	'pbkdf2_sha256$100000$YnYtZGV2LXNhbHQtc3RkMQ$PlhxIEE_UHRf9c7c6nFicHFyaewcbxUabVOLuhAZa04',
+	'BVSTD892',
 	0, 0, 1,
 	'alex.parent@example.com', 'alex_chess_dev', 'alex_lichess_dev', 'Working toward 1600 rapid.',
 	'{"mode":"light"}', 'user_coach_jude', '2026-12-18T00:00:00.000Z', '2026-12-18T00:00:00.000Z', '2026-12-18T00:00:00.000Z'
-);
+)
+ON CONFLICT(id) DO UPDATE SET
+	connect_code = COALESCE(users.connect_code, excluded.connect_code);
 
 INSERT OR IGNORE INTO coach_students (coach_id, student_id, coach_note, created_at)
 VALUES (
@@ -168,5 +173,18 @@ INSERT OR IGNORE INTO classroom_participants_history (
 	'user_student_alex',
 	'student',
 	'2026-12-18T00:00:00.000Z',
+	'2026-12-18T00:00:00.000Z'
+);
+
+INSERT OR IGNORE INTO coach_homework_library (
+	id, coach_id, student_id, title, source_type, url, notes, created_at
+) VALUES (
+	'hwlib_najdorf_guide',
+	'user_coach_jude',
+	NULL,
+	'Najdorf Pawn Breaks Walkthrough',
+	'youtube',
+	'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+	'Reusable general tactical overview for intermediate students.',
 	'2026-12-18T00:00:00.000Z'
 );

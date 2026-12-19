@@ -22,6 +22,10 @@ Blunderville sits at the intersection of Lichess Studies, frictionless Kahoot-st
   - No public self-registration on the landing page.
   - `admin` creates/manages `coach` accounts.
   - `coach` (or `admin`) creates/manages `student` accounts (`username` + hashed `password`, optional `parent_email` for backup/recovery, optional `chesscom_username` and `lichess_username`, plus 1-click coach password reset).
+  - Every account has an 8-character unambiguous `connect_code` (e.g. `BVSTD892`) for code/QR-based friend and coach-student connection requests. Unlinking a student removes only the `coach_students` link while preserving `friendships`.
+- **Multi-Coach Homework & Study Collections:**
+  - `coach_homework_library` and `homework_assignments` (`is_active`) isolate each coach's assigned items per `coach_id` while letting students preview active items on their Bento card and view all active items in `/homework`.
+  - Post-lesson classrooms remain accessible as read-only archives, and students can clone lessons into personal `study_folders` / `saved_studies`.
 - **Code-Only Guests:** Visitors can join any active live classroom from `/` via a 6-character unambiguous join code (`ABCDEFGHJKLMNPQRSTUVWXYZ23456789`). Prompted for an optional Display Name (with `Skip` -> auto-generated chess nickname like `Guest Bishop 12`), issued a signed/hashed ephemeral guest token cookie so refreshes preserve identity and tool locks.
 
 ## 4. Core Architectural Invariants

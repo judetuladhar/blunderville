@@ -1,9 +1,12 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
+import { ensureUserConnectCode } from '$lib/server/auth/connectCode';
+import { respondToConnectionRequest } from '$lib/server/auth/provisioning';
 import {
 	getCoachClassrooms,
 	getCoachHomeworkSummary,
 	getFriendsSummary,
+	getPendingConnectionRequests,
 	getPendingInvites,
 	getStudentClassroomHistory,
 	getStudentHomework,
@@ -15,6 +18,7 @@ import {
 	normalizeJoinCode,
 	resolveClassroomByJoinCode
 } from '$lib/server/rooms/joinCode';
+import { AuthServiceError } from '$lib/types/auth';
 
 export const load: PageServerLoad = async ({ locals, platform }) => {
 	if (!locals.user) {
@@ -22,10 +26,14 @@ export const load: PageServerLoad = async ({ locals, platform }) => {
 	}
 
 	const db = getDb(platform);
-	const user = locals.user;
+	const user = { ...locals.user };
+	if (!user.connectCode) {
+		user.connectCode = await ensureUserConnectCode(db, user.id);
+	}
 
 	const [
 		invites,
+		connectionRequests,
 		friends,
 		studentHistory,
 		coachClassrooms,
@@ -33,6 +41,7 @@ export const load: PageServerLoad = async ({ locals, platform }) => {
 		coachHomeworkSummary
 	] = await Promise.all([
 		getPendingInvites(db, user.id),
+		getPendingConnectionRequests(db, user.id),
 		getFriendsSummary(db, user.id),
 		getStudentClassroomHistory(db, user.id),
 		user.roles.isCoach ? getCoachClassrooms(db, user.id) : Promise.resolve([]),
@@ -45,6 +54,7 @@ export const load: PageServerLoad = async ({ locals, platform }) => {
 	return {
 		user,
 		invites,
+		connectionRequests,
 		friends,
 		studentHistory,
 		coachClassrooms,
@@ -140,5 +150,41 @@ export const actions: Actions = {
 		);
 
 		return { dismissed: classroomId };
+	},
+
+	acceptConnection: async ({ request, locals, platform }) => {
+		if (!locals.user) {
+			throw redirect(302, '/');
+		}
+		const formData = await request.formData();
+		const requestId = String(formData.get('requestId') ?? '').trim();
+		const db = getDb(platform);
+		try {
+			await respondToConnectionRequest(db, locals.user, requestId, true);
+			return { connectionHandled: requestId };
+		} catch (err) {
+			if (err instanceof AuthServiceError) {
+				return fail(err.status, { inviteError: err.message });
+			}
+			throw err;
+		}
+	},
+
+	declineConnection: async ({ request, locals, platform }) => {
+		if (!locals.user) {
+			throw redirect(302, '/');
+		}
+		const formData = await request.formData();
+		const requestId = String(formData.get('requestId') ?? '').trim();
+		const db = getDb(platform);
+		try {
+			await respondToConnectionRequest(db, locals.user, requestId, false);
+			return { connectionHandled: requestId };
+		} catch (err) {
+			if (err instanceof AuthServiceError) {
+				return fail(err.status, { inviteError: err.message });
+			}
+			throw err;
+		}
 	}
 };

@@ -13,6 +13,28 @@ import {
 	validateSession
 } from '$lib/server/auth/sessions';
 
+const NO_STORE_PREFIXES = [
+	'/dashboard',
+	'/roster',
+	'/profile',
+	'/friends',
+	'/analysis',
+	'/prep',
+	'/host',
+	'/homework',
+	'/rooms',
+	'/logout'
+] as const;
+
+export function shouldPreventCaching(pathname: string, hasAuthOrGuestCookie: boolean): boolean {
+	if (hasAuthOrGuestCookie) {
+		return true;
+	}
+	return NO_STORE_PREFIXES.some(
+		(prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+	);
+}
+
 export const handle: Handle = async ({ event, resolve }) => {
 	event.locals = {
 		user: null,
@@ -22,6 +44,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	const isSecure = !dev && event.url.protocol === 'https:';
 	const rawSessionToken = event.cookies.get(SESSION_COOKIE_NAME);
+	const rawGuestCookie = event.cookies.get(GUEST_COOKIE_NAME);
+	const hasAnyCookie = Boolean(rawSessionToken || rawGuestCookie);
 	const db = event.platform?.env?.DB;
 
 	if (rawSessionToken && db) {
@@ -37,7 +61,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 		}
 	}
 
-	const rawGuestCookie = event.cookies.get(GUEST_COOKIE_NAME);
 	if (rawGuestCookie) {
 		const secret = resolveAuthSecret(event.platform, dev);
 		const guest = await verifyGuestCookie(rawGuestCookie, secret);
@@ -48,5 +71,23 @@ export const handle: Handle = async ({ event, resolve }) => {
 		}
 	}
 
-	return resolve(event);
+	const response = await resolve(event);
+
+	if (shouldPreventCaching(event.url.pathname, hasAnyCookie)) {
+		const headers = new Headers(response.headers);
+		headers.set('Cache-Control', 'private, no-store, must-revalidate');
+		const existingVary = headers.get('Vary');
+		if (!existingVary) {
+			headers.set('Vary', 'Cookie');
+		} else if (!existingVary.toLowerCase().includes('cookie')) {
+			headers.set('Vary', `${existingVary}, Cookie`);
+		}
+		return new Response(response.body, {
+			status: response.status,
+			statusText: response.statusText,
+			headers
+		});
+	}
+
+	return response;
 };

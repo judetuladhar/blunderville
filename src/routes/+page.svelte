@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { Check, Copy, Moon, Sun } from '@lucide/svelte';
+	import { Check, Copy } from '@lucide/svelte';
 	import ArchedWordmark from '$lib/components/brand/ArchedWordmark.svelte';
 	import SmileyBishop from '$lib/components/brand/SmileyBishop.svelte';
 	import EntryCard, { type EntryFormState } from '$lib/components/landing/EntryCard.svelte';
-	import { themeStore } from '$lib/stores/theme.svelte';
+	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
 
 	let { form }: { form: EntryFormState | null } = $props();
 
@@ -25,23 +25,7 @@
 
 <div class="min-h-screen flex flex-col justify-between px-4 py-5 sm:px-6">
 	<header class="flex justify-end">
-		<button
-			type="button"
-			onclick={() => themeStore.toggle()}
-			aria-label={themeStore.isDark
-				? 'Switch to Crinkled Cream Paper theme'
-				: 'Switch to Moonlit Paper theme'}
-			class="bv-btn inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium cursor-pointer"
-			style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
-		>
-			{#if themeStore.isDark}
-				<Sun class="h-4 w-4" aria-hidden="true" />
-				<span>Cream Paper</span>
-			{:else}
-				<Moon class="h-4 w-4" aria-hidden="true" />
-				<span>Moonlit</span>
-			{/if}
-		</button>
+		<ThemeToggle />
 	</header>
 
 	<main class="my-auto py-6">

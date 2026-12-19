@@ -2,6 +2,7 @@ import { execute, nowIso, queryAll, queryFirst } from '$lib/server/db/client';
 import type {
 	ClassroomStatus,
 	ClassroomVisibility,
+	ConnectionRequestKind,
 	HomeworkAssignmentRow,
 	HomeworkSourceType,
 	RoomRole,
@@ -84,11 +85,27 @@ export interface ManagedStudentItem {
 	createdAt: string;
 }
 
-export interface ManagedCoachItem {
+export interface StudentHomeworkPreview {
+	items: HomeworkAssignmentRow[];
+	totalActiveCount: number;
+}
+
+export interface PendingConnectionRequestItem {
+	id: string;
+	requesterId: string;
+	requesterDisplayName: string;
+	requesterUsername: string;
+	kind: ConnectionRequestKind;
+	createdAt: string;
+}
+
+export interface AdminUserItem {
 	id: string;
 	username: string;
 	displayName: string;
+	connectCode: string | null;
 	isAdmin: boolean;
+	isCoach: boolean;
 	isStudent: boolean;
 	createdAt: string;
 }
@@ -251,15 +268,25 @@ export async function getCoachClassrooms(
 export async function getStudentHomework(
 	db: D1Database,
 	studentId: string
-): Promise<HomeworkAssignmentRow[]> {
-	return queryAll<HomeworkAssignmentRow>(
+): Promise<StudentHomeworkPreview> {
+	const items = await queryAll<HomeworkAssignmentRow>(
 		db,
 		`SELECT * FROM homework_assignments
-		 WHERE student_id = ?
+		 WHERE student_id = ? AND is_active = 1
 		 ORDER BY slot_order ASC, assigned_at DESC
 		 LIMIT 4`,
 		[studentId]
 	);
+	const countRow = await queryFirst<{ cnt: number }>(
+		db,
+		`SELECT COUNT(*) AS cnt FROM homework_assignments WHERE student_id = ? AND is_active = 1`,
+		[studentId]
+	);
+
+	return {
+		items,
+		totalActiveCount: countRow?.cnt ?? items.length
+	};
 }
 
 export async function getCoachHomeworkSummary(
@@ -273,7 +300,7 @@ export async function getCoachHomeworkSummary(
 	);
 	const homeworkCountRow = await queryFirst<{ cnt: number }>(
 		db,
-		`SELECT COUNT(*) AS cnt FROM homework_assignments WHERE coach_id = ?`,
+		`SELECT COUNT(*) AS cnt FROM homework_assignments WHERE coach_id = ? AND is_active = 1`,
 		[coachId]
 	);
 
@@ -303,7 +330,7 @@ export async function getCoachAssignedHomeworkOverview(
 			h.slot_order, h.title, h.source_type, h.url, h.assigned_at
 		 FROM homework_assignments h
 		 JOIN users u ON u.id = h.student_id
-		 WHERE h.coach_id = ?
+		 WHERE h.coach_id = ? AND h.is_active = 1
 		 ORDER BY u.display_name ASC, h.slot_order ASC`,
 		[coachId]
 	);
@@ -385,28 +412,63 @@ export async function getManagedStudents(
 	}));
 }
 
-export async function getAllCoaches(db: D1Database): Promise<ManagedCoachItem[]> {
+export async function getPendingConnectionRequests(
+	db: D1Database,
+	userId: string
+): Promise<PendingConnectionRequestItem[]> {
+	interface Row {
+		id: string;
+		requester_id: string;
+		display_name: string;
+		username: string;
+		kind: ConnectionRequestKind;
+		created_at: string;
+	}
+	const rows = await queryAll<Row>(
+		db,
+		`SELECT cr.id, cr.requester_id, u.display_name, u.username, cr.kind, cr.created_at
+		 FROM connection_requests cr
+		 JOIN users u ON u.id = cr.requester_id
+		 WHERE cr.target_id = ? AND cr.status = 'pending'
+		 ORDER BY cr.created_at DESC`,
+		[userId]
+	);
+
+	return rows.map((r) => ({
+		id: r.id,
+		requesterId: r.requester_id,
+		requesterDisplayName: r.display_name,
+		requesterUsername: r.username,
+		kind: r.kind,
+		createdAt: r.created_at
+	}));
+}
+
+export async function getAllUsersForAdmin(db: D1Database): Promise<AdminUserItem[]> {
 	interface Row {
 		id: string;
 		username: string;
 		display_name: string;
+		connect_code: string | null;
 		is_admin: SqlBool;
+		is_coach: SqlBool;
 		is_student: SqlBool;
 		created_at: string;
 	}
 	const rows = await queryAll<Row>(
 		db,
-		`SELECT id, username, display_name, is_admin, is_student, created_at
+		`SELECT id, username, display_name, connect_code, is_admin, is_coach, is_student, created_at
 		 FROM users
-		 WHERE is_coach = 1
-		 ORDER BY display_name ASC`
+		 ORDER BY is_admin DESC, is_coach DESC, display_name ASC`
 	);
 
 	return rows.map((r) => ({
 		id: r.id,
 		username: r.username,
 		displayName: r.display_name,
+		connectCode: r.connect_code,
 		isAdmin: r.is_admin === 1,
+		isCoach: r.is_coach === 1,
 		isStudent: r.is_student === 1,
 		createdAt: r.created_at
 	}));

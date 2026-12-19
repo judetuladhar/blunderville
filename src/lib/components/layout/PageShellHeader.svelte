@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { ArrowLeft, Moon, Sun } from '@lucide/svelte';
-	import { themeStore } from '$lib/stores/theme.svelte';
+	import { ArrowLeft } from '@lucide/svelte';
+	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
 
 	let { title, subtitle = '' }: { title: string; subtitle?: string } = $props();
 </script>
@@ -25,19 +25,5 @@
 		</div>
 	</div>
 
-	<button
-		type="button"
-		onclick={() => themeStore.toggle()}
-		aria-label="Toggle color theme"
-		class="bv-btn inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium cursor-pointer"
-		style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
-	>
-		{#if themeStore.isDark}
-			<Sun class="h-4 w-4" aria-hidden="true" />
-			<span>Cream Paper</span>
-		{:else}
-			<Moon class="h-4 w-4" aria-hidden="true" />
-			<span>Moonlit</span>
-		{/if}
-	</button>
+	<ThemeToggle />
 </header>

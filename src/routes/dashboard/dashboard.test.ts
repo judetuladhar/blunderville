@@ -16,13 +16,15 @@ import {
 } from '$lib/server/dashboard/queries';
 import { sanitizeHomeworkHref } from '$lib/utils/links';
 
-const MIGRATION_SQL = readFileSync('migrations/0001_initial_schema.sql', 'utf8');
+const MIGRATION_0001 = readFileSync('migrations/0001_initial_schema.sql', 'utf8');
+const MIGRATION_0002 = readFileSync('migrations/0002_collections_and_homework_v2.sql', 'utf8');
 const SEED_SQL = readFileSync('scripts/seed-local.sql', 'utf8');
 
 function createTestEnv(): { platform: App.Platform; sqlite: DatabaseSync } {
 	const sqlite = new DatabaseSync(':memory:');
 	sqlite.exec('PRAGMA foreign_keys = ON;');
-	sqlite.exec(MIGRATION_SQL);
+	sqlite.exec(MIGRATION_0001);
+	sqlite.exec(MIGRATION_0002);
 	sqlite.exec(SEED_SQL);
 
 	const makeStmt = (sql: string, bound: SQLInputValue[] = []) => ({
@@ -110,8 +112,9 @@ describe('Dashboard Bento queries, actions, homework links & roster', () => {
 		expect(coachRooms).toHaveLength(1);
 
 		const homework = await getStudentHomework(db, 'user_student_alex');
-		expect(homework).toHaveLength(4);
-		expect(homework.map((h) => h.slot_order)).toEqual([0, 1, 2, 3]);
+		expect(homework.items).toHaveLength(4);
+		expect(homework.totalActiveCount).toBe(4);
+		expect(homework.items.map((h) => h.slot_order)).toEqual([0, 1, 2, 3]);
 
 		const coachHw = await getCoachHomeworkSummary(db, 'user_coach_jude');
 		expect(coachHw).toEqual({ managedStudentCount: 1, assignedCount: 4 });

@@ -13,6 +13,9 @@ export type HomeworkSourceType =
 	| 'blunderville_game'
 	| 'external';
 
+export type ConnectionRequestKind = 'friend' | 'coach_student';
+export type ConnectionRequestStatus = 'pending' | 'accepted' | 'declined';
+
 export interface ThemePrefs {
 	mode?: 'light' | 'dark';
 	boardPalette?: string;
@@ -46,6 +49,7 @@ export interface UserRow {
 	username: string;
 	display_name: string;
 	password_hash: string;
+	connect_code: string | null;
 	is_admin: SqlBool;
 	is_coach: SqlBool;
 	is_student: SqlBool;
@@ -70,6 +74,7 @@ export interface User {
 	id: string;
 	username: string;
 	displayName: string;
+	connectCode: string | null;
 	roles: UserRoles;
 	parentEmail: string | null;
 	chesscomUsername: string | null;
@@ -168,6 +173,51 @@ export interface HomeworkAssignmentRow {
 	source_type: HomeworkSourceType;
 	url: string;
 	assigned_at: string;
+	is_active: SqlBool;
+	library_item_id: string | null;
+}
+
+export interface ConnectionRequestRow {
+	id: string;
+	requester_id: string;
+	target_id: string;
+	kind: ConnectionRequestKind;
+	status: ConnectionRequestStatus;
+	created_at: string;
+	updated_at: string;
+}
+
+export interface StudyFolderRow {
+	id: string;
+	user_id: string;
+	name: string;
+	parent_folder_id: string | null;
+	sort_order: number;
+	created_at: string;
+	updated_at: string;
+}
+
+export interface SavedStudyRow {
+	id: string;
+	user_id: string;
+	folder_id: string | null;
+	source_classroom_id: string | null;
+	title: string;
+	description: string;
+	chapters_json: string;
+	created_at: string;
+	updated_at: string;
+}
+
+export interface CoachHomeworkLibraryRow {
+	id: string;
+	coach_id: string;
+	student_id: string | null;
+	title: string;
+	source_type: HomeworkSourceType;
+	url: string;
+	notes: string;
+	created_at: string;
 }
 
 export interface LessonNoteRow {
