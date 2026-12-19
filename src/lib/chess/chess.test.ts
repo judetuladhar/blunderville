@@ -24,6 +24,7 @@ import {
 	needsPromotion,
 	playMoveOnTree,
 	promoteVariation,
+	pruneMoveTreeAfterActive,
 	selectNode,
 	setNodeAnnotations,
 	setNodeComment,
@@ -235,5 +236,29 @@ describe('Milestone 2.2.1: Rich NAGs, Labeled Comments & Advanced Free-Edit FEN'
 		const withEp = setFenEnPassant(withCastling, 'e3');
 		expect(parseFenEnPassant(withEp)).toBe('e3');
 		expect(setFenEnPassant(withEp, 'e6').split(' ')[3]).toBe('-');
+	});
+
+	it('prunes strict descendant moves and variations after activeNodeId', () => {
+		let tree = importPgn('1. e4 e5 (1... c5 2. Nf3 d6) 2. Nf3 Nc6 *');
+		const root = tree.nodes[tree.rootId];
+		const e4Id = root.childrenIds[0];
+		const e5Id = tree.nodes[e4Id].childrenIds[0];
+		const c5Id = tree.nodes[e4Id].childrenIds[1];
+
+		// Leaf node: nothing pruned
+		const leafResult = pruneMoveTreeAfterActive(stepToEnd(tree));
+		expect(leafResult.hiddenFutureCount).toBe(0);
+
+		// Active at 1.e4: hides 1...e5, 2.Nf3, 2...Nc6 AND 1...c5, 2.Nf3, 2...d6 (6 nodes)
+		const atE4 = pruneMoveTreeAfterActive(selectNode(tree, e4Id));
+		expect(atE4.hiddenFutureCount).toBe(6);
+		expect(atE4.tree.nodes[e4Id].childrenIds).toEqual([]);
+		expect(atE4.tree.nodes[e5Id]).toBeUndefined();
+		expect(atE4.tree.nodes[c5Id]).toBeUndefined();
+
+		// Active at root: hides all 7 moves
+		const atRoot = pruneMoveTreeAfterActive(selectNode(tree, tree.rootId));
+		expect(atRoot.hiddenFutureCount).toBe(7);
+		expect(atRoot.tree.nodes[atRoot.tree.rootId].childrenIds).toEqual([]);
 	});
 });

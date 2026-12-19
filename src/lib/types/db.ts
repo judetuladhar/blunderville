@@ -26,9 +26,14 @@ export const DEFAULT_THEME_PREFS: ThemePrefs = {
 	mode: 'light'
 };
 
+export type StudentMoveVisibility = 'full' | 'played_only' | 'hidden';
+
 export interface ClassroomSettings {
 	followCoachDefault: boolean;
 	allowNameEdit: boolean;
+	guestCanMove: boolean;
+	freeEditMode: boolean;
+	studentMoveVisibility: StudentMoveVisibility;
 	allowStudentMoves: boolean;
 	allowStudentNotations: boolean;
 	allowEngineEval: boolean;
@@ -38,11 +43,79 @@ export interface ClassroomSettings {
 export const DEFAULT_CLASSROOM_SETTINGS: ClassroomSettings = {
 	followCoachDefault: true,
 	allowNameEdit: true,
+	guestCanMove: true,
+	freeEditMode: false,
+	studentMoveVisibility: 'played_only',
 	allowStudentMoves: true,
 	allowStudentNotations: true,
 	allowEngineEval: false,
 	allowOpeningsDb: true
 };
+
+/**
+ * Parses serialized `classrooms.settings_json` safely and backfills defaults
+ * including legacy `showWrittenMoves` booleans.
+ */
+export function parseClassroomSettings(rawJson: string | null | undefined): ClassroomSettings {
+	let parsed: Record<string, unknown> = {};
+	if (rawJson && rawJson.trim()) {
+		try {
+			const candidate = JSON.parse(rawJson);
+			if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
+				parsed = candidate as Record<string, unknown>;
+			}
+		} catch {
+			parsed = {};
+		}
+	}
+
+	let studentMoveVisibility: StudentMoveVisibility = DEFAULT_CLASSROOM_SETTINGS.studentMoveVisibility;
+	if (
+		parsed.studentMoveVisibility === 'full' ||
+		parsed.studentMoveVisibility === 'played_only' ||
+		parsed.studentMoveVisibility === 'hidden'
+	) {
+		studentMoveVisibility = parsed.studentMoveVisibility;
+	} else if (typeof parsed.showWrittenMoves === 'boolean') {
+		studentMoveVisibility = parsed.showWrittenMoves ? 'full' : 'hidden';
+	}
+
+	return {
+		followCoachDefault:
+			typeof parsed.followCoachDefault === 'boolean'
+				? parsed.followCoachDefault
+				: DEFAULT_CLASSROOM_SETTINGS.followCoachDefault,
+		allowNameEdit:
+			typeof parsed.allowNameEdit === 'boolean'
+				? parsed.allowNameEdit
+				: DEFAULT_CLASSROOM_SETTINGS.allowNameEdit,
+		guestCanMove:
+			typeof parsed.guestCanMove === 'boolean'
+				? parsed.guestCanMove
+				: DEFAULT_CLASSROOM_SETTINGS.guestCanMove,
+		freeEditMode:
+			typeof parsed.freeEditMode === 'boolean'
+				? parsed.freeEditMode
+				: DEFAULT_CLASSROOM_SETTINGS.freeEditMode,
+		studentMoveVisibility,
+		allowStudentMoves:
+			typeof parsed.allowStudentMoves === 'boolean'
+				? parsed.allowStudentMoves
+				: DEFAULT_CLASSROOM_SETTINGS.allowStudentMoves,
+		allowStudentNotations:
+			typeof parsed.allowStudentNotations === 'boolean'
+				? parsed.allowStudentNotations
+				: DEFAULT_CLASSROOM_SETTINGS.allowStudentNotations,
+		allowEngineEval:
+			typeof parsed.allowEngineEval === 'boolean'
+				? parsed.allowEngineEval
+				: DEFAULT_CLASSROOM_SETTINGS.allowEngineEval,
+		allowOpeningsDb:
+			typeof parsed.allowOpeningsDb === 'boolean'
+				? parsed.allowOpeningsDb
+				: DEFAULT_CLASSROOM_SETTINGS.allowOpeningsDb
+	};
+}
 
 export interface UserRow {
 	id: string;

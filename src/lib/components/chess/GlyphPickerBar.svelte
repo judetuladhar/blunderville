@@ -53,15 +53,21 @@
 			<button
 				type="button"
 				{disabled}
-				title={item.label}
 				aria-label={item.label}
 				onclick={() => onMoveGlyph(active ? undefined : item.symbol)}
-				class="bv-btn rounded-md border px-2 py-0.5 text-xs font-bold cursor-pointer disabled:opacity-40"
+				class="group bv-btn relative rounded-md border px-2 py-0.5 text-xs font-bold cursor-pointer disabled:opacity-40"
 				style={active
 					? `background-color: ${item.bgHex}; border-color: ${item.bgHex}; color: ${item.textHex};`
 					: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}
 			>
 				{item.symbol}
+				<span
+					role="tooltip"
+					class="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-medium opacity-0 shadow-sm transition-opacity duration-75 group-hover:opacity-100 group-focus-visible:opacity-100"
+					style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
+				>
+					{item.label}
+				</span>
 			</button>
 		{/each}
 	</div>
@@ -72,31 +78,44 @@
 			<button
 				type="button"
 				{disabled}
-				title={item.label}
 				aria-label={item.label}
 				onclick={() => onEvalGlyph(active ? undefined : item.symbol)}
-				class="bv-btn rounded-md border px-2 py-0.5 text-xs font-semibold cursor-pointer disabled:opacity-40"
+				class="group bv-btn relative rounded-md border px-2 py-0.5 text-xs font-semibold cursor-pointer disabled:opacity-40"
 				style={active
 					? `background-color: ${item.bgHex}; border-color: ${item.bgHex}; color: ${item.textHex};`
 					: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}
 			>
 				{item.symbol}
+				<span
+					role="tooltip"
+					class="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-medium opacity-0 shadow-sm transition-opacity duration-75 group-hover:opacity-100 group-focus-visible:opacity-100"
+					style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
+				>
+					{item.label}
+				</span>
 			</button>
 		{/each}
 
 		<button
 			type="button"
 			{disabled}
-			title="More positional and tactical symbols"
+			aria-label="More positional and tactical symbols"
 			aria-expanded={moreOpen}
 			onclick={() => (moreOpen = !moreOpen)}
-			class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium cursor-pointer disabled:opacity-40"
+			class="group bv-btn relative inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium cursor-pointer disabled:opacity-40"
 			style={nicheGlyph || moreOpen
 				? 'background-color: var(--accent-brand); border-color: var(--accent-brand); color: #FFFDF8;'
 				: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}
 		>
 			<MoreHorizontal class="h-3.5 w-3.5" aria-hidden="true" />
 			<span>{nicheGlyph ?? 'More'}</span>
+			<span
+				role="tooltip"
+				class="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-medium opacity-0 shadow-sm transition-opacity duration-75 group-hover:opacity-100 group-focus-visible:opacity-100"
+				style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
+			>
+				More symbols
+			</span>
 		</button>
 
 		{#if moreOpen && !disabled}
@@ -108,18 +127,24 @@
 					{@const active = nicheGlyph === item.symbol}
 					<button
 						type="button"
-						title={item.label}
 						aria-label={item.label}
 						onclick={() => {
 							onNicheGlyph(active ? undefined : item.symbol);
 							moreOpen = false;
 						}}
-						class="bv-btn rounded-md border px-2 py-1 text-xs font-semibold cursor-pointer"
+						class="group bv-btn relative rounded-md border px-2 py-1 text-xs font-semibold cursor-pointer"
 						style={active
 							? `background-color: ${item.bgHex}; border-color: ${item.bgHex}; color: ${item.textHex};`
 							: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}
 					>
 						{item.symbol}
+						<span
+							role="tooltip"
+							class="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-medium opacity-0 shadow-sm transition-opacity duration-75 group-hover:opacity-100 group-focus-visible:opacity-100"
+							style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
+						>
+							{item.label}
+						</span>
 					</button>
 				{/each}
 			</div>

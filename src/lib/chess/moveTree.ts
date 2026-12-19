@@ -376,3 +376,46 @@ export function deleteNodeBranch(tree: MoveTreeState, nodeId: string): MoveTreeS
 		nodes: nextNodes
 	};
 }
+
+/**
+ * Strips all strict descendant moves/variations after `tree.activeNodeId`
+ * so students in `played_only` or "Hide Future" mode cannot see upcoming moves.
+ */
+export function pruneMoveTreeAfterActive(tree: MoveTreeState): {
+	tree: MoveTreeState;
+	hiddenFutureCount: number;
+} {
+	const active = getActiveNode(tree);
+	const hiddenIds = new Set<string>();
+	const stack = [...active.childrenIds];
+	while (stack.length > 0) {
+		const id = stack.pop()!;
+		if (hiddenIds.has(id)) continue;
+		hiddenIds.add(id);
+		const current = tree.nodes[id];
+		if (current) {
+			for (const childId of current.childrenIds) {
+				stack.push(childId);
+			}
+		}
+	}
+
+	if (hiddenIds.size === 0) {
+		return { tree, hiddenFutureCount: 0 };
+	}
+
+	const nextNodes: Record<string, ChessNode> = {};
+	for (const [id, item] of Object.entries(tree.nodes)) {
+		if (!hiddenIds.has(id)) {
+			nextNodes[id] = id === active.id ? { ...item, childrenIds: [] } : item;
+		}
+	}
+
+	return {
+		tree: {
+			...tree,
+			nodes: nextNodes
+		},
+		hiddenFutureCount: hiddenIds.size
+	};
+}
