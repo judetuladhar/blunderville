@@ -1,5 +1,12 @@
-import { FILES, RANKS } from './fen';
-import type { ArrowColor, BoardAnnotations, Color } from './types';
+import { FILES, parseFenToBoard, RANKS } from './fen';
+import type { ArrowColor, BoardAnnotations, Color, Piece } from './types';
+
+export const HIGHLIGHT_FILL: Record<ArrowColor, string> = {
+	green: 'rgba(46, 125, 91, 0.45)',
+	red: 'rgba(200, 62, 59, 0.45)',
+	blue: 'rgba(45, 108, 223, 0.45)',
+	yellow: 'rgba(217, 155, 38, 0.48)'
+};
 
 export function squareToGridIndex(
 	square: string,
@@ -116,4 +123,58 @@ export function isEditableEventTarget(target: EventTarget | null): boolean {
 	}
 	const tag = el.tagName?.toUpperCase();
 	return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+}
+
+export interface GlideDelta {
+	square: string;
+	dxPct: number;
+	dyPct: number;
+}
+
+/**
+ * Returns square-relative translation percentages only when `prevFen -> nextFen`
+ * represents a genuine forward move of a piece from `lastMove.from` to `lastMove.to`.
+ */
+export function detectForwardGlide(
+	prevFen: string | null,
+	nextFen: string,
+	lastMove: { from: string; to: string } | null,
+	orientation: Color
+): GlideDelta | null {
+	if (!prevFen || !lastMove || prevFen === nextFen) return null;
+	const prevBoard = parseFenToBoard(prevFen);
+	const nextBoard = parseFenToBoard(nextFen);
+	const prevPiece = prevBoard[lastMove.from];
+	const nextPiece = nextBoard[lastMove.to];
+	if (!prevPiece || !nextPiece || nextBoard[lastMove.from]) return null;
+	if (prevPiece.color !== nextPiece.color) return null;
+
+	const fromGrid = squareToGridIndex(lastMove.from, orientation);
+	const toGrid = squareToGridIndex(lastMove.to, orientation);
+	return {
+		square: lastMove.to,
+		dxPct: (fromGrid.col - toGrid.col) * 100,
+		dyPct: (fromGrid.row - toGrid.row) * 100
+	};
+}
+
+export function getGlideTransformStyle(
+	glide: { square: string; dxPct: number; dyPct: number; active: boolean } | null,
+	sq: string
+): string {
+	if (!glide || glide.square !== sq) return '';
+	const tx = glide.active ? '0, 0, 0' : `${glide.dxPct}%, ${glide.dyPct}%, 0`;
+	const tr = glide.active ? 'transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none';
+	return `transform: translate3d(${tx}); transition: ${tr}; will-change: transform;`;
+}
+
+export function parsePaletteDropPayload(raw: string | undefined): Piece | null {
+	if (!raw) return null;
+	try {
+		const piece = JSON.parse(raw) as Piece;
+		if ((piece.color === 'w' || piece.color === 'b') && piece.type) return piece;
+	} catch {
+		return null;
+	}
+	return null;
 }

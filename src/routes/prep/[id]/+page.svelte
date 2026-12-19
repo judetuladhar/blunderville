@@ -51,6 +51,7 @@
 	import PrepChaptersSidebar from '$lib/components/prep/PrepChaptersSidebar.svelte';
 	import PrepToolsSidebar from '$lib/components/prep/PrepToolsSidebar.svelte';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
+	import { boardAnim } from '$lib/stores/boardAnim.svelte';
 	import type { PrepChapterClientModel } from '$lib/server/prep/service';
 	import type { PageData } from './$types';
 
@@ -307,6 +308,7 @@
 				<button type="button" onclick={() => (orientation = orientation === 'w' ? 'b' : 'w')} class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer" style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"><FlipVertical2 class="h-3.5 w-3.5" aria-hidden="true" /><span>Flip (F)</span></button>
 				<button type="button" onclick={() => updateActiveTree(setNodeAnnotations(activeTree, activeNode.id, EMPTY_ANNOTATIONS))} class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer" style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"><Eraser class="h-3.5 w-3.5" aria-hidden="true" /><span>Clear Arrows</span></button>
 				<button type="button" onclick={() => (freeEditMode = !freeEditMode)} class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer" style={freeEditMode ? 'background-color: var(--accent-action); border-color: var(--accent-action); color: #FFFDF8;' : 'background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);'}><Pencil class="h-3.5 w-3.5" aria-hidden="true" /><span>Free Edit</span></button>
+				<button type="button" onclick={() => boardAnim.toggle()} class="bv-btn rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer" style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-muted);" title="Toggle piece move animation">{boardAnim.mode === 'glide' ? 'Glide' : 'Instant'}</button>
 			</div>
 		</div>
 

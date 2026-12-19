@@ -5,9 +5,11 @@
 
 	let {
 		coaches,
+		guardianPassword = '',
 		consentMessage = null
 	}: {
 		coaches: ConnectedCoachConsent[];
+		guardianPassword?: string;
 		consentMessage?: string | null;
 	} = $props();
 </script>
@@ -54,6 +56,7 @@
 					<form method="POST" action="?/toggleResetConsent" use:enhance>
 						<input type="hidden" name="coachId" value={coach.coachId} />
 						<input type="hidden" name="allow" value={coach.allowPasswordReset ? '0' : '1'} />
+						<input type="hidden" name="guardianPassword" value={guardianPassword} />
 						<button
 							type="submit"
 							aria-pressed={coach.allowPasswordReset}

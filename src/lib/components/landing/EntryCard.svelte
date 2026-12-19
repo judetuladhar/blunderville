@@ -3,8 +3,9 @@
 	import { ArrowRight, KeyRound, LogIn } from '@lucide/svelte';
 
 	export interface EntryFormState {
-		mode?: 'login' | 'join';
+		mode?: 'login' | 'join' | 'recover';
 		error?: string;
+		success?: string;
 		username?: string;
 		code?: string;
 		displayName?: string;
@@ -12,7 +13,7 @@
 
 	let { form }: { form: EntryFormState | null } = $props();
 
-	let mode = $state<'login' | 'join'>('login');
+	let mode = $state<'login' | 'join' | 'recover'>('login');
 	let codeValue = $state('');
 	let submitting = $state(false);
 
@@ -80,6 +81,14 @@
 			{form.error}
 		</div>
 	{/if}
+	{#if form?.success && mode === 'login'}
+		<div
+			class="mt-4 rounded-md border px-3 py-2.5 text-sm font-medium"
+			style="background-color: var(--bg-elevated); border-color: var(--accent-action); color: var(--accent-action);"
+		>
+			{form.success}
+		</div>
+	{/if}
 
 	{#if mode === 'login'}
 		<form
@@ -135,6 +144,17 @@
 			>
 				{submitting ? 'Logging in...' : 'Log In'}
 			</button>
+
+			<div class="text-right">
+				<button
+					type="button"
+					onclick={() => (mode = 'recover')}
+					class="text-xs font-medium underline cursor-pointer"
+					style="color: var(--text-muted);"
+				>
+					Forgot password?
+				</button>
+			</div>
 		</form>
 
 		<div class="my-5 border-t" style="border-color: var(--border-subtle);"></div>
@@ -146,6 +166,98 @@
 			style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
 		>
 			<span>Have a room code? Join a classroom</span>
+			<ArrowRight class="h-4 w-4" aria-hidden="true" />
+		</button>
+	{:else if mode === 'recover'}
+		<form
+			method="POST"
+			action="?/recoverPassword"
+			class="mt-5 space-y-3.5"
+			use:enhance={() => {
+				submitting = true;
+				return async ({ update }) => {
+					submitting = false;
+					await update();
+				};
+			}}
+		>
+			<div>
+				<label for="rec-username" class="block text-sm font-medium" style="color: var(--text-primary);">
+					Username
+				</label>
+				<input
+					id="rec-username"
+					name="username"
+					type="text"
+					required
+					value={form?.username ?? ''}
+					class="bv-input mt-1 w-full rounded-md border px-3 py-2 text-sm"
+					style="background-color: var(--bg-canvas); border-color: var(--border-subtle); color: var(--text-primary);"
+				/>
+			</div>
+			<div>
+				<label for="rec-key" class="block text-sm font-medium" style="color: var(--text-primary);">
+					Recovery Key (or Guardian Password)
+				</label>
+				<input
+					id="rec-key"
+					name="recoveryKey"
+					type="text"
+					required
+					placeholder="BV-XXXX-XXXX-XXXX"
+					class="bv-input mt-1 w-full rounded-md border px-3 py-2 font-mono text-sm"
+					style="background-color: var(--bg-canvas); border-color: var(--border-subtle); color: var(--text-primary);"
+				/>
+			</div>
+			<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+				<div>
+					<label for="rec-pw" class="block text-xs font-medium" style="color: var(--text-primary);">
+						New Password
+					</label>
+					<input
+						id="rec-pw"
+						name="newPassword"
+						type="password"
+						required
+						minlength="8"
+						class="bv-input mt-1 w-full rounded-md border px-3 py-1.5 text-sm"
+						style="background-color: var(--bg-canvas); border-color: var(--border-subtle); color: var(--text-primary);"
+					/>
+				</div>
+				<div>
+					<label for="rec-pw-confirm" class="block text-xs font-medium" style="color: var(--text-primary);">
+						Confirm Password
+					</label>
+					<input
+						id="rec-pw-confirm"
+						name="confirmPassword"
+						type="password"
+						required
+						minlength="8"
+						class="bv-input mt-1 w-full rounded-md border px-3 py-1.5 text-sm"
+						style="background-color: var(--bg-canvas); border-color: var(--border-subtle); color: var(--text-primary);"
+					/>
+				</div>
+			</div>
+			<button
+				type="submit"
+				disabled={submitting}
+				class="bv-btn w-full rounded-md px-4 py-2.5 text-sm font-semibold text-[#FFFDF8] cursor-pointer disabled:opacity-70"
+				style="background-color: var(--accent-action);"
+			>
+				{submitting ? 'Resetting...' : 'Reset Password'}
+			</button>
+		</form>
+
+		<div class="my-4 border-t" style="border-color: var(--border-subtle);"></div>
+
+		<button
+			type="button"
+			onclick={() => (mode = 'login')}
+			class="bv-btn w-full flex items-center justify-center gap-2 rounded-md border px-4 py-2.5 text-sm font-medium cursor-pointer"
+			style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+		>
+			<span>Back to Log In</span>
 			<ArrowRight class="h-4 w-4" aria-hidden="true" />
 		</button>
 	{:else}

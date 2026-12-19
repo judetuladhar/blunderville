@@ -9,6 +9,8 @@
 		error?: string;
 		success?: string;
 	} = $props();
+
+	let kidModeChecked = $state(false);
 </script>
 
 <section
@@ -116,6 +118,29 @@
 					style="background-color: var(--bg-canvas); border-color: var(--border-subtle); color: var(--text-primary);"
 				/>
 			</div>
+		</div>
+
+		<div class="rounded-md border p-3 space-y-2" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
+			<label class="flex items-center gap-2 text-xs font-semibold cursor-pointer" style="color: var(--text-primary);">
+				<input type="checkbox" name="kidModeEnabled" bind:checked={kidModeChecked} />
+				<span>Enable Kid / Guardian Safety Mode</span>
+			</label>
+			{#if kidModeChecked}
+				<div>
+					<label for="st-guardian-pw" class="block text-xs font-medium" style="color: var(--text-muted);">
+						Adult / Guardian Password (8+ chars)
+					</label>
+					<input
+						id="st-guardian-pw"
+						name="guardianPassword"
+						type="password"
+						required
+						minlength="8"
+						class="mt-1 w-full rounded-md border px-3 py-1.5 text-sm"
+						style="background-color: var(--bg-canvas); border-color: var(--border-subtle); color: var(--text-primary);"
+					/>
+				</div>
+			{/if}
 		</div>
 
 		<button

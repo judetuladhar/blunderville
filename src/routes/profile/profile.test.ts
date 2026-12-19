@@ -7,6 +7,7 @@ import {
 	createCoachAccount,
 	resetStudentPassword
 } from '$lib/server/auth/provisioning';
+import { recoverPasswordWithKey } from '$lib/server/auth/recovery';
 import { createSession } from '$lib/server/auth/sessions';
 import {
 	isValidExternalHandle,
@@ -15,8 +16,11 @@ import {
 } from '$lib/server/profile/ratings';
 import {
 	changeOwnPassword,
+	disableKidMode,
+	enableKidMode,
 	loadPublicProfileByUsername,
 	ProfileServiceError,
+	regenerateOwnRecoveryKey,
 	setCoachResetConsent,
 	updateOwnProfile
 } from '$lib/server/profile/service';
@@ -24,6 +28,7 @@ import {
 const MIGRATION_0001 = readFileSync('migrations/0001_initial_schema.sql', 'utf8');
 const MIGRATION_0002 = readFileSync('migrations/0002_collections_and_homework_v2.sql', 'utf8');
 const MIGRATION_0003 = readFileSync('migrations/0003_profile_consent_and_elo.sql', 'utf8');
+const MIGRATION_0004 = readFileSync('migrations/0004_guardian_and_recovery.sql', 'utf8');
 const SEED_SQL = readFileSync('scripts/seed-local.sql', 'utf8');
 
 function createTestDb(): { db: D1Database; sqlite: DatabaseSync } {
@@ -32,6 +37,7 @@ function createTestDb(): { db: D1Database; sqlite: DatabaseSync } {
 	sqlite.exec(MIGRATION_0001);
 	sqlite.exec(MIGRATION_0002);
 	sqlite.exec(MIGRATION_0003);
+	sqlite.exec(MIGRATION_0004);
 	sqlite.exec(SEED_SQL);
 
 	const makeStmt = (sql: string, bound: SQLInputValue[] = []) => ({
@@ -187,5 +193,88 @@ describe('Player Profiles, External Telemetry & Coach Reset Consent (Milestone 3
 		await expect(
 			resetStudentPassword(db, coachB, student.id, 'allowed-reset-123')
 		).resolves.toBeUndefined();
+	});
+
+	it('invalidates stale external ratings cache when handles change, enforces Kid Mode locks, and supports Recovery Key reset', async () => {
+		const { db, sqlite } = createTestDb();
+		const student = (await authenticateUser(db, 'student_alex', 'blunderville-dev-123'))!;
+
+		// Seed stale Lichess cache row for student_maya
+		sqlite
+			.prepare(
+				`INSERT INTO external_ratings_cache (user_id, platform, handle, current_ratings_json, history_json, fetched_at)
+				 VALUES (?, 'lichess', 'old_handle', '[]', '[]', '2026-12-19T00:00:00.000Z')`
+			)
+			.run(student.id);
+
+		// Changing lichessUsername clears old cache row
+		await updateOwnProfile(db, student, {
+			displayName: student.displayName,
+			bio: student.bio ?? '',
+			chesscomUsername: student.chesscomUsername ?? '',
+			lichessUsername: 'new_handle_check',
+			selfReportedElo: ''
+		});
+		const oldCache = sqlite
+			.prepare(`SELECT handle FROM external_ratings_cache WHERE user_id = ? AND platform = 'lichess'`)
+			.get(student.id) as { handle: string } | undefined;
+		expect(oldCache?.handle).not.toBe('old_handle');
+
+		// Generate Recovery Key & reset password with it
+		const recoveryKey = await regenerateOwnRecoveryKey(db, student.id);
+		expect(recoveryKey).toMatch(/^BV-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+		const sess = await createSession(db, student.id);
+
+		await recoverPasswordWithKey(db, student.username, recoveryKey, 'recovered-pw-999');
+		expect(await authenticateUser(db, student.username, 'recovered-pw-999')).not.toBeNull();
+		const sessCount = sqlite
+			.prepare(`SELECT COUNT(*) AS cnt FROM sessions WHERE id = ?`)
+			.get(sess.sessionId) as { cnt: number };
+		expect(sessCount.cnt).toBe(0);
+
+		// Enable Kid Mode -> locks profile edits, password change, and creating-coach consent revocation
+		await enableKidMode(db, student.id, 'guardian-secret-123');
+		const lockedStudent = (await authenticateUser(db, student.username, 'recovered-pw-999'))!;
+		expect(lockedStudent.kidModeEnabled).toBe(true);
+
+		await expect(
+			updateOwnProfile(db, lockedStudent, {
+				displayName: 'Hack Name',
+				bio: '',
+				chesscomUsername: '',
+				lichessUsername: '',
+				selfReportedElo: ''
+			})
+		).rejects.toMatchObject({ status: 403 });
+
+		await expect(
+			changeOwnPassword(db, student.id, null, 'recovered-pw-999', 'new-pw-12345')
+		).rejects.toMatchObject({ status: 403 });
+
+		await expect(
+			setCoachResetConsent(
+				db,
+				student.id,
+				student.createdByUserId ?? 'usr_coach_jude',
+				false,
+				'guardian-secret-123'
+			)
+		).rejects.toMatchObject({ status: 403 });
+
+		// Valid guardian password allows edit & disable
+		await expect(
+			updateOwnProfile(db, lockedStudent, {
+				displayName: 'Maya Guardian Approved',
+				bio: '',
+				chesscomUsername: '',
+				lichessUsername: '',
+				selfReportedElo: '',
+				guardianPassword: 'guardian-secret-123'
+			})
+		).resolves.toMatchObject({ displayName: 'Maya Guardian Approved' });
+
+		await disableKidMode(db, student.id, 'guardian-secret-123');
+		const unlocked = (await authenticateUser(db, student.username, 'recovered-pw-999'))!;
+		expect(unlocked.kidModeEnabled).toBe(false);
 	});
 });

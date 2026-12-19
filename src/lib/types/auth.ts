@@ -36,10 +36,13 @@ export interface CreateStudentInput {
 	chesscomUsername?: string | null;
 	lichessUsername?: string | null;
 	coachNote?: string | null;
+	kidModeEnabled?: boolean;
+	guardianPassword?: string | null;
 }
 
 export type AuthErrorCode =
 	| 'INVALID_INPUT'
+	| 'INVALID_RECOVERY'
 	| 'UNAUTHORIZED'
 	| 'FORBIDDEN'
 	| 'CONFLICT'

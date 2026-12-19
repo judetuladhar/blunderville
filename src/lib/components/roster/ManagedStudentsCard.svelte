@@ -149,6 +149,17 @@
 							Reset Password
 						</button>
 					</form>
+
+					<form method="POST" action="?/issueStudentRecoveryKey" use:enhance class="mt-2 flex justify-end">
+						<input type="hidden" name="studentId" value={student.id} />
+						<button
+							type="submit"
+							class="bv-btn rounded-md border px-2.5 py-1 text-[11px] font-medium cursor-pointer"
+							style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent-brand);"
+						>
+							Issue Recovery Key
+						</button>
+					</form>
 				</li>
 			{/each}
 		</ul>

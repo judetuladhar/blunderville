@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowUpRight, UserCircle } from '@lucide/svelte';
+	import { UserCircle } from '@lucide/svelte';
 	import type { User } from '$lib/types/db';
 
 	let { user }: { user: User } = $props();
@@ -7,16 +7,12 @@
 
 <a
 	href="/profile"
-	class="bv-btn group flex flex-col justify-between rounded-lg border p-5 shadow-sm hover:shadow-md"
-	style="background-color: var(--bg-card); border-color: var(--border-subtle);"
+	class="bv-bento-card flex flex-col justify-between rounded-lg border p-5 shadow-sm"
 >
 	<div>
-		<div class="flex items-start justify-between gap-3">
-			<div class="flex items-center gap-2.5">
-				<UserCircle class="h-5 w-5" style="color: var(--accent-brand);" aria-hidden="true" />
-				<h2 class="text-base font-semibold" style="color: var(--text-primary);">Profile</h2>
-			</div>
-			<ArrowUpRight class="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" style="color: var(--text-muted);" aria-hidden="true" />
+		<div class="flex items-center gap-2.5">
+			<UserCircle class="h-5 w-5" style="color: var(--accent-brand);" aria-hidden="true" />
+			<h2 class="text-base font-semibold" style="color: var(--text-primary);">Profile</h2>
 		</div>
 
 		<p class="mt-3 text-lg font-bold" style="color: var(--text-primary);">{user.displayName}</p>

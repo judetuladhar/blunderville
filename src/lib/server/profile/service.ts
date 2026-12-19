@@ -1,11 +1,14 @@
 import { hashPassword, validatePassword, verifyPassword } from '$lib/server/auth/password';
+import { issueRecoveryKeyForUser } from '$lib/server/auth/recovery';
 import { execute, mapUserRow, nowIso, queryAll, queryFirst } from '$lib/server/db/client';
 import type { SqlBool, User, UserRow } from '$lib/types/db';
 import type { ConnectedCoachConsent, PublicProfileBundle } from '$lib/types/profile';
 import {
 	getCachedRatingsSnapshot,
+	invalidateExternalRatingsCache,
 	isValidExternalHandle,
-	normalizeExternalHandle
+	normalizeExternalHandle,
+	syncExternalRatingsForUser
 } from './ratings';
 
 export class ProfileServiceError extends Error {
@@ -89,6 +92,27 @@ export async function loadPublicProfileByUsername(
 	};
 }
 
+export async function verifyGuardianIfKidMode(
+	db: D1Database,
+	userId: string,
+	guardianPassword: string | null | undefined
+): Promise<UserRow> {
+	const row = await queryFirst<UserRow>(db, `SELECT * FROM users WHERE id = ?`, [userId]);
+	if (!row) {
+		throw new ProfileServiceError(404, 'User account not found.');
+	}
+	if (row.kid_mode_enabled === 1) {
+		const pw = (guardianPassword ?? '').trim();
+		if (!pw || !row.guardian_pin_hash || !(await verifyPassword(pw, row.guardian_pin_hash))) {
+			throw new ProfileServiceError(
+				403,
+				'Adult/Guardian password is required while Kid Mode is enabled.'
+			);
+		}
+	}
+	return row;
+}
+
 export async function updateOwnProfile(
 	db: D1Database,
 	user: User,
@@ -98,8 +122,11 @@ export async function updateOwnProfile(
 		chesscomUsername: string;
 		lichessUsername: string;
 		selfReportedElo: string;
+		guardianPassword?: string;
 	}
 ): Promise<User> {
+	await verifyGuardianIfKidMode(db, user.id, input.guardianPassword);
+
 	const displayName = input.displayName.trim().slice(0, 60);
 	if (displayName.length < 2) {
 		throw new ProfileServiceError(400, 'Display name must be at least 2 characters.');
@@ -132,6 +159,18 @@ export async function updateOwnProfile(
 		selfReportedElo = parsed;
 	}
 
+	const lichessChanged =
+		(user.lichessUsername ?? '').toLowerCase() !== (lichessUsername ?? '').toLowerCase();
+	const chesscomChanged =
+		(user.chesscomUsername ?? '').toLowerCase() !== (chesscomUsername ?? '').toLowerCase();
+
+	if (lichessChanged) {
+		await invalidateExternalRatingsCache(db, user.id, 'lichess');
+	}
+	if (chesscomChanged) {
+		await invalidateExternalRatingsCache(db, user.id, 'chesscom');
+	}
+
 	const now = nowIso();
 	await execute(
 		db,
@@ -155,7 +194,15 @@ export async function updateOwnProfile(
 	if (!updated) {
 		throw new ProfileServiceError(404, 'User not found.');
 	}
-	return mapUserRow(updated);
+	const mapped = mapUserRow(updated);
+	if (lichessChanged || chesscomChanged) {
+		try {
+			await syncExternalRatingsForUser(db, mapped, { force: true });
+		} catch {
+			// Best-effort sync; profile save still succeeds offline
+		}
+	}
+	return mapped;
 }
 
 export async function changeOwnPassword(
@@ -163,12 +210,10 @@ export async function changeOwnPassword(
 	userId: string,
 	currentSessionId: string | null,
 	currentPassword: string,
-	newPassword: string
+	newPassword: string,
+	guardianPassword?: string
 ): Promise<void> {
-	const row = await queryFirst<UserRow>(db, `SELECT * FROM users WHERE id = ?`, [userId]);
-	if (!row) {
-		throw new ProfileServiceError(404, 'User account not found.');
-	}
+	const row = await verifyGuardianIfKidMode(db, userId, guardianPassword);
 
 	const matches = await verifyPassword(currentPassword, row.password_hash);
 	if (!matches) {
@@ -201,8 +246,17 @@ export async function setCoachResetConsent(
 	db: D1Database,
 	studentId: string,
 	coachId: string,
-	allow: boolean
+	allow: boolean,
+	guardianPassword?: string
 ): Promise<void> {
+	const row = await verifyGuardianIfKidMode(db, studentId, guardianPassword);
+	if (row.kid_mode_enabled === 1 && !allow && row.created_by_user_id === coachId) {
+		throw new ProfileServiceError(
+			403,
+			'Cannot revoke password reset for your creating coach while Kid Mode is enabled.'
+		);
+	}
+
 	const existing = await queryFirst<{ coach_id: string }>(
 		db,
 		`SELECT coach_id FROM coach_students WHERE coach_id = ? AND student_id = ?`,
@@ -217,4 +271,58 @@ export async function setCoachResetConsent(
 		`UPDATE coach_students SET allow_password_reset = ? WHERE coach_id = ? AND student_id = ?`,
 		[allow ? 1 : 0, coachId, studentId]
 	);
+}
+
+export async function enableKidMode(
+	db: D1Database,
+	userId: string,
+	guardianPassword: string
+): Promise<void> {
+	const pw = guardianPassword.trim();
+	const pwError = validatePassword(pw);
+	if (pwError) {
+		throw new ProfileServiceError(400, `Adult/Guardian password: ${pwError}`);
+	}
+
+	const row = await queryFirst<UserRow>(db, `SELECT * FROM users WHERE id = ?`, [userId]);
+	if (!row) {
+		throw new ProfileServiceError(404, 'User account not found.');
+	}
+
+	const pinHash = await hashPassword(pw);
+	await execute(
+		db,
+		`UPDATE users SET kid_mode_enabled = 1, guardian_pin_hash = ?, updated_at = ? WHERE id = ?`,
+		[pinHash, nowIso(), userId]
+	);
+
+	if (row.created_by_user_id) {
+		await execute(
+			db,
+			`UPDATE coach_students SET allow_password_reset = 1 WHERE coach_id = ? AND student_id = ?`,
+			[row.created_by_user_id, userId]
+		);
+	}
+}
+
+export async function disableKidMode(
+	db: D1Database,
+	userId: string,
+	guardianPassword: string
+): Promise<void> {
+	await verifyGuardianIfKidMode(db, userId, guardianPassword);
+	await execute(
+		db,
+		`UPDATE users SET kid_mode_enabled = 0, guardian_pin_hash = NULL, updated_at = ? WHERE id = ?`,
+		[nowIso(), userId]
+	);
+}
+
+export async function regenerateOwnRecoveryKey(
+	db: D1Database,
+	userId: string,
+	guardianPassword?: string
+): Promise<string> {
+	await verifyGuardianIfKidMode(db, userId, guardianPassword);
+	return issueRecoveryKeyForUser(db, userId);
 }

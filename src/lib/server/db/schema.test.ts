@@ -9,6 +9,7 @@ import type { UserRow } from '$lib/types/db';
 const MIGRATION_0001 = readFileSync('migrations/0001_initial_schema.sql', 'utf8');
 const MIGRATION_0002 = readFileSync('migrations/0002_collections_and_homework_v2.sql', 'utf8');
 const MIGRATION_0003 = readFileSync('migrations/0003_profile_consent_and_elo.sql', 'utf8');
+const MIGRATION_0004 = readFileSync('migrations/0004_guardian_and_recovery.sql', 'utf8');
 const SEED_SQL = readFileSync('scripts/seed-local.sql', 'utf8');
 
 function createTestDb(): DatabaseSync {
@@ -17,6 +18,7 @@ function createTestDb(): DatabaseSync {
 	db.exec(MIGRATION_0001);
 	db.exec(MIGRATION_0002);
 	db.exec(MIGRATION_0003);
+	db.exec(MIGRATION_0004);
 	return db;
 }
 

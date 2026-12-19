@@ -13,6 +13,7 @@ import type {
 import { generateUniqueConnectCode, isValidConnectCode, normalizeConnectCode } from './connectCode';
 import { canManageStudent } from './guards';
 import { hashPassword, validatePassword, verifyPassword } from './password';
+import { issueRecoveryKeyForUser } from './recovery';
 import { invalidateUserSessions } from './sessions';
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_.-]{3,32}$/;
@@ -165,6 +166,15 @@ export async function createStudentAccount(
 
 	const id = `user_${crypto.randomUUID()}`;
 	const passwordHash = await hashPassword(input.password);
+	let guardianPinHash: string | null = null;
+	const kidModeFlag = input.kidModeEnabled ? 1 : 0;
+	if (input.kidModeEnabled) {
+		const gpError = validatePassword(input.guardianPassword ?? '');
+		if (gpError) {
+			throw new AuthServiceError(400, 'INVALID_INPUT', `Adult/Guardian password: ${gpError}`);
+		}
+		guardianPinHash = await hashPassword((input.guardianPassword ?? '').trim());
+	}
 	const connectCode = await generateUniqueConnectCode(db);
 	const now = nowIso();
 
@@ -174,8 +184,9 @@ export async function createStudentAccount(
 			id, username, display_name, password_hash, connect_code,
 			is_admin, is_coach, is_student,
 			parent_email, chesscom_username, lichess_username,
+			kid_mode_enabled, guardian_pin_hash,
 			created_by_user_id, created_at, updated_at
-		) VALUES (?, ?, ?, ?, ?, 0, 0, 1, ?, ?, ?, ?, ?, ?)`,
+		) VALUES (?, ?, ?, ?, ?, 0, 0, 1, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		[
 			id,
 			cleanUsername,
@@ -185,6 +196,8 @@ export async function createStudentAccount(
 			normalizeOptionalHandle(input.parentEmail),
 			normalizeOptionalHandle(input.chesscomUsername),
 			normalizeOptionalHandle(input.lichessUsername),
+			kidModeFlag,
+			guardianPinHash,
 			actor.id,
 			now,
 			now
@@ -205,6 +218,18 @@ export async function createStudentAccount(
 		throw new Error('Failed to load newly created student account.');
 	}
 	return mapUserRow(created);
+}
+
+export async function issueRecoveryKeyForManagedStudent(
+	db: D1Database,
+	actor: User,
+	studentId: string
+): Promise<string> {
+	const allowed = await canManageStudent(db, actor, studentId);
+	if (!allowed) {
+		throw new AuthServiceError(403, 'FORBIDDEN', 'You do not have permission to manage this student.');
+	}
+	return issueRecoveryKeyForUser(db, studentId);
 }
 
 export async function resetStudentPassword(
