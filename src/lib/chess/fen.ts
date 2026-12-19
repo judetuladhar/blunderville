@@ -253,3 +253,35 @@ export function setFenEnPassant(fen: string, square: string): string {
 	parts[3] = valid.includes(square) ? square : '-';
 	return parts.join(' ');
 }
+
+export function parseLastMoveInput(raw: string): { from: string; to: string; uci: string } | null {
+	const cleaned = raw.trim().toLowerCase().replace(/-/g, '');
+	if (!/^[a-h][1-8][a-h][1-8]$/.test(cleaned)) {
+		return null;
+	}
+	const from = cleaned.slice(0, 2);
+	const to = cleaned.slice(2, 4);
+	if (from === to) {
+		return null;
+	}
+	return { from, to, uci: cleaned };
+}
+
+export function deriveEnPassantFromLastMove(fen: string, from: string, to: string): string {
+	if (from[0] !== to[0]) {
+		return '-';
+	}
+	const board = parseFenToBoard(fen);
+	const turn = parseFenTurn(fen);
+	const landed = board[to];
+	if (!landed || landed.type !== 'p') {
+		return '-';
+	}
+	if (from[1] === '2' && to[1] === '4' && landed.color === 'w' && turn === 'b') {
+		return `${from[0]}3`;
+	}
+	if (from[1] === '7' && to[1] === '5' && landed.color === 'b' && turn === 'w') {
+		return `${from[0]}6`;
+	}
+	return '-';
+}

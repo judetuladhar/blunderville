@@ -451,4 +451,82 @@ describe('Milestone 2.4a: Live Classroom DO Engine, Visibility Masks & Room APIs
 		expect(unfrozen.state.globalFreeze).toBe(false);
 		expect(unfrozen.syncPulse).toBeUndefined();
 	});
+
+	it('supports roomLocked immediate D1 flush, kick/unkick participant, and free_edit_fen lastMoveUci', async () => {
+		const { platform, storage } = createTestEnv();
+		let state = (await loadOrHydrateRoomState(platform.env.DB, storage, 'cls_sicilian_basics'))!;
+
+		const coach: LiveParticipant = {
+			actorId: 'usr_coach_jude',
+			kind: 'user',
+			roleInRoom: 'coach',
+			displayName: 'Coach Jude',
+			connectedAt: 100
+		};
+		const student: LiveParticipant = {
+			actorId: 'usr_student_maya',
+			kind: 'user',
+			roleInRoom: 'student',
+			displayName: 'Maya',
+			connectedAt: 200
+		};
+
+		// Lock room sets persistToD1Now: true
+		const lockRes = applyClientIntent(state, coach, {
+			type: 'update_room_settings',
+			settings: { roomLocked: true }
+		});
+		expect(lockRes.persistToD1Now).toBe(true);
+		expect(lockRes.state.settings.roomLocked).toBe(true);
+		state = lockRes.state;
+
+		// Non-coach cannot kick
+		const studentKick = applyClientIntent(state, student, {
+			type: 'kick_participant',
+			targetActorId: 'guest_1'
+		});
+		expect(studentKick.error?.code).toBe('FORBIDDEN');
+
+		// Coach cannot kick self
+		const selfKick = applyClientIntent(state, coach, {
+			type: 'kick_participant',
+			targetActorId: coach.actorId
+		});
+		expect(selfKick.error?.code).toBe('INVALID_TARGET');
+
+		// Coach kicks student -> projected only to coach
+		const kicked = applyClientIntent(state, coach, {
+			type: 'kick_participant',
+			targetActorId: student.actorId,
+			displayName: 'Maya'
+		});
+		expect(kicked.kickTargetActorId).toBe(student.actorId);
+		expect(kicked.state.kickedActors?.[student.actorId]).toBe('Maya');
+		expect(projectStateForActor(kicked.state, coach.actorId, 'coach').kickedParticipants).toEqual([
+			{ actorId: student.actorId, displayName: 'Maya' }
+		]);
+		expect(
+			projectStateForActor(kicked.state, 'other_student', 'student').kickedParticipants
+		).toBeUndefined();
+
+		// Unkick removes from kickedActors
+		const unkicked = applyClientIntent(kicked.state, coach, {
+			type: 'unkick_participant',
+			targetActorId: student.actorId
+		});
+		expect(unkicked.state.kickedActors?.[student.actorId]).toBeUndefined();
+
+		// free_edit_fen preserves lastMoveUci on root node
+		const editRes = applyClientIntent(unkicked.state, coach, {
+			type: 'free_edit_fen',
+			chapterId: unkicked.state.coachActiveChapterId,
+			fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1',
+			lastMoveUci: 'e2e4'
+		});
+		expect(editRes.error).toBeUndefined();
+		const editedChapter = editRes.state.chapters.find(
+			(c) => c.id === unkicked.state.coachActiveChapterId
+		)!;
+		expect(editedChapter.moveTree.nodes[editedChapter.moveTree.rootId].uci).toBe('e2e4');
+	});
 });

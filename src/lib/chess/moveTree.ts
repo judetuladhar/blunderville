@@ -23,7 +23,10 @@ function createNodeId(): string {
 	return `n_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function createMoveTree(rootFen = STARTING_FEN): MoveTreeState {
+export function createMoveTree(
+	rootFen = STARTING_FEN,
+	initialLastMoveUci: string | null = null
+): MoveTreeState {
 	const rootId = 'root';
 	return {
 		version: 1,
@@ -34,7 +37,7 @@ export function createMoveTree(rootFen = STARTING_FEN): MoveTreeState {
 				id: rootId,
 				parentId: null,
 				san: null,
-				uci: null,
+				uci: initialLastMoveUci,
 				fen: rootFen,
 				ply: 0,
 				childrenIds: []

@@ -8,10 +8,12 @@ import {
 } from './boardGeometry';
 import {
 	clearBoardFen,
+	deriveEnPassantFromLastMove,
 	findCheckedKingSquare,
 	isLegalChessJsFen,
 	isValidBoardFen,
 	movePieceFreeEdit,
+	parseLastMoveInput,
 	placePieceOnFen,
 	removePieceFromFen,
 	setFenTurn
@@ -20,6 +22,7 @@ import {
 	createMoveTree,
 	deleteNodeBranch,
 	getActiveNode,
+	getLastMoveSquares,
 	getLegalDestinations,
 	needsPromotion,
 	playMoveOnTree,
@@ -260,5 +263,24 @@ describe('Milestone 2.2.1: Rich NAGs, Labeled Comments & Advanced Free-Edit FEN'
 		const atRoot = pruneMoveTreeAfterActive(selectNode(tree, tree.rootId));
 		expect(atRoot.hiddenFutureCount).toBe(7);
 		expect(atRoot.tree.nodes[atRoot.tree.rootId].childrenIds).toEqual([]);
+	});
+
+	it('parses typed Last Move coordinates, derives En Passant, and preserves root highlight', () => {
+		expect(parseLastMoveInput('e2e4')).toEqual({ from: 'e2', to: 'e4', uci: 'e2e4' });
+		expect(parseLastMoveInput('E7-E5')).toEqual({ from: 'e7', to: 'e5', uci: 'e7e5' });
+		expect(parseLastMoveInput('e2e2')).toBeNull();
+		expect(parseLastMoveInput('z9a1')).toBeNull();
+
+		const afterE4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+		expect(deriveEnPassantFromLastMove(afterE4, 'e2', 'e4')).toBe('e3');
+		expect(deriveEnPassantFromLastMove(afterE4, 'g1', 'f3')).toBe('-');
+
+		const afterD5 = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
+		expect(deriveEnPassantFromLastMove(afterD5, 'd7', 'd5')).toBe('d6');
+		// Wrong side to move returns '-'
+		expect(deriveEnPassantFromLastMove(afterE4, 'd7', 'd5')).toBe('-');
+
+		const tree = createMoveTree(afterE4, 'e2e4');
+		expect(getLastMoveSquares(tree)).toEqual({ from: 'e2', to: 'e4' });
 	});
 });
