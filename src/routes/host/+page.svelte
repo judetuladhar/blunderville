@@ -1,43 +1,141 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import HostConfigColumn from '$lib/components/host/HostConfigColumn.svelte';
+	import HostLaunchColumn from '$lib/components/host/HostLaunchColumn.svelte';
+	import HostTemplatesColumn from '$lib/components/host/HostTemplatesColumn.svelte';
 	import PageShellHeader from '$lib/components/layout/PageShellHeader.svelte';
-	import type { PageData } from './$types';
+	import type { HostClassroomOption } from '$lib/server/host/service';
+	import type { ClassroomVisibility } from '$lib/types/db';
+	import type { ActionData, PageData } from './$types';
 
-	let { data }: { data: PageData } = $props();
+	let { data, form }: { data: PageData; form: ActionData } = $props();
+
+	let initialSelected = $derived(
+		data.selectedClassroomId
+			? (data.classrooms.find((c) => c.id === data.selectedClassroomId) ?? null)
+			: null
+	);
+
+	let selectedClassroomId = $state<string | null>(null);
+	let title = $state('');
+	let description = $state('');
+	let visibility = $state<ClassroomVisibility>('invite_only');
+	let joinCode = $state('');
+	let selectedStudentIds = $state<string[]>([]);
+	let rerolling = $state(false);
+	let submitting = $state(false);
+	let clientError = $state<string | null>(null);
+	let initializedForId = $state<string | null | undefined>(undefined);
+
+	$effect(() => {
+		if (initializedForId !== data.selectedClassroomId) {
+			initializedForId = data.selectedClassroomId;
+			if (initialSelected) {
+				selectedClassroomId = initialSelected.id;
+				title = initialSelected.title;
+				description = initialSelected.description;
+				visibility = initialSelected.visibility;
+				joinCode = initialSelected.joinCode ?? data.initialJoinCode;
+			} else {
+				selectedClassroomId = null;
+				title = '';
+				description = '';
+				visibility = 'invite_only';
+				joinCode = data.initialJoinCode;
+			}
+		}
+	});
+
+	let selectedClassroom = $derived(
+		selectedClassroomId ? (data.classrooms.find((c) => c.id === selectedClassroomId) ?? null) : null
+	);
+
+	let errorMessage = $derived(clientError ?? form?.error ?? null);
+
+	function handleSelectNew(): void {
+		selectedClassroomId = null;
+		title = '';
+		description = '';
+		visibility = 'invite_only';
+		joinCode = data.initialJoinCode;
+		clientError = null;
+	}
+
+	function handleSelectClassroom(classroom: HostClassroomOption): void {
+		selectedClassroomId = classroom.id;
+		title = classroom.title;
+		description = classroom.description;
+		visibility = classroom.visibility;
+		joinCode = classroom.joinCode ?? data.initialJoinCode;
+		clientError = null;
+	}
+
+	async function handleReroll(): Promise<void> {
+		if (rerolling) return;
+		rerolling = true;
+		clientError = null;
+		try {
+			const res = await fetch('/api/host/reroll-code', { method: 'POST' });
+			const payload = (await res.json()) as { joinCode?: string; error?: string };
+			if (!res.ok || !payload.joinCode) {
+				clientError = payload.error ?? 'Could not reroll join code.';
+				return;
+			}
+			joinCode = payload.joinCode;
+		} catch {
+			clientError = 'Network error while rerolling join code.';
+		} finally {
+			rerolling = false;
+		}
+	}
 </script>
 
 <div class="min-h-screen px-4 py-6 sm:px-6">
 	<PageShellHeader title="Host Launchpad" subtitle="Configure and launch a live classroom" />
 
-	<main class="mx-auto mt-6 max-w-4xl">
-		<section
-			class="rounded-lg border p-6 shadow-sm"
-			style="background-color: var(--bg-card); border-color: var(--border-subtle);"
+	<main class="mx-auto mt-6 max-w-7xl">
+		<form
+			method="POST"
+			action="?/host"
+			use:enhance={() => {
+				submitting = true;
+				clientError = null;
+				return async ({ update }) => {
+					submitting = false;
+					await update();
+				};
+			}}
 		>
-			{#if data.selected}
-				<div class="flex flex-wrap items-center justify-between gap-3">
-					<div>
-						<h2 class="text-lg font-bold" style="color: var(--text-primary);">
-							{data.selected.title}
-						</h2>
-						<p class="mt-1 text-sm" style="color: var(--text-muted);">
-							{data.selected.description || 'No description'}
-						</p>
-					</div>
-					{#if data.selected.joinCode}
-						<a
-							href={`/rooms/${data.selected.joinCode}`}
-							class="bv-btn rounded-md px-4 py-2 text-sm font-semibold text-[#FFFDF8]"
-							style="background-color: var(--accent-action);"
-						>
-							Enter Room ({data.selected.joinCode})
-						</a>
-					{/if}
-				</div>
-			{:else}
-				<p class="text-sm" style="color: var(--text-muted);">
-					Host Launchpad shell ready. Full 3-column room launchpad arrives in Stage 2.3.
-				</p>
-			{/if}
-		</section>
+			<input type="hidden" name="classroomId" value={selectedClassroomId ?? ''} />
+			<input type="hidden" name="joinCode" value={joinCode} />
+
+			<div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,0.9fr)]">
+				<HostConfigColumn
+					bind:title
+					bind:description
+					bind:visibility
+					bind:selectedStudentIds
+					students={data.students}
+				/>
+
+				<HostTemplatesColumn
+					classrooms={data.classrooms}
+					{selectedClassroomId}
+					onSelectNew={handleSelectNew}
+					onSelectClassroom={handleSelectClassroom}
+				/>
+
+				<HostLaunchColumn
+					{joinCode}
+					{rerolling}
+					{submitting}
+					{selectedClassroom}
+					{visibility}
+					invitedCount={selectedStudentIds.length}
+					{errorMessage}
+					onReroll={handleReroll}
+				/>
+			</div>
+		</form>
 	</main>
 </div>

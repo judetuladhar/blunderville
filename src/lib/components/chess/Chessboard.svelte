@@ -71,6 +71,7 @@
 	let dragStartPos = $state<{ x: number; y: number } | null>(null);
 	let dragPos = $state<{ x: number; y: number } | null>(null);
 	let dragMoved = $state(false);
+	let dragVisualActive = $state(false);
 	let wasSelectedOnDown = $state(false);
 	let arrowStart = $state<string | null>(null);
 	let arrowHover = $state<string | null>(null);
@@ -139,6 +140,7 @@
 			dragStartPos = { x: event.clientX, y: event.clientY };
 			dragPos = { x: event.clientX, y: event.clientY };
 			dragMoved = false;
+			dragVisualActive = false;
 			boardEl?.setPointerCapture(event.pointerId);
 		} else {
 			selectedSquare = null;
@@ -152,6 +154,7 @@
 		}
 		if (!dragFrom || !dragStartPos) return;
 		dragPos = { x: event.clientX, y: event.clientY };
+		dragVisualActive = true;
 		if (!dragMoved) {
 			const dist = Math.hypot(event.clientX - dragStartPos.x, event.clientY - dragStartPos.y);
 			if (dist >= DRAG_THRESHOLD_PX) {
@@ -180,12 +183,13 @@
 		if (!dragFrom) return;
 		const fromSq = dragFrom;
 		const dropSq = getSquareFromPoint(event.clientX, event.clientY);
-		const wasDrag = dragMoved;
+		const wasDrag = dragMoved || (dropSq !== null && dropSq !== fromSq);
 		const reClickedSame = !wasDrag && wasSelectedOnDown && dropSq === fromSq;
 		dragFrom = null;
 		dragStartPos = null;
 		dragPos = null;
 		dragMoved = false;
+		dragVisualActive = false;
 		wasSelectedOnDown = false;
 
 		if (reClickedSame) {
@@ -288,7 +292,7 @@
 						></span>
 					{/if}
 
-					{#if piece && !(dragFrom === sq && dragMoved)}
+					{#if piece && !(dragFrom === sq && dragVisualActive)}
 						<span class="pointer-events-none relative z-10 h-[90%] w-[90%]">
 							{@html getPieceSvg(piece)}
 						</span>
@@ -326,7 +330,7 @@
 
 	<BoardOverlaySvg {orientation} arrows={annotations.arrows} {previewArrow} {engineArrows} />
 
-	{#if dragFrom && dragMoved && dragPos && boardMap[dragFrom]}
+	{#if dragFrom && dragVisualActive && dragPos && boardMap[dragFrom]}
 		<div
 			class="pointer-events-none fixed left-0 top-0 z-50 h-14 w-14"
 			style={`transform: translate3d(${dragPos.x}px, ${dragPos.y}px, 0) translate(-50%, -50%); will-change: transform; transition: none;`}

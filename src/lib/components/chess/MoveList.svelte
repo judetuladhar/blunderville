@@ -1,17 +1,20 @@
 <script lang="ts">
-	import { ArrowUpCircle, ChevronDown, ChevronRight, Trash2 } from '@lucide/svelte';
-	import { getGlyphMeta } from '$lib/chess/glyphs';
+	import { ArrowUpCircle, ChevronDown, ChevronRight, Eye, EyeOff, Trash2 } from '@lucide/svelte';
+	import { getGlyphMeta, type GlyphMeta } from '$lib/chess/glyphs';
+	import { pruneMoveTreeAfterActive } from '$lib/chess/moveTree';
 	import type { ChessNode, MoveTreeCondenseMode, MoveTreeState } from '$lib/chess/types';
 
 	let {
 		tree,
 		editable = true,
+		hideFutureMoves,
 		onSelectNode,
 		onPromoteVariation,
 		onDeleteBranch
 	}: {
 		tree: MoveTreeState;
 		editable?: boolean;
+		hideFutureMoves?: boolean;
 		onSelectNode: (nodeId: string) => void;
 		onPromoteVariation?: (nodeId: string) => void;
 		onDeleteBranch?: (nodeId: string) => void;
@@ -19,12 +22,19 @@
 
 	let condenseMode = $state<MoveTreeCondenseMode>('open');
 	let toggledIds = $state<Record<string, boolean>>({});
+	let hideFuture = $state(false);
 
-	let rootNode = $derived(tree.nodes[tree.rootId]);
-	let activeNode = $derived(tree.nodes[tree.activeNodeId]);
+	let effectiveHideFuture = $derived(hideFutureMoves ?? hideFuture);
+	let pruned = $derived(
+		effectiveHideFuture ? pruneMoveTreeAfterActive(tree) : { tree, hiddenFutureCount: 0 }
+	);
+	let displayTree = $derived(pruned.tree);
+
+	let rootNode = $derived(displayTree.nodes[displayTree.rootId]);
+	let activeNode = $derived(displayTree.nodes[displayTree.activeNodeId]);
 	let canPromote = $derived.by(() => {
 		if (!editable || !activeNode?.parentId) return false;
-		const parent = tree.nodes[activeNode.parentId];
+		const parent = displayTree.nodes[activeNode.parentId];
 		return Boolean(parent && parent.childrenIds[0] !== activeNode.id);
 	});
 
@@ -47,11 +57,11 @@
 
 	function collectLine(startId: string): ChessNode[] {
 		const line: ChessNode[] = [];
-		let cursor: ChessNode | undefined = tree.nodes[startId];
+		let cursor: ChessNode | undefined = displayTree.nodes[startId];
 		while (cursor) {
 			line.push(cursor);
 			const nextId: string | undefined = cursor.childrenIds[0];
-			cursor = nextId ? tree.nodes[nextId] : undefined;
+			cursor = nextId ? displayTree.nodes[nextId] : undefined;
 		}
 		return line;
 	}
@@ -103,15 +113,28 @@
 	{/if}
 {/snippet}
 
+{#snippet glyphChip(meta: GlyphMeta, extraClass: string)}
+	<span aria-label={meta.label} class={`group/glyph relative inline-flex ${extraClass}`}>
+		{meta.symbol}
+		<span
+			role="tooltip"
+			class="pointer-events-none absolute bottom-full left-1/2 z-40 mb-1 -translate-x-1/2 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[10px] font-medium opacity-0 shadow-sm transition-opacity duration-75 group-hover/glyph:opacity-100"
+			style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
+		>
+			{meta.label}
+		</span>
+	</span>
+{/snippet}
+
 {#snippet renderBranch(startId: string, depth: number)}
 	{@const nodes = collectLine(startId)}
 	<div class={depth > 0 ? 'ml-3 border-l pl-2 text-xs' : 'text-sm'} style="border-color: var(--border-subtle); overflow-wrap: anywhere;">
 		<div class="flex flex-wrap items-baseline gap-x-1 gap-y-1">
 			{#each nodes as node, idx (node.id)}
-				{@const parent = node.parentId ? tree.nodes[node.parentId] : undefined}
-				{@const prevHadExtra = idx > 0 && (nodes[idx - 1].comment || nodes[idx - 1].commentLabel || (tree.nodes[nodes[idx - 1].parentId ?? '']?.childrenIds.length ?? 0) > 1)}
+				{@const parent = node.parentId ? displayTree.nodes[node.parentId] : undefined}
+				{@const prevHadExtra = idx > 0 && (nodes[idx - 1].comment || nodes[idx - 1].commentLabel || (displayTree.nodes[nodes[idx - 1].parentId ?? '']?.childrenIds.length ?? 0) > 1)}
 				{@const prefix = movePrefix(node.ply, idx === 0 || Boolean(prevHadExtra))}
-				{@const isActive = node.id === tree.activeNodeId}
+				{@const isActive = node.id === displayTree.activeNodeId}
 				{@const moveMeta = getGlyphMeta(node.glyph)}
 				{@const evalMeta = getGlyphMeta(node.evalGlyph)}
 				{@const nicheMeta = getGlyphMeta(node.nicheGlyph)}
@@ -130,13 +153,13 @@
 				>
 					<span>{node.san}</span>
 					{#if moveMeta}
-						<span title={moveMeta.label} class="font-bold">{moveMeta.symbol}</span>
+						{@render glyphChip(moveMeta, 'font-bold')}
 					{/if}
 					{#if evalMeta}
-						<span title={evalMeta.label} class="text-xs opacity-90">{evalMeta.symbol}</span>
+						{@render glyphChip(evalMeta, 'text-xs opacity-90')}
 					{/if}
 					{#if nicheMeta}
-						<span title={nicheMeta.label} class="text-xs opacity-90">{nicheMeta.symbol}</span>
+						{@render glyphChip(nicheMeta, 'text-xs opacity-90')}
 					{/if}
 				</button>
 
@@ -156,27 +179,48 @@
 
 <div class="flex flex-col gap-2.5">
 	<div class="flex flex-wrap items-center justify-between gap-2">
-		<div
-			role="group"
-			aria-label="Comment display mode"
-			class="inline-grid grid-cols-3 gap-0.5 rounded-md border p-0.5 text-[11px]"
-			style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
-		>
-			{#each [['open', 'Open All'], ['labels', 'Labels Only'], ['closed', 'Close All']] as [modeKey, label] (modeKey)}
+		<div class="flex flex-wrap items-center gap-1.5">
+			<div
+				role="group"
+				aria-label="Comment display mode"
+				class="inline-grid grid-cols-3 gap-0.5 rounded-md border p-0.5 text-[11px]"
+				style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+			>
+				{#each [['open', 'Open All'], ['labels', 'Labels Only'], ['closed', 'Close All']] as [modeKey, label] (modeKey)}
+					<button
+						type="button"
+						onclick={() => setGlobalMode(modeKey as MoveTreeCondenseMode)}
+						class="rounded-md px-2 py-0.5 font-medium cursor-pointer"
+						style={condenseMode === modeKey
+							? 'background-color: var(--bg-card); color: var(--text-primary);'
+							: 'color: var(--text-muted);'}
+					>
+						{label}
+					</button>
+				{/each}
+			</div>
+
+			{#if hideFutureMoves === undefined}
 				<button
 					type="button"
-					onclick={() => setGlobalMode(modeKey as MoveTreeCondenseMode)}
-					class="rounded-md px-2 py-0.5 font-medium cursor-pointer"
-					style={condenseMode === modeKey
-						? 'background-color: var(--bg-card); color: var(--text-primary);'
-						: 'color: var(--text-muted);'}
+					onclick={() => (hideFuture = !hideFuture)}
+					aria-pressed={hideFuture}
+					class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium cursor-pointer"
+					style={hideFuture
+						? 'background-color: var(--accent-brand); border-color: var(--accent-brand); color: #FFFDF8;'
+						: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);'}
 				>
-					{label}
+					{#if hideFuture}
+						<EyeOff class="h-3 w-3" aria-hidden="true" />
+					{:else}
+						<Eye class="h-3 w-3" aria-hidden="true" />
+					{/if}
+					<span>Hide Future</span>
 				</button>
-			{/each}
+			{/if}
 		</div>
 
-		{#if editable && activeNode && activeNode.id !== tree.rootId}
+		{#if editable && activeNode && activeNode.id !== displayTree.rootId}
 			<div class="flex items-center gap-1">
 				{#if canPromote && onPromoteVariation}
 					<button type="button" onclick={() => onPromoteVariation(activeNode.id)} class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);">
@@ -200,5 +244,15 @@
 		{@render renderBranch(rootNode.childrenIds[0], 0)}
 	{:else}
 		<p class="text-sm" style="color: var(--text-muted);">Play moves on the board to build variations.</p>
+	{/if}
+
+	{#if effectiveHideFuture && pruned.hiddenFutureCount > 0}
+		<div
+			class="inline-flex w-fit items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium"
+			style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);"
+		>
+			<EyeOff class="h-3 w-3" aria-hidden="true" />
+			<span>Future moves hidden</span>
+		</div>
 	{/if}
 </div>
