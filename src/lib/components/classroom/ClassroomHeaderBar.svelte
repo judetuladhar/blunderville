@@ -209,11 +209,20 @@
 					>
 						{#if clonedStudyId}
 							<Check class="h-3.5 w-3.5" style="color: var(--accent-action);" aria-hidden="true" />
-							<span>Cloned to Studies</span>
+							<span>Cloned</span>
 						{:else}
 							<span>{cloning ? 'Cloning...' : 'Clone to My Studies'}</span>
 						{/if}
 					</button>
+					{#if clonedStudyId}
+						<a
+							href={`/analysis?study=${clonedStudyId}`}
+							class="bv-btn inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold text-[#FFFDF8]"
+							style="background-color: var(--accent-action);"
+						>
+							<span>Open in Analysis</span>
+						</a>
+					{/if}
 				{/if}
 			{/if}
 

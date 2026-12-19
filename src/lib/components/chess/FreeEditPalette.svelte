@@ -13,6 +13,7 @@
 		fen,
 		brush,
 		turn,
+		layout = 'horizontal',
 		onSelectBrush,
 		onTurnChange,
 		onResetStart,
@@ -24,6 +25,7 @@
 		fen: string;
 		brush: FreeEditBrush;
 		turn: Color;
+		layout?: 'horizontal' | 'vertical';
 		onSelectBrush: (next: FreeEditBrush) => void;
 		onTurnChange: (nextTurn: Color) => void;
 		onResetStart: () => void;
@@ -47,6 +49,20 @@
 		if (!event.dataTransfer) return;
 		event.dataTransfer.setData('application/x-bv-piece', JSON.stringify(piece));
 		event.dataTransfer.effectAllowed = 'copy';
+
+		const ghost = document.createElement('div');
+		ghost.style.position = 'fixed';
+		ghost.style.left = '-9999px';
+		ghost.style.top = '-9999px';
+		ghost.style.width = '56px';
+		ghost.style.height = '56px';
+		ghost.style.background = 'transparent';
+		ghost.style.pointerEvents = 'none';
+		ghost.innerHTML = getPieceSvg(piece);
+		document.body.appendChild(ghost);
+		event.dataTransfer.setDragImage(ghost, 28, 28);
+		setTimeout(() => ghost.remove(), 0);
+
 		onSelectBrush(piece);
 	}
 
@@ -88,9 +104,9 @@
 		</div>
 	</div>
 
-	<div class="space-y-1.5">
+	<div class={layout === 'vertical' ? 'grid grid-cols-2 gap-1.5' : 'space-y-1.5'}>
 		{#each ['w', 'b'] as color (color)}
-			<div class="grid grid-cols-6 gap-1.5">
+			<div class={layout === 'vertical' ? 'grid grid-cols-1 gap-1.5' : 'grid grid-cols-6 gap-1.5'}>
 				{#each SYMBOLS as type (type)}
 					{@const piece = { color: color as Color, type }}
 					<button
