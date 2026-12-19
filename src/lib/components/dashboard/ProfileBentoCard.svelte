@@ -2,15 +2,7 @@
 	import { ArrowUpRight, UserCircle } from '@lucide/svelte';
 	import type { User } from '$lib/types/db';
 
-	let {
-		user,
-		friendCount,
-		classroomCount
-	}: {
-		user: User;
-		friendCount: number;
-		classroomCount: number;
-	} = $props();
+	let { user }: { user: User } = $props();
 </script>
 
 <a
@@ -31,38 +23,54 @@
 		<p class="text-xs" style="color: var(--text-muted);">@{user.username}</p>
 
 		<div class="mt-3 flex flex-wrap gap-1.5">
-			{#if user.chesscomUsername}
+			{#if user.roles.isAdmin}
+				<span
+					class="rounded-md border px-2 py-0.5 text-xs font-medium"
+					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent-brand);"
+				>
+					Admin
+				</span>
+			{/if}
+			{#if user.roles.isCoach}
+				<span
+					class="rounded-md border px-2 py-0.5 text-xs font-medium"
+					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent-action);"
+				>
+					Coach
+				</span>
+			{/if}
+			{#if user.roles.isStudent}
 				<span
 					class="rounded-md border px-2 py-0.5 text-xs font-medium"
 					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
 				>
-					Chess.com: {user.chesscomUsername}
-				</span>
-			{/if}
-			{#if user.lichessUsername}
-				<span
-					class="rounded-md border px-2 py-0.5 text-xs font-medium"
-					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
-				>
-					Lichess: {user.lichessUsername}
-				</span>
-			{/if}
-			{#if !user.chesscomUsername && !user.lichessUsername}
-				<span
-					class="rounded-md border px-2 py-0.5 text-xs"
-					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);"
-				>
-					External handles not linked yet
+					Student
 				</span>
 			{/if}
 		</div>
 	</div>
 
-	<div
-		class="mt-4 flex items-center gap-4 border-t pt-3 text-xs"
-		style="border-color: var(--border-subtle); color: var(--text-muted);"
-	>
-		<span><strong style="color: var(--text-primary);">{classroomCount}</strong> classrooms</span>
-		<span><strong style="color: var(--text-primary);">{friendCount}</strong> friends</span>
+	<div class="mt-4 flex flex-wrap gap-1.5 border-t pt-3" style="border-color: var(--border-subtle);">
+		{#if user.chesscomUsername}
+			<span
+				class="rounded-md border px-2 py-0.5 text-xs font-medium"
+				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+			>
+				Chess.com: {user.chesscomUsername}
+			</span>
+		{/if}
+		{#if user.lichessUsername}
+			<span
+				class="rounded-md border px-2 py-0.5 text-xs font-medium"
+				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+			>
+				Lichess: {user.lichessUsername}
+			</span>
+		{/if}
+		{#if !user.chesscomUsername && !user.lichessUsername}
+			<span class="text-xs" style="color: var(--text-muted);">
+				External chess handles not linked yet
+			</span>
+		{/if}
 	</div>
 </a>

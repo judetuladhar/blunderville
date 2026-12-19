@@ -9,6 +9,7 @@ import {
 	signGuestCookie
 } from '$lib/server/auth/guest';
 import { getDb } from '$lib/server/db/client';
+import { canAccessClassroom, resolveRoleInRoom } from '$lib/server/rooms/access';
 import { resolveClassroomByJoinCode } from '$lib/server/rooms/joinCode';
 import type { RoomActor } from '$lib/types/auth';
 
@@ -22,6 +23,9 @@ export const load: PageServerLoad = async ({ params, platform, locals, cookies, 
 
 	let actor: RoomActor | null = resolveRoomActor(locals);
 	if (!actor) {
+		if (classroom.visibility === 'invite_only') {
+			throw error(403, 'This classroom is invite-only.');
+		}
 		const guest = createGuestIdentity();
 		const secret = resolveAuthSecret(platform, dev);
 		const signed = await signGuestCookie(guest, secret);
@@ -35,6 +39,11 @@ export const load: PageServerLoad = async ({ params, platform, locals, cookies, 
 			isCoach: false,
 			isAdmin: false
 		};
+	} else {
+		const allowed = await canAccessClassroom(db, classroom, actor);
+		if (!allowed) {
+			throw error(403, 'This classroom is invite-only.');
+		}
 	}
 
 	return {
@@ -46,6 +55,7 @@ export const load: PageServerLoad = async ({ params, platform, locals, cookies, 
 			status: classroom.status,
 			visibility: classroom.visibility
 		},
-		actor
+		actor,
+		roleInRoom: resolveRoleInRoom(classroom, actor)
 	};
 };

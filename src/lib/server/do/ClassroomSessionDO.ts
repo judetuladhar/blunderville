@@ -1,9 +1,17 @@
 import { DurableObject } from 'cloudflare:workers';
+import {
+	broadcastFrame,
+	buildPresenceList,
+	handleClientMessage,
+	parseTrustedHeaders,
+	sendFrame
+} from './presence';
 
 export interface ClassroomEnv {
 	DB: D1Database;
 	CLASSROOM_DO: DurableObjectNamespace;
 	ASSETS: Fetcher;
+	AUTH_SECRET?: string;
 }
 
 /**
@@ -23,10 +31,35 @@ export class ClassroomSessionDO extends DurableObject<ClassroomEnv> {
 		}
 
 		if (request.headers.get('Upgrade')?.toLowerCase() === 'websocket') {
+			const attachment = parseTrustedHeaders(request.headers);
+			if (!attachment) {
+				return new Response('Missing trusted actor headers.', { status: 400 });
+			}
+
 			const pair = new WebSocketPair();
 			const [client, server] = Object.values(pair);
 
+			server.serializeAttachment(attachment);
 			this.ctx.acceptWebSocket(server);
+
+			const sockets = this.ctx.getWebSockets();
+			const participants = buildPresenceList(sockets);
+
+			sendFrame(server, {
+				type: 'welcome',
+				classroomId: attachment.classroomId,
+				joinCode: attachment.joinCode,
+				self: {
+					actorId: attachment.actorId,
+					kind: attachment.kind,
+					roleInRoom: attachment.roleInRoom,
+					displayName: attachment.displayName,
+					connectedAt: attachment.connectedAt
+				},
+				participants
+			});
+
+			broadcastFrame(sockets, { type: 'presence_sync', participants }, server);
 
 			return new Response(null, {
 				status: 101,
@@ -38,23 +71,34 @@ export class ClassroomSessionDO extends DurableObject<ClassroomEnv> {
 	}
 
 	async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
-		if (typeof message !== 'string') {
-			return;
-		}
-
-		if (message === 'ping') {
-			ws.send('pong');
-			return;
-		}
-
-		ws.send(JSON.stringify({ type: 'ack', receivedAt: Date.now() }));
+		handleClientMessage(ws, message, this.ctx.getWebSockets());
 	}
 
 	async webSocketClose(ws: WebSocket, code: number, reason: string, _wasClean: boolean): Promise<void> {
-		ws.close(code, reason);
+		try {
+			ws.close(code, reason);
+		} catch {
+			// Ignore already-closed socket
+		}
+		const sockets = this.ctx.getWebSockets();
+		broadcastFrame(
+			sockets,
+			{ type: 'presence_sync', participants: buildPresenceList(sockets, ws) },
+			ws
+		);
 	}
 
 	async webSocketError(ws: WebSocket, _error: unknown): Promise<void> {
-		ws.close(1011, 'WebSocket error');
+		try {
+			ws.close(1011, 'WebSocket error');
+		} catch {
+			// Ignore already-closed socket
+		}
+		const sockets = this.ctx.getWebSockets();
+		broadcastFrame(
+			sockets,
+			{ type: 'presence_sync', participants: buildPresenceList(sockets, ws) },
+			ws
+		);
 	}
 }
