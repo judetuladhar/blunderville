@@ -15,7 +15,7 @@
 - [x] **2.4 Live Multiplayer Classroom:** 3-column room (Left: title, live participants + states, chapters list; Center: Chessboard + bottom-middle Raise Hand / Chat / Coach Board Permissions / Free-Edit / Global & Individual Student Freeze + "Follow Coach" sync toggle [ON by default]; Right: Lichess-style tabs for Move Tree, Notations, Engine, Openings DB + bottom-right Student Notepad & Coach per-student tool/visibility locks).
 
 ## Stage 3: Surrounds, Profiles, Friends & Homework
-- [ ] **3.1 Standalone Analysis Workspace:** Full analysis board reusing `src/lib/chess/` primitives + PGN/FEN import/export + personal `study_folders` / `saved_studies` collections (and 1-click cloning from ended classrooms).
+- [x] **3.1 Standalone Analysis Workspace:** Full analysis board reusing `src/lib/chess/` primitives + PGN/FEN import/export + personal `study_folders` / `saved_studies` collections (and 1-click cloning from ended classrooms).
 - [ ] **3.2 Profile Page & External Sync:** Chess.com & Lichess public API rating fetch + D1 cache, progress graphs, direct OpeningTree deep-link, favorited games, coaches/friends list, created classrooms.
 - [ ] **3.3 Friends Directory & Presence:** Search bar, horizontal friend cards, right-side filters/sorting (online, Elo, role).
 - [ ] **3.4 Coach Pinned Homework System:** Multi-coach isolated `coach_homework_library` + unlimited active `homework_assignments` manager (YouTube, Google Docs, Lichess studies, Blunderville games) -> Student bottom-right 2x2 preview + "View All" drawer.

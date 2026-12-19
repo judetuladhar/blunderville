@@ -1,33 +1,10 @@
 <script lang="ts">
-	import {
-		ChevronFirst,
-		ChevronLast,
-		ChevronLeft,
-		ChevronRight,
-		Copy,
-		Eraser,
-		FlipVertical2,
-		Pencil
-	} from '@lucide/svelte';
-	import { isEditableEventTarget } from '$lib/chess/boardGeometry';
-	import {
-		clearBoardFen,
-		isValidBoardFen,
-		movePieceFreeEdit,
-		parseFenTurn,
-		pawnsAndKingsFen,
-		placePieceOnFen,
-		removePieceFromFen,
-		setFenCastling,
-		setFenEnPassant,
-		setFenTurn
-	} from '$lib/chess/fen';
+	import type { EvalResponse } from '$lib/chess/evalClient';
 	import {
 		createMoveTree,
 		deleteNodeBranch,
 		getActiveNode,
 		getLastMoveSquares,
-		needsPromotion,
 		playMoveOnTree,
 		promoteVariation,
 		selectNode,
@@ -42,237 +19,326 @@
 		stepToEnd,
 		stepToStart
 	} from '$lib/chess/moveTree';
-	import { exportPgn, importPgn } from '$lib/chess/pgn';
+	import {
+		buildAddedChapter,
+		buildScratchpadChapter,
+		createFolderApi,
+		createStudyApi,
+		deleteFolderApi,
+		deleteStudyApi,
+		duplicateStudyChapter,
+		fetchStudyApi,
+		handleAnalysisShortcut,
+		renameFolderApi,
+		reorderStudyChapters,
+		saveStudyApi,
+		toStudySummary
+	} from '$lib/chess/studyClient';
 	import {
 		EMPTY_ANNOTATIONS,
-		STARTING_FEN,
-		type BoardAnnotations,
 		type Color,
-		type EvalGlyph,
-		type FreeEditBrush,
-		type MoveGlyph,
-		type NicheGlyph,
+		type EngineArrow,
+		type MoveTreeState,
 		type PromotionPiece
 	} from '$lib/chess/types';
-	import Chessboard from '$lib/components/chess/Chessboard.svelte';
-	import FreeEditPalette from '$lib/components/chess/FreeEditPalette.svelte';
-	import GlyphPickerBar from '$lib/components/chess/GlyphPickerBar.svelte';
-	import MoveList from '$lib/components/chess/MoveList.svelte';
-	import PromotionModal from '$lib/components/chess/PromotionModal.svelte';
+	import AnalysisBoardColumn from '$lib/components/analysis/AnalysisBoardColumn.svelte';
+	import AnalysisRightSidebar from '$lib/components/analysis/AnalysisRightSidebar.svelte';
+	import StudyLibrarySidebar from '$lib/components/analysis/StudyLibrarySidebar.svelte';
 	import PageShellHeader from '$lib/components/layout/PageShellHeader.svelte';
+	import type {
+		SavedStudyDetail,
+		SavedStudySummary,
+		StudyChapter,
+		StudyFolderItem
+	} from '$lib/types/studies';
+	import type { PageData } from './$types';
 
-	let tree = $state(createMoveTree());
+	let { data }: { data: PageData } = $props();
+
+	let folders = $state<StudyFolderItem[]>([]);
+	let studies = $state<SavedStudySummary[]>([]);
+	let activeStudy = $state<SavedStudyDetail | null>(null);
+	let activeChapterId = $state('');
+	let scratchpadTree = $state<MoveTreeState>(createMoveTree());
+
 	let orientation = $state<Color>('w');
 	let freeEditMode = $state(false);
-	let freeEditBrush = $state<FreeEditBrush>(null);
 	let showBoardBadges = $state(true);
-	let pendingPromo = $state<{ from: string; to: string; color: Color } | null>(null);
+	let isDirty = $state(false);
+	let saving = $state(false);
+	let saveMessage = $state('');
+	let errorMessage = $state<string | null>(null);
+	let evalData = $state<EvalResponse | null>(null);
+	let showEvalArrows = $state(true);
+	let initializedUser = $state('');
 
-	let ioInput = $state('');
-	let ioStatus = $state('');
+	$effect(() => {
+		if (initializedUser !== data.user.id) {
+			initializedUser = data.user.id;
+			folders = data.folders;
+			studies = data.studies;
+			activeStudy = data.initialStudy;
+			activeChapterId = data.initialStudy?.chapters[0]?.id ?? '';
+			isDirty = false;
+		}
+	});
 
-	let activeNode = $derived(getActiveNode(tree));
-	let lastMove = $derived(getLastMoveSquares(tree));
+	let activeChapter = $derived(
+		activeStudy
+			? (activeStudy.chapters.find((c) => c.id === activeChapterId) ?? activeStudy.chapters[0])
+			: null
+	);
+	let currentTree = $derived(activeChapter ? activeChapter.moveTree : scratchpadTree);
+	let activeNode = $derived(getActiveNode(currentTree));
+	let lastMove = $derived(getLastMoveSquares(currentTree));
 	let activeAnnotations = $derived(activeNode.annotations ?? EMPTY_ANNOTATIONS);
-	let currentTurn = $derived(parseFenTurn(activeNode.fen));
 
-	function handleMove(from: string, to: string): void {
-		if (needsPromotion(activeNode.fen, from, to)) {
-			pendingPromo = { from, to, color: currentTurn };
+	let engineArrows = $derived.by<EngineArrow[]>(() => {
+		if (!showEvalArrows || !evalData || evalData.status !== 'ok') return [];
+		const firstUci = evalData.lines[0]?.pv[0];
+		if (!firstUci || firstUci.length < 4) return [];
+		return [{ from: firstUci.slice(0, 2), to: firstUci.slice(2, 4) }];
+	});
+
+	function updateCurrentTree(next: MoveTreeState, markDirty = true): void {
+		if (!activeStudy || !activeChapter) {
+			scratchpadTree = next;
 			return;
 		}
-		const played = playMoveOnTree(tree, from, to);
-		if (played) tree = played.tree;
+		activeStudy = {
+			...activeStudy,
+			chapters: activeStudy.chapters.map((ch) =>
+				ch.id === activeChapter.id ? { ...ch, moveTree: next } : ch
+			)
+		};
+		if (markDirty) {
+			isDirty = true;
+			saveMessage = '';
+		}
 	}
 
-	function handlePromotionSelect(piece: PromotionPiece): void {
-		if (!pendingPromo) return;
-		const played = playMoveOnTree(tree, pendingPromo.from, pendingPromo.to, piece);
-		pendingPromo = null;
-		if (played) tree = played.tree;
-	}
-
-	function applyFreeEditFen(nextFen: string): void {
-		tree = createMoveTree(nextFen);
-	}
-
-	function handleFreeEditSquareClick(square: string): void {
-		if (freeEditBrush === 'erase') applyFreeEditFen(removePieceFromFen(activeNode.fen, square));
-		else if (freeEditBrush) applyFreeEditFen(placePieceOnFen(activeNode.fen, square, freeEditBrush));
-	}
-
-	function handleLoadIo(): void {
-		const trimmed = ioInput.trim();
-		if (!trimmed) return;
-		if (isValidBoardFen(trimmed) && !trimmed.includes('[')) {
-			tree = createMoveTree(trimmed);
-			ioStatus = 'Loaded FEN position.';
+	async function saveActiveStudy(): Promise<void> {
+		if (!activeStudy || saving) return;
+		saving = true;
+		errorMessage = null;
+		const res = await saveStudyApi(activeStudy);
+		saving = false;
+		if (res.error || !res.study) {
+			errorMessage = res.error ?? 'Could not save study.';
 			return;
 		}
-		tree = importPgn(trimmed);
-		ioStatus = 'Imported PGN move tree.';
+		activeStudy = res.study;
+		studies = studies.map((s) => (s.id === res.study!.id ? toStudySummary(res.study!) : s));
+		isDirty = false;
+		saveMessage = 'Saved';
 	}
 
-	async function copyText(text: string, label: string): Promise<void> {
-		try {
-			await navigator.clipboard.writeText(text);
-			ioStatus = `Copied ${label}.`;
-		} catch {
-			ioStatus = `Could not copy ${label}.`;
+	async function createStudy(folderId: string | null = null, fromScratchpad = false): Promise<void> {
+		if (saving) return;
+		saving = true;
+		errorMessage = null;
+		const res = await createStudyApi({
+			title: fromScratchpad ? 'Scratchpad Analysis' : 'Untitled Study',
+			folderId,
+			chapters: fromScratchpad ? [buildScratchpadChapter(scratchpadTree)] : undefined
+		});
+		saving = false;
+		if (res.error || !res.study) {
+			errorMessage = res.error ?? 'Could not create study.';
+			return;
+		}
+		studies = [toStudySummary(res.study), ...studies];
+		activeStudy = res.study;
+		activeChapterId = res.study.chapters[0]?.id ?? '';
+		isDirty = false;
+		saveMessage = 'Created';
+	}
+
+	async function selectStudy(id: string): Promise<void> {
+		if (isDirty && !confirm('You have unsaved changes. Switch studies anyway?')) return;
+		errorMessage = null;
+		const res = await fetchStudyApi(id);
+		if (res.error || !res.study) {
+			errorMessage = res.error ?? 'Could not load study.';
+			return;
+		}
+		activeStudy = res.study;
+		activeChapterId = res.study.chapters[0]?.id ?? '';
+		isDirty = false;
+		saveMessage = '';
+	}
+
+	async function deleteStudy(id: string): Promise<void> {
+		if (!(await deleteStudyApi(id))) {
+			errorMessage = 'Could not delete study.';
+			return;
+		}
+		studies = studies.filter((s) => s.id !== id);
+		if (activeStudy?.id === id) {
+			activeStudy = null;
+			activeChapterId = '';
+			isDirty = false;
 		}
 	}
 
-	function handleKeydown(event: KeyboardEvent): void {
-		if (isEditableEventTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
-		if (event.key === 'f' || event.key === 'F') {
-			event.preventDefault();
-			orientation = orientation === 'w' ? 'b' : 'w';
-		} else if (event.key === 'ArrowLeft') {
-			event.preventDefault();
-			tree = stepBackward(tree);
-		} else if (event.key === 'ArrowRight') {
-			event.preventDefault();
-			tree = stepForwardMainline(tree);
-		} else if (event.key === 'Home') {
-			event.preventDefault();
-			tree = stepToStart(tree);
-		} else if (event.key === 'End') {
-			event.preventDefault();
-			tree = stepToEnd(tree);
-		}
+	function mutateChapters(chapters: StudyChapter[]): void {
+		if (!activeStudy) return;
+		activeStudy = { ...activeStudy, chapters: chapters.map((c, idx) => ({ ...c, sortOrder: idx })) };
+		isDirty = true;
+	}
+
+	function addChapter(title: string, mode: 'blank' | 'fen' | 'pgn', payload?: string): void {
+		if (!activeStudy) return;
+		const ch = buildAddedChapter(activeStudy.chapters.length, title, mode, payload);
+		activeStudy = { ...activeStudy, chapters: [...activeStudy.chapters, ch] };
+		activeChapterId = ch.id;
+		isDirty = true;
+	}
+
+	function handleKeyDown(event: KeyboardEvent): void {
+		handleAnalysisShortcut(event, {
+			onSave: () => (activeStudy ? void saveActiveStudy() : void createStudy(null, true)),
+			onFlip: () => (orientation = orientation === 'w' ? 'b' : 'w'),
+			onBack: () => updateCurrentTree(stepBackward(currentTree), false),
+			onForward: () => updateCurrentTree(stepForwardMainline(currentTree), false),
+			onStart: () => updateCurrentTree(stepToStart(currentTree), false),
+			onEnd: () => updateCurrentTree(stepToEnd(currentTree), false)
+		});
 	}
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
+<svelte:window
+	onkeydown={handleKeyDown}
+	onbeforeunload={(e) => {
+		if (activeStudy && isDirty) e.preventDefault();
+	}}
+/>
 
 <div class="min-h-screen px-4 py-5 sm:px-6">
-	<PageShellHeader title="Analysis Board" subtitle="Interactive chess workspace" />
+	<PageShellHeader title="Analysis & Studies" subtitle="Saved studies, folders, cloud engine, and masters database" />
 
-	<main class="mx-auto mt-6 grid max-w-6xl grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(420px,540px)_minmax(0,1fr)]">
-		<div class="min-w-0 space-y-3">
-			<div class="relative">
-				<Chessboard
-					fen={activeNode.fen}
-					{orientation}
-					{lastMove}
-					annotations={activeAnnotations}
-					activeGlyph={activeNode.glyph ?? null}
-					{showBoardBadges}
-					{freeEditMode}
-					{freeEditBrush}
-					onMove={handleMove}
-					onFreeEditDrop={(f, t) => applyFreeEditFen(movePieceFreeEdit(activeNode.fen, f, t))}
-					onFreeEditPlace={(sq, p) => applyFreeEditFen(placePieceOnFen(activeNode.fen, sq, p))}
-					onFreeEditSquareClick={handleFreeEditSquareClick}
-					onAnnotationsChange={(next: BoardAnnotations) => (tree = setNodeAnnotations(tree, activeNode.id, next))}
-				/>
-				{#if pendingPromo}
-					<PromotionModal color={pendingPromo.color} targetSquare={pendingPromo.to} {orientation} onSelect={handlePromotionSelect} onCancel={() => (pendingPromo = null)} />
-				{/if}
-			</div>
+	<main class="mx-auto mt-5 max-w-[1440px] space-y-3">
+		{#if errorMessage}
+			<p role="alert" class="rounded-md border px-3 py-2 text-xs font-medium" style="background-color: rgba(200, 62, 59, 0.08); border-color: rgba(200, 62, 59, 0.35); color: #b91c1c;">
+				{errorMessage}
+			</p>
+		{/if}
 
-			<div class="flex flex-wrap items-center justify-between gap-2">
-				<div class="flex items-center gap-1">
-					<button type="button" onclick={() => (tree = stepToStart(tree))} aria-label="Start position" class="bv-btn rounded-md border p-2 cursor-pointer" style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"><ChevronFirst class="h-4 w-4" aria-hidden="true" /></button>
-					<button type="button" onclick={() => (tree = stepBackward(tree))} aria-label="Previous move" class="bv-btn rounded-md border p-2 cursor-pointer" style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"><ChevronLeft class="h-4 w-4" aria-hidden="true" /></button>
-					<button type="button" onclick={() => (tree = stepForwardMainline(tree))} aria-label="Next move" class="bv-btn rounded-md border p-2 cursor-pointer" style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"><ChevronRight class="h-4 w-4" aria-hidden="true" /></button>
-					<button type="button" onclick={() => (tree = stepToEnd(tree))} aria-label="End of mainline" class="bv-btn rounded-md border p-2 cursor-pointer" style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"><ChevronLast class="h-4 w-4" aria-hidden="true" /></button>
-				</div>
+		<div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,360px)]">
+			<StudyLibrarySidebar
+				{folders}
+				{studies}
+				{activeStudy}
+				{activeChapterId}
+				onSelectScratchpad={() => {
+					if (isDirty && !confirm('Discard unsaved study edits?')) return;
+					activeStudy = null;
+					activeChapterId = '';
+					isDirty = false;
+				}}
+				onSaveScratchpadAsStudy={() => void createStudy(null, true)}
+				onSelectStudy={(id) => void selectStudy(id)}
+				onCreateStudy={(folderId) => void createStudy(folderId ?? null, false)}
+				onDeleteStudy={(id) => void deleteStudy(id)}
+				onCreateFolder={async (name) => {
+					const created = await createFolderApi(name);
+					if (created) folders = [...folders, created];
+				}}
+				onRenameFolder={async (id, name) => {
+					const renamed = await renameFolderApi(id, name);
+					if (renamed) folders = folders.map((f) => (f.id === id ? renamed : f));
+				}}
+				onDeleteFolder={async (id) => {
+					if (!(await deleteFolderApi(id))) return;
+					folders = folders.filter((f) => f.id !== id);
+					studies = studies.map((s) => (s.folderId === id ? { ...s, folderId: null } : s));
+					if (activeStudy?.folderId === id) activeStudy = { ...activeStudy, folderId: null };
+				}}
+				onUpdateStudyMeta={(patch) => {
+					if (!activeStudy) return;
+					activeStudy = { ...activeStudy, ...patch };
+					isDirty = true;
+				}}
+				onSelectChapter={(id) => (activeChapterId = id)}
+				onAddChapter={addChapter}
+				onRenameChapter={(id, title) => {
+					if (activeStudy) mutateChapters(activeStudy.chapters.map((c) => (c.id === id ? { ...c, title } : c)));
+				}}
+				onMoveChapter={(id, dir) => {
+					if (!activeStudy) return;
+					const next = reorderStudyChapters(activeStudy.chapters, id, dir);
+					if (next) mutateChapters(next);
+				}}
+				onDuplicateChapter={(id) => {
+					if (!activeStudy) return;
+					const dup = duplicateStudyChapter(activeStudy.chapters, id);
+					if (!dup) return;
+					mutateChapters(dup.chapters);
+					activeChapterId = dup.newChapterId;
+				}}
+				onDeleteChapter={(id) => {
+					if (!activeStudy || activeStudy.chapters.length <= 1) return;
+					const next = activeStudy.chapters.filter((c) => c.id !== id);
+					mutateChapters(next);
+					if (activeChapterId === id) activeChapterId = next[0].id;
+				}}
+			/>
 
-				<div class="flex flex-wrap items-center gap-2">
-					<button type="button" onclick={() => (orientation = orientation === 'w' ? 'b' : 'w')} class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer" style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"><FlipVertical2 class="h-3.5 w-3.5" aria-hidden="true" /><span>Flip (F)</span></button>
-					<button type="button" onclick={() => (tree = setNodeAnnotations(tree, activeNode.id, EMPTY_ANNOTATIONS))} class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer" style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"><Eraser class="h-3.5 w-3.5" aria-hidden="true" /><span>Clear Arrows</span></button>
-					<button type="button" onclick={() => (freeEditMode = !freeEditMode)} class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer" style={freeEditMode ? 'background-color: var(--accent-action); border-color: var(--accent-action); color: #FFFDF8;' : 'background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);'}><Pencil class="h-3.5 w-3.5" aria-hidden="true" /><span>Free Edit</span></button>
-				</div>
-			</div>
-		</div>
+			<AnalysisBoardColumn
+				fen={activeNode.fen}
+				{orientation}
+				{lastMove}
+				annotations={activeAnnotations}
+				{engineArrows}
+				topEvalLine={evalData?.status === 'ok' ? (evalData.lines[0] ?? null) : null}
+				activeGlyph={showBoardBadges ? (activeNode.glyph ?? null) : null}
+				{freeEditMode}
+				isStudyMode={activeStudy !== null}
+				studyTitle={activeStudy?.title ?? ''}
+				{isDirty}
+				{saving}
+				{saveMessage}
+				onSaveStudy={() => void saveActiveStudy()}
+				onSaveScratchpad={() => void createStudy(null, true)}
+				onFlip={() => (orientation = orientation === 'w' ? 'b' : 'w')}
+				onToggleFreeEdit={() => (freeEditMode = !freeEditMode)}
+				onClearAnnotations={() => updateCurrentTree(setNodeAnnotations(currentTree, activeNode.id, EMPTY_ANNOTATIONS))}
+				onStepStart={() => updateCurrentTree(stepToStart(currentTree), false)}
+				onStepBack={() => updateCurrentTree(stepBackward(currentTree), false)}
+				onStepForward={() => updateCurrentTree(stepForwardMainline(currentTree), false)}
+				onStepEnd={() => updateCurrentTree(stepToEnd(currentTree), false)}
+				onPlayMove={(from, to, promo?: PromotionPiece) => {
+					const played = playMoveOnTree(currentTree, from, to, promo);
+					if (played) updateCurrentTree(played.tree);
+				}}
+				onAnnotationsChange={(next) => updateCurrentTree(setNodeAnnotations(currentTree, activeNode.id, next))}
+				onFreeEditFen={(nextFen) => updateCurrentTree(createMoveTree(nextFen))}
+			/>
 
-		<div class="min-w-0 space-y-4">
-			{#if freeEditMode}
-				<FreeEditPalette
-					fen={activeNode.fen}
-					brush={freeEditBrush}
-					turn={currentTurn}
-					onSelectBrush={(next) => (freeEditBrush = next)}
-					onTurnChange={(t) => applyFreeEditFen(setFenTurn(activeNode.fen, t))}
-					onResetStart={() => applyFreeEditFen(STARTING_FEN)}
-					onPawnsAndKings={() => applyFreeEditFen(pawnsAndKingsFen(currentTurn))}
-					onClearBoard={() => applyFreeEditFen(clearBoardFen(currentTurn))}
-					onCastlingChange={(r) => applyFreeEditFen(setFenCastling(activeNode.fen, r))}
-					onEnPassantChange={(ep) => applyFreeEditFen(setFenEnPassant(activeNode.fen, ep))}
-				/>
-			{/if}
-
-			<section class="rounded-lg border p-4 shadow-sm" style="background-color: var(--bg-card); border-color: var(--border-subtle);">
-				<h2 class="text-sm font-semibold" style="color: var(--text-primary);">Move Tree</h2>
-				<div class="mt-3 max-h-64 overflow-y-auto break-words pr-1">
-					<MoveList
-						{tree}
-						onSelectNode={(id) => (tree = selectNode(tree, id))}
-						onPromoteVariation={(id) => (tree = promoteVariation(tree, id))}
-						onDeleteBranch={(id) => (tree = deleteNodeBranch(tree, id))}
-					/>
-				</div>
-			</section>
-
-			<section class="rounded-lg border p-4 shadow-sm space-y-3" style="background-color: var(--bg-card); border-color: var(--border-subtle);">
-				<GlyphPickerBar
-					disabled={activeNode.id === tree.rootId}
-					moveGlyph={activeNode.glyph}
-					evalGlyph={activeNode.evalGlyph}
-					nicheGlyph={activeNode.nicheGlyph}
-					{showBoardBadges}
-					onMoveGlyph={(g: MoveGlyph | undefined) => (tree = setNodeGlyph(tree, activeNode.id, g))}
-					onEvalGlyph={(g: EvalGlyph | undefined) => (tree = setNodeEvalGlyph(tree, activeNode.id, g))}
-					onNicheGlyph={(g: NicheGlyph | undefined) => (tree = setNodeNicheGlyph(tree, activeNode.id, g))}
-					onToggleBoardBadges={() => (showBoardBadges = !showBoardBadges)}
-				/>
-
-				<input
-					type="text"
-					maxlength="64"
-					value={activeNode.commentLabel ?? ''}
-					oninput={(e) => (tree = setNodeCommentLabel(tree, activeNode.id, (e.currentTarget as HTMLInputElement).value))}
-					placeholder="Comment label (e.g. Critical moment)"
-					aria-label="Comment label"
-					class="w-full rounded-md border px-3 py-1.5 text-xs font-medium"
-					style="background-color: var(--bg-canvas); border-color: var(--border-subtle); color: var(--text-primary);"
-				/>
-
-				<textarea
-					rows="2"
-					value={activeNode.comment ?? ''}
-					oninput={(e) => (tree = setNodeComment(tree, activeNode.id, (e.currentTarget as HTMLTextAreaElement).value))}
-					placeholder="Add an inline comment for this position..."
-					aria-label="Move comment"
-					class="w-full rounded-md border px-3 py-2 text-sm"
-					style="background-color: var(--bg-canvas); border-color: var(--border-subtle); color: var(--text-primary);"
-				></textarea>
-			</section>
-
-			<section class="rounded-lg border p-4 shadow-sm space-y-2.5" style="background-color: var(--bg-card); border-color: var(--border-subtle);">
-				<div class="flex flex-wrap items-center justify-between gap-2">
-					<span class="text-xs font-semibold uppercase tracking-wide" style="color: var(--text-muted);">FEN / PGN</span>
-					<div class="flex gap-2">
-						<button type="button" onclick={() => copyText(activeNode.fen, 'FEN')} class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"><Copy class="h-3 w-3" aria-hidden="true" /><span>Copy FEN</span></button>
-						<button type="button" onclick={() => copyText(exportPgn(tree), 'PGN')} class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"><Copy class="h-3 w-3" aria-hidden="true" /><span>Copy PGN</span></button>
-					</div>
-				</div>
-				<textarea
-					rows="2"
-					bind:value={ioInput}
-					placeholder="Paste FEN or PGN to load..."
-					aria-label="FEN or PGN input"
-					class="w-full rounded-md border px-3 py-1.5 font-mono text-xs"
-					style="background-color: var(--bg-canvas); border-color: var(--border-subtle); color: var(--text-primary);"
-				></textarea>
-				<div class="flex items-center justify-between gap-2">
-					<button type="button" onclick={handleLoadIo} class="bv-btn rounded-md px-3 py-1.5 text-xs font-semibold text-[#FFFDF8] cursor-pointer" style="background-color: var(--accent-action);">Load FEN / PGN</button>
-					{#if ioStatus}
-						<span class="text-xs" style="color: var(--text-muted);">{ioStatus}</span>
-					{/if}
-				</div>
-			</section>
+			<AnalysisRightSidebar
+				tree={currentTree}
+				{activeNode}
+				bind:showBoardBadges
+				onTreeChange={(next) => updateCurrentTree(next)}
+				onSelectNode={(id) => updateCurrentTree(selectNode(currentTree, id), false)}
+				onPromoteVariation={(id) => updateCurrentTree(promoteVariation(currentTree, id))}
+				onDeleteBranch={(id) => updateCurrentTree(deleteNodeBranch(currentTree, id))}
+				onSetMoveGlyph={(g) => updateCurrentTree(setNodeGlyph(currentTree, activeNode.id, g))}
+				onSetEvalGlyph={(g) => updateCurrentTree(setNodeEvalGlyph(currentTree, activeNode.id, g))}
+				onSetNicheGlyph={(g) => updateCurrentTree(setNodeNicheGlyph(currentTree, activeNode.id, g))}
+				onSetCommentLabel={(l) => updateCurrentTree(setNodeCommentLabel(currentTree, activeNode.id, l))}
+				onSetComment={(c) => updateCurrentTree(setNodeComment(currentTree, activeNode.id, c))}
+				onEvalUpdate={(dataOut, show) => {
+					evalData = dataOut;
+					showEvalArrows = show;
+				}}
+				onPlayUci={(uci) => {
+					if (uci.length < 4) return;
+					const promo = uci.length > 4 ? (uci[4] as PromotionPiece) : undefined;
+					const played = playMoveOnTree(currentTree, uci.slice(0, 2), uci.slice(2, 4), promo);
+					if (played) updateCurrentTree(played.tree);
+				}}
+			/>
 		</div>
 	</main>
 </div>
