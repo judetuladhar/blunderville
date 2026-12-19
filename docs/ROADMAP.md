@@ -16,7 +16,7 @@
 
 ## Stage 3: Surrounds, Profiles, Friends & Homework
 - [x] **3.1 Standalone Analysis Workspace:** Full analysis board reusing `src/lib/chess/` primitives + PGN/FEN import/export + personal `study_folders` / `saved_studies` collections (and 1-click cloning from ended classrooms).
-- [ ] **3.2 Profile Page & External Sync:** Chess.com & Lichess public API rating fetch + D1 cache, progress graphs, direct OpeningTree deep-link, favorited games, coaches/friends list, created classrooms.
+- [x] **3.2 Profile Page & External Sync:** Chess.com & Lichess public API rating fetch + D1 cache, progress graphs, direct OpeningTree deep-link, favorited games, coaches/friends list, created classrooms.
 - [ ] **3.3 Friends Directory & Presence:** Search bar, horizontal friend cards, right-side filters/sorting (online, Elo, role).
 - [ ] **3.4 Coach Pinned Homework System:** Multi-coach isolated `coach_homework_library` + unlimited active `homework_assignments` manager (YouTube, Google Docs, Lichess studies, Blunderville games) -> Student bottom-right 2x2 preview + "View All" drawer.
 

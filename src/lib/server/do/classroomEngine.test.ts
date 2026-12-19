@@ -19,6 +19,7 @@ import {
 
 const MIGRATION_0001 = readFileSync('migrations/0001_initial_schema.sql', 'utf8');
 const MIGRATION_0002 = readFileSync('migrations/0002_collections_and_homework_v2.sql', 'utf8');
+const MIGRATION_0003 = readFileSync('migrations/0003_profile_consent_and_elo.sql', 'utf8');
 const SEED_SQL = readFileSync('scripts/seed-local.sql', 'utf8');
 
 function createTestEnv(): { platform: App.Platform; sqlite: DatabaseSync; storage: StorageAdapter } {
@@ -26,6 +27,7 @@ function createTestEnv(): { platform: App.Platform; sqlite: DatabaseSync; storag
 	sqlite.exec('PRAGMA foreign_keys = ON;');
 	sqlite.exec(MIGRATION_0001);
 	sqlite.exec(MIGRATION_0002);
+	sqlite.exec(MIGRATION_0003);
 	sqlite.exec(SEED_SQL);
 
 	const makeStmt = (sql: string, bound: SQLInputValue[] = []) => ({

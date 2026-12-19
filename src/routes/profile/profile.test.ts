@@ -1,0 +1,191 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { describe, expect, it } from 'vitest';
+import {
+	authenticateUser,
+	createCoachAccount,
+	resetStudentPassword
+} from '$lib/server/auth/provisioning';
+import { createSession } from '$lib/server/auth/sessions';
+import {
+	isValidExternalHandle,
+	normalizeChesscomTelemetry,
+	normalizeLichessTelemetry
+} from '$lib/server/profile/ratings';
+import {
+	changeOwnPassword,
+	loadPublicProfileByUsername,
+	ProfileServiceError,
+	setCoachResetConsent,
+	updateOwnProfile
+} from '$lib/server/profile/service';
+
+const MIGRATION_0001 = readFileSync('migrations/0001_initial_schema.sql', 'utf8');
+const MIGRATION_0002 = readFileSync('migrations/0002_collections_and_homework_v2.sql', 'utf8');
+const MIGRATION_0003 = readFileSync('migrations/0003_profile_consent_and_elo.sql', 'utf8');
+const SEED_SQL = readFileSync('scripts/seed-local.sql', 'utf8');
+
+function createTestDb(): { db: D1Database; sqlite: DatabaseSync } {
+	const sqlite = new DatabaseSync(':memory:');
+	sqlite.exec('PRAGMA foreign_keys = ON;');
+	sqlite.exec(MIGRATION_0001);
+	sqlite.exec(MIGRATION_0002);
+	sqlite.exec(MIGRATION_0003);
+	sqlite.exec(SEED_SQL);
+
+	const makeStmt = (sql: string, bound: SQLInputValue[] = []) => ({
+		bind(...params: unknown[]) {
+			return makeStmt(sql, params as SQLInputValue[]);
+		},
+		async first<T>() {
+			const row = sqlite.prepare(sql).get(...bound) as T | undefined;
+			return row ?? null;
+		},
+		async all<T>() {
+			const results = sqlite.prepare(sql).all(...bound) as T[];
+			return { results, success: true, meta: {} };
+		},
+		async run() {
+			const info = sqlite.prepare(sql).run(...bound);
+			return { success: true, meta: { changes: info.changes } };
+		}
+	});
+
+	const db = {
+		prepare(sql: string) {
+			return makeStmt(sql);
+		}
+	} as unknown as D1Database;
+
+	return { db, sqlite };
+}
+
+describe('Player Profiles, External Telemetry & Coach Reset Consent (Milestone 3.2)', () => {
+	it('blocks SSRF/path-traversal external handles and allows valid chess handles', () => {
+		expect(isValidExternalHandle('DrNykterstein')).toBe(true);
+		expect(isValidExternalHandle('alex_chess-1')).toBe(true);
+		expect(isValidExternalHandle('../admin')).toBe(false);
+		expect(isValidExternalHandle('foo?bar=1')).toBe(false);
+		expect(isValidExternalHandle('foo/bar')).toBe(false);
+		expect(isValidExternalHandle('a')).toBe(false);
+	});
+
+	it('normalizes Lichess and Chess.com payloads accurately including 0-indexed months', () => {
+		const lichess = normalizeLichessTelemetry(
+			'DrNykterstein',
+			{
+				perfs: {
+					blitz: { rating: 2890, games: 400 },
+					rapid: { rating: 2810, games: 50 },
+					classical: { rating: 1500, games: 0 }
+				}
+			},
+			[
+				{
+					name: 'Blitz',
+					points: [
+						[2026, 0, 15, 2850],
+						[2026, 11, 1, 2890]
+					]
+				}
+			]
+		);
+		expect(lichess.status).toBe('ok');
+		expect(lichess.ratings.map((r) => r.control)).toEqual(['rapid', 'blitz']);
+		expect(lichess.series[0].points).toEqual([
+			{ date: '2026-01-15', rating: 2850 },
+			{ date: '2026-12-01', rating: 2890 }
+		]);
+
+		const chesscom = normalizeChesscomTelemetry('Hikaru', {
+			chess_rapid: {
+				last: { rating: 2790, date: 1700000000 },
+				best: { rating: 2850, date: 1690000000 },
+				record: { win: 80, loss: 10, draw: 10 }
+			},
+			tactics: { highest: { rating: 3300 } }
+		});
+		expect(chesscom.status).toBe('ok');
+		expect(chesscom.ratings[0]).toMatchObject({ control: 'rapid', rating: 2790, best: 2850, games: 100 });
+		expect(chesscom.series[0].points).toHaveLength(2);
+	});
+
+	it('updates profile handles, loads public profile without private fields, and rotates password cleanly', async () => {
+		const { db, sqlite } = createTestDb();
+		const student = (await authenticateUser(db, 'student_alex', 'blunderville-dev-123'))!;
+
+		const updated = await updateOwnProfile(db, student, {
+			displayName: 'Alex GM',
+			bio: 'Sicilian Najdorf player',
+			chesscomUsername: 'alex_cc',
+			lichessUsername: 'alex_li',
+			selfReportedElo: '1550'
+		});
+		expect(updated.displayName).toBe('Alex GM');
+		expect(updated.selfReportedElo).toBe(1550);
+
+		const pub = await loadPublicProfileByUsername(db, 'student_alex');
+		expect(pub).not.toBeNull();
+		expect(pub?.displayName).toBe('Alex GM');
+		expect((pub as unknown as Record<string, unknown>).parentEmail).toBeUndefined();
+
+		const s1 = await createSession(db, student.id);
+		const s2 = await createSession(db, student.id);
+
+		await expect(
+			changeOwnPassword(db, student.id, s1.sessionId, 'wrong-pass', 'new-pass-1234')
+		).rejects.toBeInstanceOf(ProfileServiceError);
+
+		await changeOwnPassword(db, student.id, s1.sessionId, 'blunderville-dev-123', 'new-pass-1234');
+
+		expect(await authenticateUser(db, 'student_alex', 'blunderville-dev-123')).toBeNull();
+		expect(await authenticateUser(db, 'student_alex', 'new-pass-1234')).not.toBeNull();
+
+		// Current session s1 kept, stale session s2 revoked
+		const remaining = sqlite
+			.prepare(`SELECT id FROM sessions WHERE user_id = ?`)
+			.all(student.id) as Array<{ id: string }>;
+		expect(remaining.map((r) => r.id)).toEqual([s1.sessionId]);
+		expect(s2.sessionId).not.toBe(s1.sessionId);
+	});
+
+	it('enforces allow_password_reset consent for coach password resets', async () => {
+		const { db, sqlite } = createTestDb();
+		const admin = (await authenticateUser(db, 'admin_jude', 'blunderville-dev-123'))!;
+		const coachA = (await authenticateUser(db, 'coach_jude', 'blunderville-dev-123'))!;
+		const student = (await authenticateUser(db, 'student_alex', 'blunderville-dev-123'))!;
+		const coachB = await createCoachAccount(db, admin, {
+			username: 'coach_second',
+			displayName: 'Coach Second',
+			password: 'password-1234'
+		});
+
+		// Seeded coach_jude created student_alex -> consent starts enabled (1)
+		await expect(
+			resetStudentPassword(db, coachA, student.id, 'coach-reset-123')
+		).resolves.toBeUndefined();
+
+		// Student revokes coachA consent -> 403 FORBIDDEN
+		await setCoachResetConsent(db, student.id, coachA.id, false);
+		await expect(
+			resetStudentPassword(db, coachA, student.id, 'blocked-reset-123')
+		).rejects.toMatchObject({ status: 403 });
+
+		// Code-connected coachB starts with allow_password_reset = 0 -> blocked until student enables
+		sqlite
+			.prepare(
+				`INSERT INTO coach_students (coach_id, student_id, allow_password_reset, created_at)
+				 VALUES (?, ?, 0, '2026-12-19T00:00:00.000Z')`
+			)
+			.run(coachB.id, student.id);
+		await expect(
+			resetStudentPassword(db, coachB, student.id, 'blocked-reset-123')
+		).rejects.toMatchObject({ status: 403 });
+
+		await setCoachResetConsent(db, student.id, coachB.id, true);
+		await expect(
+			resetStudentPassword(db, coachB, student.id, 'allowed-reset-123')
+		).resolves.toBeUndefined();
+	});
+});
