@@ -186,3 +186,70 @@ export function setFenTurn(fen: string, turn: Color): string {
 	}
 	return parts.slice(0, 6).join(' ');
 }
+
+export interface CastlingRights {
+	K: boolean;
+	Q: boolean;
+	k: boolean;
+	q: boolean;
+}
+
+function normalizeFenParts(fen: string): string[] {
+	const parts = fen.trim().split(/\s+/);
+	while (parts.length < 6) {
+		if (parts.length === 1) parts.push('w');
+		else if (parts.length === 2 || parts.length === 3) parts.push('-');
+		else if (parts.length === 4) parts.push('0');
+		else parts.push('1');
+	}
+	return parts.slice(0, 6);
+}
+
+export function pawnsAndKingsFen(turn: Color = 'w'): string {
+	return `4k3/pppppppp/8/8/8/8/PPPPPPPP/4K3 ${turn} - - 0 1`;
+}
+
+export function parseFenCastling(fen: string): CastlingRights {
+	const castling = fen.trim().split(/\s+/)[2] ?? '-';
+	return {
+		K: castling.includes('K'),
+		Q: castling.includes('Q'),
+		k: castling.includes('k'),
+		q: castling.includes('q')
+	};
+}
+
+export function setFenCastling(fen: string, rights: CastlingRights): string {
+	if (!isValidBoardFen(fen)) {
+		return fen;
+	}
+	const parts = normalizeFenParts(fen);
+	const value =
+		(rights.K ? 'K' : '') +
+		(rights.Q ? 'Q' : '') +
+		(rights.k ? 'k' : '') +
+		(rights.q ? 'q' : '');
+	parts[2] = value || '-';
+	return parts.join(' ');
+}
+
+export function parseFenEnPassant(fen: string): string {
+	const ep = fen.trim().split(/\s+/)[3] ?? '-';
+	return /^[a-h][36]$/.test(ep) ? ep : '-';
+}
+
+export function getValidEnPassantSquares(fen: string): string[] {
+	const turn = parseFenTurn(fen);
+	const rank = turn === 'w' ? '6' : '3';
+	return FILES.map((f) => `${f}${rank}`);
+}
+
+export function setFenEnPassant(fen: string, square: string): string {
+	if (!isValidBoardFen(fen)) {
+		return fen;
+	}
+	const parts = normalizeFenParts(fen);
+	const valid = getValidEnPassantSquares(fen);
+	parts[3] = valid.includes(square) ? square : '-';
+	return parts.join(' ');
+}

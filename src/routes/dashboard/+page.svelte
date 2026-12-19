@@ -139,7 +139,7 @@
 
 			<AnalysisBentoCard />
 
-			<FriendsBentoCard friends={data.friends} />
+			<FriendsBentoCard friends={data.friends} isCoach={data.user.roles.isCoach} />
 
 			<HomeworkBentoCard
 				mode={activeRole}

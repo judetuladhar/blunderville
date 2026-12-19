@@ -1,29 +1,22 @@
 import { Chess } from 'chess.js';
+import { glyphToNag, parseNag, type GlyphMeta } from './glyphs';
 import {
 	createMoveTree,
 	playMoveOnTree,
 	setNodeComment,
-	setNodeGlyph
+	setNodeCommentLabel,
+	setNodeEvalGlyph,
+	setNodeGlyph,
+	setNodeNicheGlyph
 } from './moveTree';
-import { STARTING_FEN, type ChessNode, type MoveGlyph, type MoveTreeState } from './types';
-
-const NAG_TO_GLYPH: Record<string, MoveGlyph> = {
-	$1: '!',
-	$2: '?',
-	$3: '!!',
-	$4: '??',
-	$5: '!?',
-	$6: '?!'
-};
-
-const GLYPH_TO_NAG: Record<MoveGlyph, string> = {
-	'!': '$1',
-	'?': '$2',
-	'!!': '$3',
-	'??': '$4',
-	'!?': '$5',
-	'?!': '$6'
-};
+import {
+	STARTING_FEN,
+	type ChessNode,
+	type EvalGlyph,
+	type MoveGlyph,
+	type MoveTreeState,
+	type NicheGlyph
+} from './types';
 
 const RESULT_TOKENS = new Set(['1-0', '0-1', '1/2-1/2', '*']);
 
@@ -31,7 +24,7 @@ type Token =
 	| { kind: 'open_rav' }
 	| { kind: 'close_rav' }
 	| { kind: 'comment'; text: string }
-	| { kind: 'nag'; glyph: MoveGlyph }
+	| { kind: 'nag'; meta: GlyphMeta }
 	| { kind: 'word'; text: string };
 
 function tokenizePgnBody(body: string): Token[] {
@@ -78,8 +71,9 @@ function tokenizePgnBody(body: string): Token[] {
 		const word = body.slice(i, end);
 		i = end;
 
-		if (word in NAG_TO_GLYPH) {
-			tokens.push({ kind: 'nag', glyph: NAG_TO_GLYPH[word] });
+		const nagMeta = parseNag(word);
+		if (nagMeta) {
+			tokens.push({ kind: 'nag', meta: nagMeta });
 		} else {
 			tokens.push({ kind: 'word', text: word });
 		}
@@ -100,6 +94,14 @@ function extractTrailingGlyph(sanWord: string): { san: string; glyph?: MoveGlyph
 
 function isMoveNumberToken(word: string): boolean {
 	return /^\d+\.{1,3}$/.test(word) || /^\.+$/.test(word);
+}
+
+function parseCommentAndLabel(raw: string): { label?: string; text: string } {
+	const match = /^\[([^\]]+)\]\s*(.*)$/.exec(raw.trim());
+	if (match) {
+		return { label: match[1].trim(), text: match[2].trim() };
+	}
+	return { text: raw.trim() };
 }
 
 export function importPgn(pgn: string): MoveTreeState {
@@ -136,14 +138,26 @@ export function importPgn(pgn: string): MoveTreeState {
 			}
 			if (tok.kind === 'comment') {
 				const targetId = lastMovedNodeId ?? cursorNodeId;
-				const existing = tree.nodes[targetId]?.comment;
-				tree = setNodeComment(tree, targetId, existing ? `${existing} ${tok.text}` : tok.text);
+				const parsed = parseCommentAndLabel(tok.text);
+				if (parsed.label) {
+					tree = setNodeCommentLabel(tree, targetId, parsed.label);
+				}
+				if (parsed.text) {
+					const existing = tree.nodes[targetId]?.comment;
+					tree = setNodeComment(tree, targetId, existing ? `${existing} ${parsed.text}` : parsed.text);
+				}
 				idx += 1;
 				continue;
 			}
 			if (tok.kind === 'nag') {
 				if (lastMovedNodeId) {
-					tree = setNodeGlyph(tree, lastMovedNodeId, tok.glyph);
+					if (tok.meta.category === 'move') {
+						tree = setNodeGlyph(tree, lastMovedNodeId, tok.meta.symbol as MoveGlyph);
+					} else if (tok.meta.category === 'eval') {
+						tree = setNodeEvalGlyph(tree, lastMovedNodeId, tok.meta.symbol as EvalGlyph);
+					} else {
+						tree = setNodeNicheGlyph(tree, lastMovedNodeId, tok.meta.symbol as NicheGlyph);
+					}
 				}
 				idx += 1;
 				continue;
@@ -216,6 +230,13 @@ function formatMoveNumber(
 	return forceBlackDots ? `${moveNumber}...` : '';
 }
 
+function serializeCommentBlock(label: string | undefined, comment: string | undefined): string {
+	if (!label && !comment) return '';
+	if (label && comment) return `{[${label}] ${comment}}`;
+	if (label) return `{[${label}]}`;
+	return `{${comment}}`;
+}
+
 function serializeLine(
 	tree: MoveTreeState,
 	startNodeId: string,
@@ -234,12 +255,18 @@ function serializeLine(
 		}
 
 		const numStr = formatMoveNumber(node.ply, isBlackStart, startFullmove, needNum);
-		const glyphStr = node.glyph ? ` ${GLYPH_TO_NAG[node.glyph]}` : '';
-		parts.push(numStr ? `${numStr} ${node.san}${glyphStr}` : `${node.san}${glyphStr}`);
+		const nags = [
+			node.glyph ? glyphToNag(node.glyph) : '',
+			node.evalGlyph ? glyphToNag(node.evalGlyph) : '',
+			node.nicheGlyph ? glyphToNag(node.nicheGlyph) : ''
+		].filter(Boolean);
+		const nagSuffix = nags.length > 0 ? ` ${nags.join(' ')}` : '';
+		parts.push(numStr ? `${numStr} ${node.san}${nagSuffix}` : `${node.san}${nagSuffix}`);
 		needNum = false;
 
-		if (node.comment) {
-			parts.push(`{${node.comment}}`);
+		const commentBlock = serializeCommentBlock(node.commentLabel, node.comment);
+		if (commentBlock) {
+			parts.push(commentBlock);
 			needNum = true;
 		}
 
@@ -280,8 +307,9 @@ export function exportPgn(tree: MoveTreeState, headers: Record<string, string> =
 
 	const { isBlackTurn, fullmove } = parseFenClock(root?.fen ?? STARTING_FEN);
 	const bodyParts: string[] = [];
-	if (root?.comment) {
-		bodyParts.push(`{${root.comment}}`);
+	const rootComment = serializeCommentBlock(root?.commentLabel, root?.comment);
+	if (rootComment) {
+		bodyParts.push(rootComment);
 	}
 	if (root && root.childrenIds[0]) {
 		bodyParts.push(serializeLine(tree, root.childrenIds[0], true, isBlackTurn, fullmove));

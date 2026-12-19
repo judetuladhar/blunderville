@@ -34,6 +34,7 @@ export interface FriendsSummary {
 	totalCount: number;
 	onlineCount: number;
 	coachStudentConnectionCount: number;
+	managedStudentCount: number;
 	items: FriendSummaryItem[];
 }
 
@@ -191,11 +192,17 @@ export async function getFriendsSummary(
 		`SELECT COUNT(*) AS cnt FROM coach_students WHERE coach_id = ? OR student_id = ?`,
 		[userId, userId]
 	);
+	const studentRow = await queryFirst<{ cnt: number }>(
+		db,
+		`SELECT COUNT(*) AS cnt FROM coach_students WHERE coach_id = ?`,
+		[userId]
+	);
 
 	return {
 		totalCount: items.length,
 		onlineCount: items.filter((item) => item.online).length,
 		coachStudentConnectionCount: linkRow?.cnt ?? 0,
+		managedStudentCount: studentRow?.cnt ?? 0,
 		items
 	};
 }
