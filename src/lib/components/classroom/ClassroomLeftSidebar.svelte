@@ -1,0 +1,188 @@
+<script lang="ts">
+	import { BookOpen, Plus, Users } from '@lucide/svelte';
+	import type { ClassroomSettings } from '$lib/types/db';
+	import type {
+		LiveChapterProjection,
+		LiveChatMessage,
+		LiveParticipant,
+		ParticipantPermissionsOverride
+	} from '$lib/types/live';
+	import ClassroomChatBox from './ClassroomChatBox.svelte';
+	import ParticipantLockRow from './ParticipantLockRow.svelte';
+
+	let {
+		chapters,
+		activeChapterId,
+		participants,
+		selfActorId,
+		isCoach,
+		canEditName,
+		canChat,
+		frozen,
+		roomEnded,
+		roomSettings,
+		studentOverrides,
+		chat,
+		onSelectChapter,
+		onAddChapter,
+		onRenameGuest,
+		onSetOverride,
+		onSendChat
+	}: {
+		chapters: LiveChapterProjection[];
+		activeChapterId: string;
+		participants: LiveParticipant[];
+		selfActorId: string;
+		isCoach: boolean;
+		canEditName: boolean;
+		canChat: boolean;
+		frozen: boolean;
+		roomEnded: boolean;
+		roomSettings: ClassroomSettings;
+		studentOverrides?: Record<string, ParticipantPermissionsOverride>;
+		chat: LiveChatMessage[];
+		onSelectChapter: (chapterId: string) => void;
+		onAddChapter: (title: string, mode: 'blank' | 'fen' | 'pgn', payload?: string) => void;
+		onRenameGuest: (name: string) => void;
+		onSetOverride: (
+			targetActorId: string,
+			next: ParticipantPermissionsOverride | null,
+			clearHand?: boolean
+		) => void;
+		onSendChat: (text: string) => void;
+	} = $props();
+
+	let addOpen = $state(false);
+	let newTitle = $state('');
+	let newMode = $state<'blank' | 'fen' | 'pgn'>('blank');
+	let newPayload = $state('');
+
+	function submitAddChapter(event: SubmitEvent): void {
+		event.preventDefault();
+		const fallbackTitle = `Chapter ${chapters.length + 1}`;
+		onAddChapter(newTitle.trim() || fallbackTitle, newMode, newPayload.trim() || undefined);
+		newTitle = '';
+		newPayload = '';
+		newMode = 'blank';
+		addOpen = false;
+	}
+</script>
+
+<aside
+	class="flex min-w-0 flex-col gap-4 rounded-lg border p-4 shadow-sm"
+	style="background-color: var(--bg-card); border-color: var(--border-subtle);"
+>
+	<div class="space-y-2">
+		<div class="flex items-center justify-between gap-2">
+			<div class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide" style="color: var(--text-muted);">
+				<BookOpen class="h-3.5 w-3.5" aria-hidden="true" />
+				<span>Chapters ({chapters.length})</span>
+			</div>
+			{#if isCoach && !roomEnded}
+				<button
+					type="button"
+					onclick={() => (addOpen = !addOpen)}
+					class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold cursor-pointer"
+					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+				>
+					<Plus class="h-3 w-3" aria-hidden="true" />
+					<span>Add</span>
+				</button>
+			{/if}
+		</div>
+
+		{#if addOpen && isCoach && !roomEnded}
+			<form
+				onsubmit={submitAddChapter}
+				class="space-y-2 rounded-md border p-2.5 text-xs"
+				style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+			>
+				<input
+					type="text"
+					bind:value={newTitle}
+					placeholder={`Chapter ${chapters.length + 1}`}
+					aria-label="New chapter title"
+					class="w-full rounded-md border px-2 py-1 text-xs"
+					style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
+				/>
+				<div class="grid grid-cols-3 gap-1">
+					{#each [['blank', 'Blank'], ['fen', 'FEN'], ['pgn', 'PGN']] as [modeKey, label] (modeKey)}
+						<button
+							type="button"
+							onclick={() => (newMode = modeKey as 'blank' | 'fen' | 'pgn')}
+							class="rounded-md border px-2 py-1 text-[11px] font-medium cursor-pointer"
+							style={newMode === modeKey
+								? 'background-color: var(--accent-brand); border-color: var(--accent-brand); color: #FFFDF8;'
+								: 'background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-muted);'}
+						>
+							{label}
+						</button>
+					{/each}
+				</div>
+				{#if newMode !== 'blank'}
+					<textarea
+						rows="2"
+						bind:value={newPayload}
+						placeholder={newMode === 'fen' ? 'Paste FEN...' : 'Paste PGN...'}
+						class="w-full resize-none rounded-md border px-2 py-1 font-mono text-[11px]"
+						style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
+					></textarea>
+				{/if}
+				<button
+					type="submit"
+					class="bv-btn w-full rounded-md px-2.5 py-1 text-xs font-semibold text-[#FFFDF8] cursor-pointer"
+					style="background-color: var(--accent-action);"
+				>
+					Create Chapter
+				</button>
+			</form>
+		{/if}
+
+		<div class="max-h-40 space-y-1 overflow-y-auto">
+			{#each chapters as chapter, idx (chapter.id)}
+				{@const isActive = chapter.id === activeChapterId}
+				<button
+					type="button"
+					onclick={() => onSelectChapter(chapter.id)}
+					class="flex w-full items-center gap-2 rounded-md border px-2.5 py-1.5 text-left text-xs font-medium cursor-pointer"
+					style={isActive
+						? 'background-color: var(--accent-action); border-color: var(--accent-action); color: #FFFDF8;'
+						: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}
+				>
+					<span class="shrink-0 font-mono text-[11px] opacity-80">{idx + 1}.</span>
+					<span class="truncate">{chapter.title}</span>
+				</button>
+			{/each}
+		</div>
+	</div>
+
+	<div class="space-y-2 border-t pt-3" style="border-color: var(--border-subtle);">
+		<div class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide" style="color: var(--text-muted);">
+			<Users class="h-3.5 w-3.5" aria-hidden="true" />
+			<span>Participants ({participants.length})</span>
+		</div>
+
+		{#if participants.length === 0}
+			<p class="text-xs" style="color: var(--text-muted);">
+				Waiting for live socket presence...
+			</p>
+		{:else}
+			<ul class="max-h-52 space-y-1.5 overflow-y-auto">
+				{#each participants as participant (participant.actorId)}
+					<ParticipantLockRow
+						{participant}
+						isSelf={participant.actorId === selfActorId}
+						{isCoach}
+						canEditName={canEditName && participant.actorId === selfActorId}
+						{roomSettings}
+						override={studentOverrides?.[participant.actorId]}
+						{onRenameGuest}
+						{onSetOverride}
+					/>
+				{/each}
+			</ul>
+		{/if}
+	</div>
+
+	<ClassroomChatBox messages={chat} {canChat} {frozen} {roomEnded} {onSendChat} />
+</aside>

@@ -1,6 +1,15 @@
 import type {
+	BoardAnnotations,
+	EvalGlyph,
+	MoveGlyph,
+	NicheGlyph,
+	PromotionPiece
+} from '$lib/chess/types';
+import type { ClassroomSettings } from '$lib/types/db';
+import type {
 	ClientLiveFrame,
 	LiveParticipant,
+	ParticipantPermissionsOverride,
 	ProjectedRoomState,
 	ServerLiveFrame
 } from '$lib/types/live';
@@ -21,6 +30,7 @@ export class ClassroomSocketClient {
 	participants = $state<LiveParticipant[]>([]);
 	self = $state<LiveParticipant | null>(null);
 	roomState = $state<ProjectedRoomState | null>(null);
+	lastSyncPulse = $state<{ chapterId: string; nodeId: string; issuedAt: number } | null>(null);
 	latencyMs = $state<number | null>(null);
 	lastError = $state<string | null>(null);
 
@@ -48,10 +58,80 @@ export class ClassroomSocketClient {
 
 	updateGuestName(displayName: string): void {
 		const trimmed = displayName.trim().slice(0, 32);
-		if (!trimmed) {
-			return;
-		}
+		if (!trimmed) return;
 		this.#send({ type: 'update_guest_name', displayName: trimmed });
+	}
+
+	toggleRaiseHand(): void {
+		this.#send({ type: 'toggle_raise_hand' });
+	}
+
+	sendChat(text: string): void {
+		const trimmed = text.trim().slice(0, 500);
+		if (!trimmed) return;
+		this.#send({ type: 'send_chat', text: trimmed });
+	}
+
+	selectChapter(chapterId: string): void {
+		this.#send({ type: 'select_chapter', chapterId });
+	}
+
+	addLiveChapter(title: string, mode: 'blank' | 'fen' | 'pgn', payload?: string): void {
+		this.#send({ type: 'add_live_chapter', title, mode, payload });
+	}
+
+	playMove(chapterId: string, from: string, to: string, promotion?: PromotionPiece): void {
+		this.#send({ type: 'play_move', chapterId, from, to, promotion });
+	}
+
+	navigateNode(chapterId: string, nodeId: string): void {
+		this.#send({ type: 'navigate_node', chapterId, nodeId });
+	}
+
+	setAnnotations(chapterId: string, nodeId: string, annotations: BoardAnnotations): void {
+		this.#send({ type: 'set_annotations', chapterId, nodeId, annotations });
+	}
+
+	setGlyphsOrComment(
+		chapterId: string,
+		nodeId: string,
+		patch: {
+			glyph?: MoveGlyph | null;
+			evalGlyph?: EvalGlyph | null;
+			nicheGlyph?: NicheGlyph | null;
+			comment?: string | null;
+			commentLabel?: string | null;
+		}
+	): void {
+		this.#send({ type: 'set_glyphs_or_comment', chapterId, nodeId, ...patch });
+	}
+
+	freeEditFen(chapterId: string, fen: string): void {
+		this.#send({ type: 'free_edit_fen', chapterId, fen });
+	}
+
+	updateRoomSettings(settings: Partial<ClassroomSettings>, globalFreeze?: boolean): void {
+		this.#send({ type: 'update_room_settings', settings, globalFreeze });
+	}
+
+	setStudentOverride(
+		targetActorId: string,
+		override: ParticipantPermissionsOverride | null,
+		clearHand?: boolean
+	): void {
+		this.#send({ type: 'set_student_override', targetActorId, override, clearHand });
+	}
+
+	syncEveryoneToCoach(): void {
+		this.#send({ type: 'sync_everyone_to_coach' });
+	}
+
+	endSession(): void {
+		this.#send({ type: 'end_session' });
+	}
+
+	reopenSession(): void {
+		this.#send({ type: 'reopen_session' });
 	}
 
 	disconnect(): void {
@@ -89,9 +169,7 @@ export class ClassroomSocketClient {
 		});
 
 		ws.addEventListener('message', (event) => {
-			if (typeof event.data !== 'string') {
-				return;
-			}
+			if (typeof event.data !== 'string') return;
 			this.#handleFrame(event.data);
 		});
 
@@ -155,15 +233,23 @@ export class ClassroomSocketClient {
 				this.roomState = frame.state;
 				return;
 			}
-			if (frame.type === 'chat_message' && this.roomState) {
-				this.roomState = {
-					...this.roomState,
-					chat: [...this.roomState.chat, frame.message].slice(-100)
+			if (frame.type === 'sync_pulse') {
+				this.lastSyncPulse = {
+					chapterId: frame.chapterId,
+					nodeId: frame.nodeId,
+					issuedAt: frame.issuedAt
 				};
 				return;
 			}
 			if (frame.type === 'presence_sync') {
 				this.participants = frame.participants;
+				return;
+			}
+			if (frame.type === 'chat_message' && this.roomState) {
+				this.roomState = {
+					...this.roomState,
+					chat: [...this.roomState.chat, frame.message].slice(-100)
+				};
 				return;
 			}
 			if (frame.type === 'pong') {

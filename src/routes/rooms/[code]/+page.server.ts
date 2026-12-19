@@ -9,8 +9,11 @@ import {
 	signGuestCookie
 } from '$lib/server/auth/guest';
 import { getDb } from '$lib/server/db/client';
+import { projectStateForActor } from '$lib/server/do/classroomState';
+import { hydrateRoomStateFromD1 } from '$lib/server/do/persistence';
 import { canAccessClassroom, resolveRoleInRoom } from '$lib/server/rooms/access';
 import { resolveClassroomByJoinCode } from '$lib/server/rooms/joinCode';
+import { getLessonNote } from '$lib/server/rooms/notesAndClone';
 import type { RoomActor } from '$lib/types/auth';
 
 export const load: PageServerLoad = async ({ params, platform, locals, cookies, url }) => {
@@ -46,6 +49,16 @@ export const load: PageServerLoad = async ({ params, platform, locals, cookies, 
 		}
 	}
 
+	const roleInRoom = resolveRoleInRoom(classroom, actor);
+	const hydrated = await hydrateRoomStateFromD1(db, classroom.id);
+	if (!hydrated) {
+		throw error(404, 'Classroom state could not be loaded.');
+	}
+
+	const initialState = projectStateForActor(hydrated, actor.id, roleInRoom);
+	const initialNote =
+		actor.kind === 'user' ? (await getLessonNote(db, classroom.id, actor.id)).contentMd : '';
+
 	return {
 		room: {
 			id: classroom.id,
@@ -56,6 +69,8 @@ export const load: PageServerLoad = async ({ params, platform, locals, cookies, 
 			visibility: classroom.visibility
 		},
 		actor,
-		roleInRoom: resolveRoleInRoom(classroom, actor)
+		roleInRoom,
+		initialState,
+		initialNote
 	};
 };
