@@ -6,18 +6,20 @@ import { describe, expect, it } from 'vitest';
 import { mapUserRow, parseJsonSafe } from './client';
 import type { UserRow } from '$lib/types/db';
 
-const MIGRATION_SQL = readFileSync('migrations/0001_initial_schema.sql', 'utf8');
+const MIGRATION_0001 = readFileSync('migrations/0001_initial_schema.sql', 'utf8');
+const MIGRATION_0002 = readFileSync('migrations/0002_collections_and_homework_v2.sql', 'utf8');
 const SEED_SQL = readFileSync('scripts/seed-local.sql', 'utf8');
 
 function createTestDb(): DatabaseSync {
 	const db = new DatabaseSync(':memory:');
 	db.exec('PRAGMA foreign_keys = ON;');
-	db.exec(MIGRATION_SQL);
+	db.exec(MIGRATION_0001);
+	db.exec(MIGRATION_0002);
 	return db;
 }
 
 describe('D1 Schema v1 & Local Seed', () => {
-	it('creates all 12 expected tables', () => {
+	it('creates all 16 expected tables', () => {
 		const db = createTestDb();
 		const tables = db
 			.prepare(
@@ -30,13 +32,17 @@ describe('D1 Schema v1 & Local Seed', () => {
 			'classroom_invites',
 			'classroom_participants_history',
 			'classrooms',
+			'coach_homework_library',
 			'coach_students',
+			'connection_requests',
 			'external_ratings_cache',
 			'favorited_games',
 			'friendships',
 			'homework_assignments',
 			'lesson_notes',
+			'saved_studies',
 			'sessions',
+			'study_folders',
 			'users'
 		]);
 	});

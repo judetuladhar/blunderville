@@ -1,12 +1,17 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
+import { ensureUserConnectCode } from '$lib/server/auth/connectCode';
 import { requireAdmin, requireCoach } from '$lib/server/auth/guards';
 import {
+	adminLinkCoachStudent,
 	createCoachAccount,
 	createStudentAccount,
-	resetStudentPassword
+	requestConnectionByCode,
+	resetStudentPassword,
+	setUserCoachRole,
+	unlinkStudentFromCoach
 } from '$lib/server/auth/provisioning';
-import { getAllCoaches, getManagedStudents } from '$lib/server/dashboard/queries';
+import { getAllUsersForAdmin, getManagedStudents } from '$lib/server/dashboard/queries';
 import { getDb } from '$lib/server/db/client';
 import { AuthServiceError } from '$lib/types/auth';
 
@@ -16,16 +21,20 @@ export const load: PageServerLoad = async ({ locals, platform }) => {
 	}
 	const actor = requireCoach(locals);
 	const db = getDb(platform);
+	const user = { ...actor };
+	if (!user.connectCode) {
+		user.connectCode = await ensureUserConnectCode(db, user.id);
+	}
 
-	const [students, coaches] = await Promise.all([
-		getManagedStudents(db, actor),
-		actor.roles.isAdmin ? getAllCoaches(db) : Promise.resolve([])
+	const [students, allUsers] = await Promise.all([
+		getManagedStudents(db, user),
+		user.roles.isAdmin ? getAllUsersForAdmin(db) : Promise.resolve([])
 	]);
 
 	return {
-		user: actor,
+		user,
 		students,
-		coaches
+		allUsers
 	};
 };
 
@@ -92,6 +101,47 @@ export const actions: Actions = {
 		}
 	},
 
+	unlinkStudent: async ({ request, locals, platform }) => {
+		if (!locals.user) {
+			throw redirect(302, '/');
+		}
+		const actor = requireCoach(locals);
+		const db = getDb(platform);
+		const formData = await request.formData();
+		const coachId = String(formData.get('coachId') ?? actor.id).trim();
+		const studentId = String(formData.get('studentId') ?? '').trim();
+
+		try {
+			await unlinkStudentFromCoach(db, actor, coachId, studentId);
+			return { section: 'link' as const, success: 'Student unlinked from roster.' };
+		} catch (err) {
+			if (err instanceof AuthServiceError) {
+				return fail(err.status, { section: 'link' as const, error: err.message });
+			}
+			throw err;
+		}
+	},
+
+	linkByCode: async ({ request, locals, platform }) => {
+		if (!locals.user) {
+			throw redirect(302, '/');
+		}
+		const actor = requireCoach(locals);
+		const db = getDb(platform);
+		const formData = await request.formData();
+		const code = String(formData.get('connectCode') ?? '');
+
+		try {
+			await requestConnectionByCode(db, actor, code, 'coach_student');
+			return { section: 'link' as const, success: 'Coach-student connection request sent.' };
+		} catch (err) {
+			if (err instanceof AuthServiceError) {
+				return fail(err.status, { section: 'link' as const, error: err.message });
+			}
+			throw err;
+		}
+	},
+
 	createCoach: async ({ request, locals, platform }) => {
 		if (!locals.user) {
 			throw redirect(302, '/');
@@ -117,6 +167,51 @@ export const actions: Actions = {
 					section: 'coach' as const,
 					error: err.message
 				});
+			}
+			throw err;
+		}
+	},
+
+	setCoachRole: async ({ request, locals, platform }) => {
+		if (!locals.user) {
+			throw redirect(302, '/');
+		}
+		const admin = requireAdmin(locals);
+		const db = getDb(platform);
+		const formData = await request.formData();
+		const targetUserId = String(formData.get('targetUserId') ?? '').trim();
+		const makeCoach = formData.get('makeCoach') === 'true';
+
+		try {
+			const updated = await setUserCoachRole(db, admin, targetUserId, makeCoach);
+			return {
+				section: 'admin' as const,
+				success: `${updated.displayName} coach role ${makeCoach ? 'enabled' : 'removed'}.`
+			};
+		} catch (err) {
+			if (err instanceof AuthServiceError) {
+				return fail(err.status, { section: 'admin' as const, error: err.message });
+			}
+			throw err;
+		}
+	},
+
+	adminLinkStudent: async ({ request, locals, platform }) => {
+		if (!locals.user) {
+			throw redirect(302, '/');
+		}
+		const admin = requireAdmin(locals);
+		const db = getDb(platform);
+		const formData = await request.formData();
+		const coachId = String(formData.get('coachId') ?? '').trim();
+		const studentId = String(formData.get('studentId') ?? '').trim();
+
+		try {
+			await adminLinkCoachStudent(db, admin, coachId, studentId);
+			return { section: 'admin' as const, success: 'Coach-student link assigned.' };
+		} catch (err) {
+			if (err instanceof AuthServiceError) {
+				return fail(err.status, { section: 'admin' as const, error: err.message });
 			}
 			throw err;
 		}

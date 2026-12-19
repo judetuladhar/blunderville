@@ -7,10 +7,12 @@
 	let {
 		mode,
 		assignments,
+		totalActiveCount,
 		coachSummary
 	}: {
 		mode: 'coach' | 'student';
 		assignments: HomeworkAssignmentRow[];
+		totalActiveCount: number;
 		coachSummary: CoachHomeworkSummary;
 	} = $props();
 
@@ -21,8 +23,6 @@
 		blunderville_game: 'Game',
 		external: 'Link'
 	};
-
-	const SLOTS = [0, 1, 2, 3] as const;
 </script>
 
 {#if mode === 'student'}
@@ -36,13 +36,22 @@
 				<BookMarked class="h-5 w-5" style="color: var(--accent-action);" aria-hidden="true" />
 				<h2 class="text-base font-semibold" style="color: var(--text-primary);">Homework</h2>
 			</div>
-			<span class="text-xs" style="color: var(--text-muted);">Coach pinned</span>
+			{#if totalActiveCount > 4}
+				<a
+					href="/homework"
+					class="bv-btn rounded-md border px-2 py-0.5 text-xs font-medium"
+					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent-action);"
+				>
+					View All ({totalActiveCount})
+				</a>
+			{:else}
+				<span class="text-xs" style="color: var(--text-muted);">Coach pinned</span>
+			{/if}
 		</div>
 
-		<div class="mt-3 grid grid-cols-2 gap-2">
-			{#each SLOTS as slotIdx (slotIdx)}
-				{@const item = assignments[slotIdx]}
-				{#if item}
+		{#if assignments.length > 0}
+			<div class="mt-3 grid grid-cols-2 gap-2">
+				{#each assignments.slice(0, 4) as item (item.id)}
 					{@const safeLink = sanitizeHomeworkHref(item.url)}
 					{#if safeLink}
 						<a
@@ -78,16 +87,13 @@
 							<p class="mt-2 line-clamp-2 text-xs" style="color: var(--text-muted);">{item.title}</p>
 						</div>
 					{/if}
-				{:else}
-					<div
-						class="flex items-center justify-center rounded-md border border-dashed p-2.5 text-center text-[11px]"
-						style="border-color: var(--border-subtle); color: var(--text-muted);"
-					>
-						Empty slot
-					</div>
-				{/if}
-			{/each}
-		</div>
+				{/each}
+			</div>
+		{:else}
+			<p class="mt-4 text-xs" style="color: var(--text-muted);">
+				No active homework assigned yet.
+			</p>
+		{/if}
 	</section>
 {:else}
 	<a

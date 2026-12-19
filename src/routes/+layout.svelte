@@ -8,6 +8,14 @@
 	$effect(() => {
 		themeStore.init();
 	});
+
+	function handlePageShow(event: PageTransitionEvent): void {
+		if (event.persisted) {
+			window.location.reload();
+		}
+	}
 </script>
+
+<svelte:window onpageshow={handlePageShow} />
 
 {@render children()}

@@ -60,6 +60,7 @@ export function mapUserRow(row: UserRow): User {
 		id: row.id,
 		username: row.username,
 		displayName: row.display_name,
+		connectCode: row.connect_code ?? null,
 		roles: {
 			isAdmin: row.is_admin === 1,
 			isCoach: row.is_coach === 1,
