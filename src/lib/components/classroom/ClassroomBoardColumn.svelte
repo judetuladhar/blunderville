@@ -121,9 +121,9 @@
 	}
 </script>
 
-<section class="flex min-w-0 flex-col items-center gap-3">
-	<div class={`flex w-full flex-col items-start gap-2.5 md:flex-row ${activeFreeEdit ? 'md:w-[688px]' : 'md:w-[520px]'}`}>
-		<div class={`flex w-full flex-1 items-stretch gap-2 ${activeFreeEdit ? 'md:w-[518px]' : 'md:w-[520px]'}`}>
+<section class="relative z-20 flex min-w-0 flex-col items-center gap-3 overflow-visible">
+	<div class="relative w-full overflow-visible md:w-[520px]">
+		<div class="flex w-full items-stretch gap-2">
 			{#if evalWhitePct !== null}
 				<div
 					aria-label="Evaluation bar"
@@ -179,7 +179,7 @@
 		</div>
 
 		{#if activeFreeEdit}
-			<div class="w-full md:w-40 md:shrink-0">
+			<div class="mt-2 w-full md:absolute md:left-full md:top-0 md:z-30 md:ml-2.5 md:mt-0 md:w-44">
 				<FreeEditPalette
 					{fen}
 					brush={freeEditBrush}
@@ -198,7 +198,7 @@
 	</div>
 
 	<div
-		class={`flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 shadow-sm ${activeFreeEdit ? 'md:w-[688px]' : 'md:w-[520px]'}`}
+		class="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 shadow-sm md:w-[520px]"
 		style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 	>
 		<div class="flex items-center gap-1">
@@ -251,7 +251,7 @@
 
 	{#if isCoach && !roomEnded}
 		<div
-			class={`flex w-full flex-wrap items-center gap-1.5 rounded-lg border px-3 py-2 text-[11px] ${activeFreeEdit ? 'md:w-[688px]' : 'md:w-[520px]'}`}
+			class="flex w-full flex-wrap items-center gap-1.5 rounded-lg border px-3 py-2 text-[11px] md:w-[520px]"
 			style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 		>
 			<span class="mr-1 font-bold uppercase tracking-wide" style="color: var(--text-muted);">

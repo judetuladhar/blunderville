@@ -222,7 +222,8 @@ describe('Auth, Sessions, Provisioning, Guest & JoinCode', () => {
 		// Tampering with payload or signature fails verification
 		const [payload, sig] = signed.split('.');
 		expect(await verifyGuestCookie(`${payload}x.${sig}`, secret)).toBeNull();
-		expect(await verifyGuestCookie(`${payload}.${sig.slice(0, -1)}A`, secret)).toBeNull();
+		const flippedChar = sig.endsWith('A') ? 'B' : 'A';
+		expect(await verifyGuestCookie(`${payload}.${sig.slice(0, -1)}${flippedChar}`, secret)).toBeNull();
 		expect(await verifyGuestCookie(signed, 'wrong-secret-000000')).toBeNull();
 
 		// Production requires AUTH_SECRET

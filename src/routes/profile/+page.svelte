@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { ExternalLink, Lock, Settings } from '@lucide/svelte';
+	import { Lock, Settings } from '@lucide/svelte';
 	import PageShellHeader from '$lib/components/layout/PageShellHeader.svelte';
 	import CoachConsentCard from '$lib/components/profile/CoachConsentCard.svelte';
 	import ExternalTelemetryPanel from '$lib/components/profile/ExternalTelemetryPanel.svelte';
@@ -86,15 +86,6 @@
 					</div>
 				{/if}
 
-				<a
-					href={`/profile/${data.user.username}`}
-					class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold"
-					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
-				>
-					<span>Public View</span>
-					<ExternalLink class="h-3.5 w-3.5" aria-hidden="true" />
-				</a>
-
 				<button
 					type="button"
 					onclick={() => (editOpen = !editOpen)}
@@ -103,7 +94,7 @@
 					style="background-color: var(--accent-action);"
 				>
 					<Settings class="h-3.5 w-3.5" aria-hidden="true" />
-					<span>{editOpen ? 'Close Settings' : 'Edit Profile & Settings'}</span>
+					<span>{editOpen ? 'Close Settings' : 'Edit Profile'}</span>
 				</button>
 			</div>
 		</section>

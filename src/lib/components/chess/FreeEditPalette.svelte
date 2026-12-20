@@ -99,7 +99,7 @@
 </script>
 
 <div
-	class="w-full rounded-lg border p-2.5 space-y-2 shadow-sm md:w-40"
+	class="w-full rounded-lg border p-2.5 space-y-2 shadow-lg md:w-44"
 	style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 >
 	<div class="flex items-center justify-between gap-1">
