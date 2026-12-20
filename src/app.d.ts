@@ -17,6 +17,7 @@ declare global {
 				CLASSROOM_DO: DurableObjectNamespace;
 				ASSETS: Fetcher;
 				AUTH_SECRET?: string;
+				GUEST_SIGNING_SECRET?: string;
 			};
 			ctx: ExecutionContext;
 			caches: CacheStorage;

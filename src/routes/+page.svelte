@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Check, Copy } from '@lucide/svelte';
+	import { Check, Copy, Play } from '@lucide/svelte';
 	import ArchedWordmark from '$lib/components/brand/ArchedWordmark.svelte';
 	import SmileyBishop from '$lib/components/brand/SmileyBishop.svelte';
 	import EntryCard, { type EntryFormState } from '$lib/components/landing/EntryCard.svelte';
@@ -40,6 +40,20 @@
 				</div>
 				<ArchedWordmark class="mb-3" />
 				<EntryCard {form} />
+
+				<div class="mt-4 flex flex-col items-center gap-1 text-center">
+					<a
+						href="/demo"
+						class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-3.5 py-1.5 text-xs font-semibold shadow-sm"
+						style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
+					>
+						<Play class="h-3.5 w-3.5" style="color: var(--accent-action);" aria-hidden="true" />
+						<span>Try Interactive Demo</span>
+					</a>
+					<span class="text-[11px]" style="color: var(--text-muted);">
+						Explore Coach and Student controls with no login required
+					</span>
+				</div>
 			</div>
 
 			<div class="hidden lg:block" aria-hidden="true"></div>

@@ -22,4 +22,4 @@
 
 ## Stage 4: Hardening, Sensory Polish & Launch
 - [x] **4.1 Tactile & Visual Polish:** Move/capture/check audio, custom smiley-bishop SVG polish, board/piece theme hooks, spotlight `?` tutorial & sandbox demo, tablet/desktop responsive tuning.
-- [ ] **4.2 Resilience & Security Audit:** Reconnect/hibernation stress tests, rate limiting on auth/eval/join codes, PGN + Markdown note exports, production Cloudflare deployment.
+- [x] **4.2 Resilience & Security Audit:** Reconnect/hibernation stress tests, rate limiting on auth/eval/join codes, PGN + Markdown note exports, production Cloudflare deployment.

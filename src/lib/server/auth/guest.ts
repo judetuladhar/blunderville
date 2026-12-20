@@ -11,14 +11,20 @@ const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
 
 export function resolveAuthSecret(platform: App.Platform | undefined, isDev: boolean): string {
-	const configured = platform?.env?.AUTH_SECRET?.trim();
-	if (configured && configured.length >= 16) {
-		return configured;
+	const primary = platform?.env?.AUTH_SECRET?.trim();
+	if (primary && primary.length >= 16) {
+		return primary;
+	}
+	const fallback = platform?.env?.GUEST_SIGNING_SECRET?.trim();
+	if (fallback && fallback.length >= 16) {
+		return fallback;
 	}
 	if (isDev) {
 		return DEV_FALLBACK_AUTH_SECRET;
 	}
-	throw new Error('AUTH_SECRET environment secret is required in non-dev environments.');
+	throw new Error(
+		'AUTH_SECRET (or GUEST_SIGNING_SECRET) environment secret (>= 16 chars) is required in non-dev environments.'
+	);
 }
 
 export function generateGuestNickname(): string {

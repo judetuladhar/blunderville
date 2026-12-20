@@ -35,6 +35,33 @@ export function shouldPreventCaching(pathname: string, hasAuthOrGuestCookie: boo
 	);
 }
 
+export function applySecurityHeaders(response: Response, preventCaching: boolean): Response {
+	if (response.status === 101) {
+		return response;
+	}
+
+	const headers = new Headers(response.headers);
+	headers.set('X-Content-Type-Options', 'nosniff');
+	headers.set('X-Frame-Options', 'DENY');
+	headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+	if (preventCaching) {
+		headers.set('Cache-Control', 'private, no-store, must-revalidate');
+		const existingVary = headers.get('Vary');
+		if (!existingVary) {
+			headers.set('Vary', 'Cookie');
+		} else if (!existingVary.toLowerCase().includes('cookie')) {
+			headers.set('Vary', `${existingVary}, Cookie`);
+		}
+	}
+
+	return new Response(response.body, {
+		status: response.status,
+		statusText: response.statusText,
+		headers
+	});
+}
+
 export const handle: Handle = async ({ event, resolve }) => {
 	event.locals = {
 		user: null,
@@ -80,21 +107,5 @@ export const handle: Handle = async ({ event, resolve }) => {
 		return response;
 	}
 
-	if (shouldPreventCaching(event.url.pathname, hasAnyCookie)) {
-		const headers = new Headers(response.headers);
-		headers.set('Cache-Control', 'private, no-store, must-revalidate');
-		const existingVary = headers.get('Vary');
-		if (!existingVary) {
-			headers.set('Vary', 'Cookie');
-		} else if (!existingVary.toLowerCase().includes('cookie')) {
-			headers.set('Vary', `${existingVary}, Cookie`);
-		}
-		return new Response(response.body, {
-			status: response.status,
-			statusText: response.statusText,
-			headers
-		});
-	}
-
-	return response;
+	return applySecurityHeaders(response, shouldPreventCaching(event.url.pathname, hasAnyCookie));
 };
