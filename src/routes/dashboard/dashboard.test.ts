@@ -20,6 +20,7 @@ const MIGRATION_0001 = readFileSync('migrations/0001_initial_schema.sql', 'utf8'
 const MIGRATION_0002 = readFileSync('migrations/0002_collections_and_homework_v2.sql', 'utf8');
 const MIGRATION_0003 = readFileSync('migrations/0003_profile_consent_and_elo.sql', 'utf8');
 const MIGRATION_0004 = readFileSync('migrations/0004_guardian_and_recovery.sql', 'utf8');
+const MIGRATION_0005 = readFileSync('migrations/0005_homework_completion.sql', 'utf8');
 const SEED_SQL = readFileSync('scripts/seed-local.sql', 'utf8');
 
 function createTestEnv(): { platform: App.Platform; sqlite: DatabaseSync } {
@@ -29,6 +30,7 @@ function createTestEnv(): { platform: App.Platform; sqlite: DatabaseSync } {
 	sqlite.exec(MIGRATION_0002);
 	sqlite.exec(MIGRATION_0003);
 	sqlite.exec(MIGRATION_0004);
+	sqlite.exec(MIGRATION_0005);
 	sqlite.exec(SEED_SQL);
 
 	const makeStmt = (sql: string, bound: SQLInputValue[] = []) => ({
@@ -121,7 +123,7 @@ describe('Dashboard Bento queries, actions, homework links & roster', () => {
 		expect(homework.items.map((h) => h.slot_order)).toEqual([0, 1, 2, 3]);
 
 		const coachHw = await getCoachHomeworkSummary(db, 'user_coach_jude');
-		expect(coachHw).toEqual({ managedStudentCount: 1, assignedCount: 4 });
+		expect(coachHw).toEqual({ managedStudentCount: 1, assignedCount: 4, libraryCount: 1 });
 	});
 
 	it('handles dashboard acceptInvite, dismissInvite, and joinCode actions', async () => {
