@@ -9,6 +9,7 @@ import {
 } from './boardGeometry';
 import { formatSan, uciPvToSan } from './notation';
 import { getPieceSvg, PIECE_SETS } from './pieces';
+import { validatePositionForEngine } from './positionValidator';
 import {
 	clearBoardFen,
 	deriveEnPassantFromLastMove,
@@ -334,5 +335,62 @@ describe('Milestone 2.2.1: Rich NAGs, Labeled Comments & Advanced Free-Edit FEN'
 			expect(svg.startsWith('<svg ')).toBe(true);
 			expect(svg).toContain('viewBox=');
 		}
+	});
+
+	it('preserves PGN player/event/timecontrol headers and extracts [%clk] cleanly', () => {
+		const rawPgn = [
+			'[Event "Titled Tuesday"]',
+			'[White "Hikaru"]',
+			'[Black "Magnus"]',
+			'[WhiteElo "2950"]',
+			'[BlackElo "2980"]',
+			'[TimeControl "180+1"]',
+			'',
+			'1. e4 {[%clk 0:02:59]} e5 {[%clk 0:02:58] [Mainline] Solid reply} *'
+		].join('\n');
+
+		const imported = importPgn(rawPgn);
+		expect(imported.headers).toMatchObject({
+			event: 'Titled Tuesday',
+			white: 'Hikaru',
+			black: 'Magnus',
+			whiteElo: '2950',
+			blackElo: '2980',
+			timeControl: '180+1'
+		});
+
+		const e4 = imported.nodes[imported.nodes[imported.rootId].childrenIds[0]];
+		const e5 = imported.nodes[e4.childrenIds[0]];
+		expect(e4.clock).toBe('0:02:59');
+		expect(e4.comment).toBeUndefined();
+		expect(e5.clock).toBe('0:02:58');
+		expect(e5.commentLabel).toBe('Mainline');
+		expect(e5.comment).toBe('Solid reply');
+
+		const exported = exportPgn(imported);
+		expect(exported).toContain('[White "Hikaru"]');
+		expect(exported).toContain('[%clk 0:02:59]');
+	});
+
+	it('validates Free-Edit positions for engine eval including 5 h-pawns and 4 light-squared bishops', () => {
+		// Unusual Free-Edit material counts must be evaluable
+		expect(
+			validatePositionForEngine('4k3/7P/7P/7P/7P/7P/8/4K3 w - - 0 1')
+		).toEqual({ valid: true });
+		expect(
+			validatePositionForEngine('4k3/8/8/8/8/8/B1B5/4KB1B w - - 0 1')
+		).toEqual({ valid: true });
+
+		// Missing king, touching kings, rank-1/8 pawn, and non-moving side in check fail cleanly
+		expect(validatePositionForEngine('8/8/8/8/8/8/8/4K3 w - - 0 1').valid).toBe(false);
+		expect(validatePositionForEngine('8/8/8/4k3/4K3/8/8/8 w - - 0 1')).toEqual({
+			valid: false,
+			reason: 'Kings cannot touch'
+		});
+		expect(validatePositionForEngine('4k2P/8/8/8/8/8/8/4K3 w - - 0 1')).toEqual({
+			valid: false,
+			reason: 'Pawns cannot be on Rank 1 or Rank 8'
+		});
+		expect(validatePositionForEngine('4k3/8/8/8/8/8/4R3/4K3 w - - 0 1').valid).toBe(false);
 	});
 });

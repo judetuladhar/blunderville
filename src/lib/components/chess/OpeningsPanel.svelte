@@ -1,10 +1,18 @@
 <script lang="ts">
 	import { BookOpen, Lock } from '@lucide/svelte';
 	import { parseFenTurn } from '$lib/chess/fen';
-	import { fetchMastersOpening, type MastersResponse } from '$lib/chess/mastersClient';
+	import {
+		DEFAULT_EXPLORER_FILTERS,
+		fetchMastersOpening,
+		type ExplorerFilters,
+		type MastersResponse
+	} from '$lib/chess/mastersClient';
 	import { formatSan } from '$lib/chess/notation';
+	import OpeningsFilterPopover from '$lib/components/chess/OpeningsFilterPopover.svelte';
 	import SanText from '$lib/components/chess/SanText.svelte';
 	import { preferences } from '$lib/stores/preferences.svelte';
+
+	const TOKEN_STORAGE_KEY = 'bv_lichess_explorer_token';
 
 	let {
 		fen,
@@ -20,8 +28,30 @@
 		onPlayUci?: (uci: string) => void;
 	} = $props();
 
+	let filters = $state<ExplorerFilters>({ ...DEFAULT_EXPLORER_FILTERS });
+	let clientToken = $state('');
 	let loading = $state(false);
 	let result = $state<MastersResponse | null>(null);
+
+	$effect(() => {
+		if (typeof window === 'undefined') return;
+		try {
+			const saved = window.localStorage.getItem(TOKEN_STORAGE_KEY);
+			if (saved && !clientToken) clientToken = saved;
+		} catch {
+			// Ignore storage errors
+		}
+	});
+
+	$effect(() => {
+		if (typeof window === 'undefined') return;
+		try {
+			if (clientToken.trim()) window.localStorage.setItem(TOKEN_STORAGE_KEY, clientToken.trim());
+			else window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+		} catch {
+			// Ignore storage errors
+		}
+	});
 
 	function totalGames(w: number, d: number, b: number): number {
 		return Math.max(1, w + d + b);
@@ -35,6 +65,14 @@
 		const targetFen = fen;
 		const code = classroomCode;
 		const isLocked = locked;
+		const activeFilters: ExplorerFilters = {
+			db: filters.db,
+			ratings: [...filters.ratings],
+			speeds: [...filters.speeds],
+			since: filters.since,
+			until: filters.until
+		};
+		const token = clientToken;
 
 		if (isLocked) {
 			loading = false;
@@ -47,6 +85,8 @@
 		const timer = setTimeout(() => {
 			void fetchMastersOpening(targetFen, {
 				classroomCode: code,
+				filters: activeFilters,
+				clientToken: token,
 				signal: controller.signal
 			})
 				.then((res) => {
@@ -91,16 +131,33 @@
 	</div>
 {:else}
 	<div class="space-y-3">
-		<div class="flex items-center justify-between gap-2">
+		<div class="flex flex-wrap items-center justify-between gap-2">
 			<div class="flex items-center gap-1.5 text-xs font-semibold" style="color: var(--text-primary);">
 				<BookOpen class="h-3.5 w-3.5" style="color: var(--accent-brand);" aria-hidden="true" />
-				<span>Masters Database</span>
+				<div class="inline-flex rounded-md border p-0.5 text-[11px]" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
+					{#each [['masters', 'Masters'], ['lichess', 'Lichess']] as [dbKey, label] (dbKey)}
+						<button
+							type="button"
+							onclick={() => (filters = { ...filters, db: dbKey as 'masters' | 'lichess' })}
+							class="rounded-md px-2 py-0.5 font-semibold cursor-pointer"
+							style={filters.db === dbKey
+								? 'background-color: var(--bg-card); color: var(--text-primary);'
+								: 'color: var(--text-muted);'}
+						>
+							{label}
+						</button>
+					{/each}
+				</div>
 			</div>
-			{#if result?.status === 'ok'}
-				<span class="text-[11px]" style="color: var(--text-muted);">
-					{(result.white + result.draws + result.black).toLocaleString()} games
-				</span>
-			{/if}
+
+			<div class="flex items-center gap-2">
+				{#if result?.status === 'ok'}
+					<span class="text-[11px]" style="color: var(--text-muted);">
+						{(result.white + result.draws + result.black).toLocaleString()} games
+					</span>
+				{/if}
+				<OpeningsFilterPopover bind:filters bind:clientToken />
+			</div>
 		</div>
 
 		{#if loading}
@@ -112,33 +169,19 @@
 					></div>
 				{/each}
 			</div>
-		{:else if result?.status === 'illegal_fen'}
-			<p
-				class="rounded-md border px-3 py-2 text-xs"
-				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);"
-			>
-				Custom / Kingless FEN: openings lookup requires a legal chess position.
-			</p>
-		{:else if !result || result.status !== 'ok'}
-			<p
-				class="rounded-md border px-3 py-2 text-xs"
-				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);"
-			>
-				{result?.error ?? 'Masters database unavailable for this position.'}
-			</p>
-		{:else if result.moves.length === 0}
-			<p
-				class="rounded-md border px-3 py-2 text-xs"
-				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);"
-			>
-				No master games recorded from this position.
-			</p>
-		{:else}
-			{@const grandTotal = totalGames(result.white, result.draws, result.black)}
-			<div class="flex h-2 w-full overflow-hidden rounded-md border" style="border-color: var(--border-subtle);">
-				<div style={`width: ${pct(result.white, grandTotal)}; background-color: #FFFDF8;`}></div>
-				<div style={`width: ${pct(result.draws, grandTotal)}; background-color: #9CA3AF;`}></div>
-				<div style={`width: ${pct(result.black, grandTotal)}; background-color: #1E1B18;`}></div>
+		{:else if result?.status === 'ok' && result.moves.length > 0}
+			{@const total = totalGames(result.white, result.draws, result.black)}
+			<div class="space-y-1">
+				<div class="flex h-2.5 w-full overflow-hidden rounded-md border" style="border-color: var(--border-subtle);">
+					<div style={`width: ${pct(result.white, total)}; background-color: #FFFDF8;`} title="White wins"></div>
+					<div style={`width: ${pct(result.draws, total)}; background-color: #9CA3AF;`} title="Draws"></div>
+					<div style={`width: ${pct(result.black, total)}; background-color: #1E1B18;`} title="Black wins"></div>
+				</div>
+				<div class="flex justify-between text-[10px]" style="color: var(--text-muted);">
+					<span>White {pct(result.white, total)}</span>
+					<span>Draw {pct(result.draws, total)}</span>
+					<span>Black {pct(result.black, total)}</span>
+				</div>
 			</div>
 
 			<div class="space-y-1">
@@ -165,21 +208,14 @@
 					</button>
 				{/each}
 			</div>
-
-			{#if result.topGames.length > 0}
-				<div class="border-t pt-2" style="border-color: var(--border-subtle);">
-					<p class="mb-1 text-[11px] font-semibold uppercase" style="color: var(--text-muted);">
-						Top Master Games
-					</p>
-					<ul class="space-y-1 text-[11px]" style="color: var(--text-muted);">
-						{#each result.topGames.slice(0, 4) as game (game.id)}
-							<li class="truncate">
-								{game.white} vs {game.black} {game.year ? `(${game.year})` : ''}
-							</li>
-						{/each}
-					</ul>
-				</div>
-			{/if}
+		{:else if result?.status === 'auth_required'}
+			<p class="rounded-md border p-3 text-xs" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);">
+				{result.error}
+			</p>
+		{:else}
+			<p class="text-xs" style="color: var(--text-muted);">
+				{result?.error ?? 'No database games found for this position.'}
+			</p>
 		{/if}
 	</div>
 {/if}

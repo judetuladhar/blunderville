@@ -402,6 +402,7 @@ export interface SavedStudyRow {
 	user_id: string;
 	folder_id: string | null;
 	source_classroom_id: string | null;
+	is_recent?: SqlBool;
 	title: string;
 	description: string;
 	chapters_json: string;

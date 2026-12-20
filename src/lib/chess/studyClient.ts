@@ -9,6 +9,8 @@ export function toStudySummary(study: SavedStudyDetail): SavedStudySummary {
 	return {
 		id: study.id,
 		folderId: study.folderId,
+		collectionIds: study.collectionIds,
+		isRecent: study.isRecent,
 		sourceClassroomId: study.sourceClassroomId,
 		title: study.title,
 		description: study.description,

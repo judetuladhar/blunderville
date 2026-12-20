@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { Cpu, Eye, EyeOff, Lock } from '@lucide/svelte';
 	import { fetchPositionEval, type EvalLine, type EvalResponse } from '$lib/chess/evalClient';
+	import { computeWdlFromScore, evaluateLocalPosition } from '$lib/chess/localStockfish';
 	import { uciPvToSan } from '$lib/chess/notation';
+	import { validatePositionForEngine } from '$lib/chess/positionValidator';
 	import SanText from '$lib/components/chess/SanText.svelte';
 	import { preferences } from '$lib/stores/preferences.svelte';
 
@@ -18,9 +20,15 @@
 	} = $props();
 
 	let multiPv = $state(3);
+	let targetDepth = $state(16);
+	let localEngineEnabled = $state(true);
 	let showArrows = $state(true);
 	let loading = $state(false);
+	let engineSource = $state<'cloud' | 'local'>('cloud');
 	let result = $state<EvalResponse | null>(null);
+
+	let validation = $derived(validatePositionForEngine(fen));
+	let wdl = $derived(result?.status === 'ok' ? computeWdlFromScore(result.lines[0] ?? null) : null);
 
 	function formatScore(line: EvalLine): string {
 		if (typeof line.mate === 'number') {
@@ -37,10 +45,13 @@
 	$effect(() => {
 		const targetFen = fen;
 		const pvCount = multiPv;
+		const depthTarget = targetDepth;
+		const useLocal = localEngineEnabled;
 		const code = classroomCode;
 		const isLocked = locked;
+		const posCheck = validation;
 
-		if (isLocked) {
+		if (isLocked || !posCheck.valid) {
 			loading = false;
 			result = null;
 			onBestLineChange?.(null, false);
@@ -49,27 +60,58 @@
 
 		const controller = new AbortController();
 		loading = true;
+		engineSource = 'cloud';
+
 		const timer = setTimeout(() => {
-			void fetchPositionEval(targetFen, {
-				multiPv: pvCount,
-				classroomCode: code,
-				signal: controller.signal
-			})
-				.then((res) => {
+			void (async () => {
+				try {
+					const cloud = await fetchPositionEval(targetFen, {
+						multiPv: pvCount,
+						classroomCode: code,
+						signal: controller.signal
+					});
 					if (controller.signal.aborted) return;
-					result = res;
+
+					if (cloud.status === 'ok' && cloud.lines.length > 0) {
+						engineSource = 'cloud';
+						result = cloud;
+						loading = false;
+						onBestLineChange?.(cloud, showArrows);
+						return;
+					}
+
+					if (useLocal) {
+						engineSource = 'local';
+						const finalLocal = await evaluateLocalPosition(targetFen, {
+							multiPv: pvCount,
+							targetDepth: depthTarget,
+							signal: controller.signal,
+							onUpdate: (partial) => {
+								if (controller.signal.aborted) return;
+								result = partial;
+								onBestLineChange?.(partial, showArrows);
+							}
+						});
+						if (controller.signal.aborted) return;
+						result = finalLocal;
+						loading = false;
+						onBestLineChange?.(finalLocal.status === 'ok' ? finalLocal : null, showArrows);
+						return;
+					}
+
+					result = cloud;
 					loading = false;
-					onBestLineChange?.(res, showArrows);
-				})
-				.catch((err: unknown) => {
+					onBestLineChange?.(null, false);
+				} catch (err: unknown) {
 					if (controller.signal.aborted || (err instanceof Error && err.name === 'AbortError')) {
 						return;
 					}
 					loading = false;
 					result = { status: 'unavailable', lines: [], error: 'Evaluation request failed.' };
 					onBestLineChange?.(null, false);
-				});
-		}, 300);
+				}
+			})();
+		}, 250);
 
 		return () => {
 			clearTimeout(timer);
@@ -78,7 +120,7 @@
 	});
 
 	$effect(() => {
-		onBestLineChange?.(locked ? null : result, showArrows);
+		onBestLineChange?.(locked || !validation.valid ? null : result, showArrows);
 	});
 </script>
 
@@ -93,12 +135,23 @@
 			Engine evaluation is currently disabled for your view.
 		</p>
 	</div>
+{:else if !validation.valid}
+	<div
+		class="space-y-2 rounded-md border p-4 text-xs"
+		style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+	>
+		<div class="flex items-center gap-2 font-semibold" style="color: var(--text-primary);">
+			<span class="h-2 w-2 rounded-full" style="background-color: #d97706;"></span>
+			<span>Unevaluable position</span>
+		</div>
+		<p style="color: var(--text-muted);">{validation.reason}</p>
+	</div>
 {:else}
 	<div class="space-y-3">
 		<div class="flex flex-wrap items-center justify-between gap-2">
 			<div class="flex items-center gap-1.5 text-xs font-semibold" style="color: var(--text-primary);">
 				<Cpu class="h-3.5 w-3.5" style="color: var(--accent-brand);" aria-hidden="true" />
-				<span>Cloud Engine</span>
+				<span>{engineSource === 'local' ? 'Local Stockfish' : 'Cloud Engine'}</span>
 				{#if result?.depth}
 					<span class="font-mono text-[11px] font-normal" style="color: var(--text-muted);">
 						d{result.depth}
@@ -106,12 +159,11 @@
 				{/if}
 			</div>
 
-			<div class="flex items-center gap-1.5">
+			<div class="flex flex-wrap items-center gap-1.5">
 				<label class="flex items-center gap-1 text-[11px]" style="color: var(--text-muted);">
 					<span>Lines</span>
 					<select
 						bind:value={multiPv}
-						aria-label="Engine MultiPV lines"
 						class="rounded-md border px-1.5 py-0.5 text-xs"
 						style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
 					>
@@ -121,27 +173,65 @@
 					</select>
 				</label>
 
+				<label class="flex items-center gap-1 text-[11px]" style="color: var(--text-muted);">
+					<span>Depth</span>
+					<select
+						bind:value={targetDepth}
+						class="rounded-md border px-1.5 py-0.5 text-xs"
+						style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+					>
+						{#each [14, 16, 18, 20, 22] as d (d)}
+							<option value={d}>{d}</option>
+						{/each}
+					</select>
+				</label>
+
+				<button
+					type="button"
+					onclick={() => (localEngineEnabled = !localEngineEnabled)}
+					aria-pressed={localEngineEnabled}
+					class="bv-btn rounded-md border px-2 py-0.5 text-[11px] font-medium cursor-pointer"
+					style={localEngineEnabled
+						? 'background-color: var(--accent-action); border-color: var(--accent-action); color: #FFFDF8;'
+						: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);'}
+				>
+					Local: {localEngineEnabled ? 'On' : 'Off'}
+				</button>
+
 				<button
 					type="button"
 					onclick={() => (showArrows = !showArrows)}
 					aria-pressed={showArrows}
 					class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium cursor-pointer"
-					style={showArrows
-						? 'background-color: var(--accent-action); border-color: var(--accent-action); color: #FFFDF8;'
-						: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);'}
+					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
 				>
 					{#if showArrows}
 						<Eye class="h-3 w-3" aria-hidden="true" />
 					{:else}
 						<EyeOff class="h-3 w-3" aria-hidden="true" />
 					{/if}
-					<span>Arrow</span>
+					<span>Arrows</span>
 				</button>
 			</div>
 		</div>
 
-		{#if loading}
-			<div class="space-y-2" aria-label="Loading evaluation">
+		{#if wdl}
+			<div class="space-y-1">
+				<div class="flex justify-between text-[10px] font-mono" style="color: var(--text-muted);">
+					<span>W {wdl.winPct}%</span>
+					<span>D {wdl.drawPct}%</span>
+					<span>B {wdl.lossPct}%</span>
+				</div>
+				<div class="flex h-2 w-full overflow-hidden rounded-sm border" style="border-color: var(--border-subtle);">
+					<div style={`width: ${wdl.winPct}%; background-color: #FFFDF8;`}></div>
+					<div style={`width: ${wdl.drawPct}%; background-color: #9CA3AF;`}></div>
+					<div style={`width: ${wdl.lossPct}%; background-color: #1E1B18;`}></div>
+				</div>
+			</div>
+		{/if}
+
+		{#if loading && (!result || result.lines.length === 0)}
+			<div class="space-y-2" aria-label="Evaluating position">
 				{#each [1, 2, 3] as row (row)}
 					<div
 						class="h-8 animate-pulse rounded-md border"
@@ -149,25 +239,11 @@
 					></div>
 				{/each}
 			</div>
-		{:else if result?.status === 'illegal_fen'}
-			<p
-				class="rounded-md border px-3 py-2 text-xs"
-				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);"
-			>
-				Custom / Kingless FEN: engine evaluation requires both kings and a legal position.
-			</p>
-		{:else if !result || result.status !== 'ok' || result.lines.length === 0}
-			<p
-				class="rounded-md border px-3 py-2 text-xs"
-				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);"
-			>
-				{result?.error ?? 'Cloud evaluation unavailable for this position.'}
-			</p>
-		{:else}
+		{:else if result?.status === 'ok' && result.lines.length > 0}
 			<ul class="space-y-1.5">
-				{#each result.lines as line, idx (`${idx}-${line.pv[0] ?? ''}`)}
+				{#each result.lines as line, idx (idx)}
 					<li
-						class="flex items-baseline gap-2 rounded-md border px-2.5 py-1.5 text-xs"
+						class="flex items-start gap-2 rounded-md border px-2.5 py-1.5 text-xs"
 						style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
 					>
 						<span
@@ -182,6 +258,10 @@
 					</li>
 				{/each}
 			</ul>
+		{:else}
+			<p class="text-xs" style="color: var(--text-muted);">
+				{result?.error ?? 'No evaluation lines available for this position.'}
+			</p>
 		{/if}
 	</div>
 {/if}

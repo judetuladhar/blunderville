@@ -1,8 +1,25 @@
 import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getDb } from '$lib/server/db/client';
-import { createSavedStudy, StudyServiceError } from '$lib/server/studies/service';
+import {
+	createSavedStudy,
+	listUserFolders,
+	listUserStudies,
+	StudyServiceError
+} from '$lib/server/studies/service';
 import type { StudyChapter } from '$lib/types/studies';
+
+export const GET: RequestHandler = async ({ locals, platform }) => {
+	if (!locals.user) {
+		throw error(401, 'Authentication required.');
+	}
+	const db = getDb(platform);
+	const [collections, studies] = await Promise.all([
+		listUserFolders(db, locals.user.id),
+		listUserStudies(db, locals.user.id)
+	]);
+	return json({ collections, studies });
+};
 
 export const POST: RequestHandler = async ({ request, locals, platform }) => {
 	if (!locals.user) {
@@ -13,6 +30,8 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 		title?: string;
 		description?: string;
 		folderId?: string | null;
+		collectionIds?: string[];
+		isRecent?: boolean;
 		chapters?: StudyChapter[];
 	} = {};
 	try {
