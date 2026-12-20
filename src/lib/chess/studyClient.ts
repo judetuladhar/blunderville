@@ -1,7 +1,7 @@
 import { isEditableEventTarget } from '$lib/chess/boardGeometry';
 import { isValidBoardFen } from '$lib/chess/fen';
 import { createMoveTree } from '$lib/chess/moveTree';
-import { importPgn } from '$lib/chess/pgn';
+import { exportPgn, importPgn } from '$lib/chess/pgn';
 import { STARTING_FEN, type MoveTreeState } from '$lib/chess/types';
 import type { SavedStudyDetail, SavedStudySummary, StudyChapter, StudyFolderItem } from '$lib/types/studies';
 
@@ -200,4 +200,41 @@ export async function deleteFolderApi(id: string): Promise<boolean> {
 		body: JSON.stringify({ id })
 	});
 	return res.ok;
+}
+
+export function deriveDefaultPgnTitle(tree: MoveTreeState): string {
+	const moves: string[] = [];
+	let cur = tree.nodes[tree.rootId];
+	while (cur && cur.childrenIds.length > 0 && moves.length < 4) {
+		const next = tree.nodes[cur.childrenIds[0]];
+		if (!next || !next.san) break;
+		moves.push(next.san);
+		cur = next;
+	}
+	if (moves.length >= 2) {
+		const paired = moves
+			.map((san, idx) => (idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}. ${san}` : san))
+			.join(' ');
+		return `Analysis: ${paired}`;
+	}
+	return `Saved PGN ${new Date().toISOString().slice(0, 10)}`;
+}
+
+export function downloadStudyAsPgn(study: SavedStudyDetail): void {
+	if (typeof document === 'undefined') return;
+	const pgnText = study.chapters
+		.map((ch) => {
+			const header = `[Event "${study.title.replace(/"/g, "'")} - ${ch.title.replace(/"/g, "'")}"]`;
+			return `${header}\n${exportPgn(ch.moveTree)}`;
+		})
+		.join('\n\n');
+	const blob = new Blob([pgnText], { type: 'application/x-chess-pgn;charset=utf-8' });
+	const url = URL.createObjectURL(blob);
+	const anchor = document.createElement('a');
+	anchor.href = url;
+	anchor.download = `${study.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'study'}.pgn`;
+	document.body.appendChild(anchor);
+	anchor.click();
+	anchor.remove();
+	URL.revokeObjectURL(url);
 }

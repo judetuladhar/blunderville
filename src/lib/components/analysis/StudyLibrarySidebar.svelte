@@ -10,6 +10,7 @@
 		activeChapterId,
 		onSelectScratchpad,
 		onSaveScratchpadAsStudy,
+		onExportPgn,
 		onSelectStudy,
 		onCreateStudy,
 		onDeleteStudy,
@@ -29,7 +30,8 @@
 		activeStudy: SavedStudyDetail | null;
 		activeChapterId: string;
 		onSelectScratchpad: () => void;
-		onSaveScratchpadAsStudy: () => void;
+		onSaveScratchpadAsStudy: (folderId?: string | null) => void;
+		onExportPgn: () => void;
 		onSelectStudy: (id: string) => void;
 		onCreateStudy: (folderId?: string | null) => void;
 		onDeleteStudy: (id: string) => void;
@@ -46,6 +48,7 @@
 	} = $props();
 
 	let searchQuery = $state('');
+	let scratchpadCollectionId = $state('');
 	let newFolderOpen = $state(false);
 	let newFolderName = $state('');
 	let renamingFolderId = $state<string | null>(null);
@@ -98,14 +101,27 @@
 		</button>
 
 		{#if activeStudy === null}
-			<button
-				type="button"
-				onclick={onSaveScratchpadAsStudy}
-				class="bv-btn w-full rounded-md border px-3 py-1.5 text-xs font-semibold cursor-pointer"
-				style="background-color: var(--bg-elevated); border-color: var(--accent-brand); color: var(--accent-brand);"
-			>
-				Save Scratchpad as Study
-			</button>
+			<div class="flex items-center gap-1.5">
+				<select
+					bind:value={scratchpadCollectionId}
+					aria-label="Target collection for scratchpad PGN"
+					class="min-w-0 flex-1 rounded-md border px-2 py-1.5 text-xs"
+					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+				>
+					<option value="">Unfiled</option>
+					{#each folders as folder (folder.id)}
+						<option value={folder.id}>{folder.name}</option>
+					{/each}
+				</select>
+				<button
+					type="button"
+					onclick={() => onSaveScratchpadAsStudy(scratchpadCollectionId || null)}
+					class="bv-btn shrink-0 rounded-md border px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
+					style="background-color: var(--bg-elevated); border-color: var(--accent-brand); color: var(--accent-brand);"
+				>
+					Save PGN
+				</button>
+			</div>
 		{/if}
 	</div>
 
@@ -113,28 +129,28 @@
 		<div class="flex items-center justify-between gap-1">
 			<span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide" style="color: var(--text-muted);">
 				<Layers class="h-3.5 w-3.5" aria-hidden="true" />
-				<span>Studies ({studies.length})</span>
+				<span>Saved PGNs ({studies.length})</span>
 			</span>
 			<div class="flex items-center gap-1">
 				<button
 					type="button"
 					onclick={() => (newFolderOpen = !newFolderOpen)}
-					aria-label="New folder"
+					aria-label="New collection"
 					class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium cursor-pointer"
 					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
 				>
 					<FolderPlus class="h-3 w-3" aria-hidden="true" />
-					<span>Folder</span>
+					<span>Collection</span>
 				</button>
 				<button
 					type="button"
 					onclick={() => onCreateStudy(null)}
-					aria-label="New study"
+					aria-label="New saved PGN"
 					class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium cursor-pointer"
 					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
 				>
 					<Plus class="h-3 w-3" aria-hidden="true" />
-					<span>Study</span>
+					<span>New PGN</span>
 				</button>
 			</div>
 		</div>
@@ -145,8 +161,8 @@
 					type="text"
 					bind:value={newFolderName}
 					maxlength="80"
-					placeholder="Folder name..."
-					aria-label="New folder name"
+					placeholder="Collection name..."
+					aria-label="New collection name"
 					class="min-w-0 flex-1 rounded-md border px-2 py-1 text-xs"
 					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
 				/>
@@ -169,8 +185,8 @@
 			<input
 				type="search"
 				bind:value={searchQuery}
-				placeholder="Filter studies..."
-				aria-label="Filter saved studies"
+				placeholder="Filter saved PGNs..."
+				aria-label="Filter saved PGNs"
 				class="w-full rounded-md border py-1 pl-8 pr-2.5 text-xs"
 				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
 			/>
@@ -250,7 +266,7 @@
 
 			{#if studies.length === 0}
 				<p class="px-1 py-2 text-xs" style="color: var(--text-muted);">
-					No saved studies yet. Create one or clone a classroom.
+					No saved PGNs yet. Save your scratchpad or clone a classroom.
 				</p>
 			{/if}
 		</div>
@@ -262,6 +278,7 @@
 			{folders}
 			{activeChapterId}
 			onUpdateMeta={onUpdateStudyMeta}
+			{onExportPgn}
 			{onSelectChapter}
 			{onAddChapter}
 			{onRenameChapter}

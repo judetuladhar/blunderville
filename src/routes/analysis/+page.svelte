@@ -26,6 +26,8 @@
 		createStudyApi,
 		deleteFolderApi,
 		deleteStudyApi,
+		deriveDefaultPgnTitle,
+		downloadStudyAsPgn,
 		duplicateStudyChapter,
 		fetchStudyApi,
 		handleAnalysisShortcut,
@@ -138,7 +140,7 @@
 		saving = true;
 		errorMessage = null;
 		const res = await createStudyApi({
-			title: fromScratchpad ? 'Scratchpad Analysis' : 'Untitled Study',
+			title: fromScratchpad ? deriveDefaultPgnTitle(scratchpadTree) : 'Untitled PGN',
 			folderId,
 			chapters: fromScratchpad ? [buildScratchpadChapter(scratchpadTree)] : undefined
 		});
@@ -236,7 +238,8 @@
 					activeChapterId = '';
 					isDirty = false;
 				}}
-				onSaveScratchpadAsStudy={() => void createStudy(null, true)}
+				onSaveScratchpadAsStudy={(folderId) => void createStudy(folderId ?? null, true)}
+				onExportPgn={() => activeStudy && downloadStudyAsPgn(activeStudy)}
 				onSelectStudy={(id) => void selectStudy(id)}
 				onCreateStudy={(folderId) => void createStudy(folderId ?? null, false)}
 				onDeleteStudy={(id) => void deleteStudy(id)}

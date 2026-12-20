@@ -259,9 +259,9 @@
 			onAddChapter={handleAddChapter}
 		/>
 
-		<div class="min-w-0 space-y-3">
-			<div class={`flex w-full flex-col items-start gap-2.5 md:flex-row ${freeEditMode ? 'md:w-[688px]' : 'md:w-[520px]'}`}>
-				<div class={`relative w-full flex-1 ${freeEditMode ? 'md:w-[518px]' : 'md:w-[520px]'}`}>
+		<div class="relative z-20 min-w-0 space-y-3 overflow-visible">
+			<div class="relative w-full overflow-visible md:w-[520px]">
+				<div class="relative w-full">
 					<Chessboard
 						fen={activeNode.fen}
 						{orientation}
@@ -286,7 +286,7 @@
 				</div>
 
 				{#if freeEditMode}
-					<div class="w-full md:w-40 md:shrink-0">
+					<div class="mt-2 w-full md:absolute md:left-full md:top-0 md:z-30 md:ml-2.5 md:mt-0 md:w-44">
 						<FreeEditPalette
 							fen={activeNode.fen}
 							brush={freeEditBrush}

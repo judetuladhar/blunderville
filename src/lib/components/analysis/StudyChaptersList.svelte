@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowDown, ArrowUp, BookOpen, Copy, Plus, Trash2 } from '@lucide/svelte';
+	import { ArrowDown, ArrowUp, BookOpen, Copy, Download, Plus, Trash2 } from '@lucide/svelte';
 	import type { SavedStudyDetail, StudyFolderItem } from '$lib/types/studies';
 
 	let {
@@ -7,6 +7,7 @@
 		folders,
 		activeChapterId,
 		onUpdateMeta,
+		onExportPgn,
 		onSelectChapter,
 		onAddChapter,
 		onRenameChapter,
@@ -18,6 +19,7 @@
 		folders: StudyFolderItem[];
 		activeChapterId: string;
 		onUpdateMeta: (patch: { title?: string; description?: string; folderId?: string | null }) => void;
+		onExportPgn: () => void;
 		onSelectChapter: (id: string) => void;
 		onAddChapter: (title: string, mode: 'blank' | 'fen' | 'pgn', payload?: string) => void;
 		onRenameChapter: (id: string, title: string) => void;
@@ -52,9 +54,20 @@
 
 <div class="space-y-3 border-t pt-3" style="border-color: var(--border-subtle);">
 	<div class="space-y-1.5">
-		<label for="study-title-input" class="block text-[11px] font-bold uppercase tracking-wide" style="color: var(--text-muted);">
-			Active Study
-		</label>
+		<div class="flex items-center justify-between gap-2">
+			<label for="study-title-input" class="block text-[11px] font-bold uppercase tracking-wide" style="color: var(--text-muted);">
+				Active Saved PGN
+			</label>
+			<button
+				type="button"
+				onclick={onExportPgn}
+				class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium cursor-pointer"
+				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+			>
+				<Download class="h-3 w-3" aria-hidden="true" />
+				<span>Export .pgn</span>
+			</button>
+		</div>
 		<input
 			id="study-title-input"
 			type="text"
@@ -65,7 +78,7 @@
 			style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
 		/>
 		<div class="flex items-center gap-2">
-			<label for="study-folder-select" class="text-[11px]" style="color: var(--text-muted);">Folder:</label>
+			<label for="study-folder-select" class="text-[11px]" style="color: var(--text-muted);">Collection:</label>
 			<select
 				id="study-folder-select"
 				value={study.folderId ?? ''}
