@@ -53,17 +53,17 @@
 	style={`background-color: ${isLight ? 'var(--board-light)' : 'var(--board-dark)'};`}
 >
 	{#if isLastMove}
-		<span class="pointer-events-none absolute inset-0" style="background-color: var(--board-highlight);"></span>
+		<span class="pointer-events-none absolute inset-0 z-[6]" style="background-color: var(--board-highlight);"></span>
 	{/if}
 	{#if isSelected}
-		<span class="pointer-events-none absolute inset-0 bg-amber-400/40"></span>
+		<span class="pointer-events-none absolute inset-0 z-[6] bg-amber-400/40"></span>
 	{/if}
 	{#if hlColor}
-		<span class="pointer-events-none absolute inset-0" style={`background-color: ${HIGHLIGHT_FILL[hlColor]};`}></span>
+		<span class="pointer-events-none absolute inset-0 z-[6]" style={`background-color: ${HIGHLIGHT_FILL[hlColor]};`}></span>
 	{/if}
 	{#if isChecked}
 		<span
-			class="pointer-events-none absolute inset-0"
+			class="pointer-events-none absolute inset-0 z-[6]"
 			style="background: radial-gradient(circle, rgba(220,38,38,0.78) 0%, rgba(220,38,38,0) 76%);"
 		></span>
 	{/if}
@@ -97,9 +97,9 @@
 	{/if}
 
 	{#if fIdx === 0}
-		<span class="pointer-events-none absolute left-0.5 top-0.5 text-[10px] font-bold leading-none" style={`color: ${isLight ? 'var(--board-dark)' : 'var(--board-light)'};`}>{rank}</span>
+		<span class="pointer-events-none absolute left-0.5 top-0.5 z-10 text-[10px] font-bold leading-none" style={`color: ${isLight ? 'var(--board-dark)' : 'var(--board-light)'};`}>{rank}</span>
 	{/if}
 	{#if rIdx === 7}
-		<span class="pointer-events-none absolute bottom-0.5 right-0.5 text-[10px] font-bold leading-none" style={`color: ${isLight ? 'var(--board-dark)' : 'var(--board-light)'};`}>{file}</span>
+		<span class="pointer-events-none absolute bottom-0.5 right-0.5 z-10 text-[10px] font-bold leading-none" style={`color: ${isLight ? 'var(--board-dark)' : 'var(--board-light)'};`}>{file}</span>
 	{/if}
 </button>

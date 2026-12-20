@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { LogOut, Shield, UserCheck, X } from '@lucide/svelte';
+	import { LogOut, Shield, UserCheck, Users, X } from '@lucide/svelte';
 	import AnalysisBentoCard from '$lib/components/dashboard/AnalysisBentoCard.svelte';
 	import CenterClassroomCard from '$lib/components/dashboard/CenterClassroomCard.svelte';
 	import ClassroomHistoryModal from '$lib/components/dashboard/ClassroomHistoryModal.svelte';
@@ -53,14 +53,33 @@
 			<h1 class="text-2xl font-bold tracking-tight" style="color: var(--text-primary);">
 				Hi, {data.user.displayName}
 			</h1>
-			{#if data.user.roles.isAdmin || data.user.roles.isCoach}
+			{#if data.user.roles.isAdmin}
+				<span
+					class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide"
+					style="color: var(--text-muted);"
+				>
+					<span class="h-2 w-2 rounded-full" style="background-color: var(--accent-brand);"></span>
+					<span>Admin</span>
+				</span>
+			{/if}
+			{#if data.user.roles.isCoach || data.user.roles.isAdmin}
 				<a
 					href="/roster"
+					class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium"
+					style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
+				>
+					<Users class="h-3.5 w-3.5" aria-hidden="true" />
+					<span>Roster</span>
+				</a>
+			{/if}
+			{#if data.user.roles.isAdmin}
+				<a
+					href="/admin"
 					class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium"
 					style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--accent-brand);"
 				>
 					<Shield class="h-3.5 w-3.5" aria-hidden="true" />
-					<span>{data.user.roles.isAdmin ? 'Admin & Roster' : 'Roster'}</span>
+					<span>Admin</span>
 				</a>
 			{/if}
 		</div>

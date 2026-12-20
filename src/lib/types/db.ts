@@ -19,18 +19,24 @@ export type ConnectionRequestStatus = 'pending' | 'accepted' | 'declined';
 export type MoveAnimationMode = 'glide' | 'instant';
 export type NotationStyle = 'letter' | 'figurine';
 export type BoardThemeId = 'paper' | 'brown' | 'green' | 'slate';
+export type BoardTextureId = 'clean' | 'wood' | 'marble';
 export type PieceSetId = 'cburnett' | 'merida' | 'alpha';
 export type BgMoodId = 'warm' | 'slate' | 'studio';
+export type BgTextureId = 'paper' | 'clean' | 'wood' | 'marble';
 
 export const MIN_BOARD_SIZE = 360;
 export const MAX_BOARD_SIZE = 680;
-export const DEFAULT_BOARD_SIZE = 520;
+export const DEFAULT_BOARD_SIZE = 540;
 
 export function clampBoardSize(raw: unknown): number {
 	if (typeof raw !== 'number' || !Number.isFinite(raw)) {
 		return DEFAULT_BOARD_SIZE;
 	}
 	return Math.min(MAX_BOARD_SIZE, Math.max(MIN_BOARD_SIZE, Math.round(raw)));
+}
+
+export function isValidHexColor(raw: unknown): raw is string {
+	return typeof raw === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.trim());
 }
 
 export interface ThemePrefs {
@@ -40,7 +46,12 @@ export interface ThemePrefs {
 	moveAnimation?: MoveAnimationMode;
 	notationStyle?: NotationStyle;
 	boardTheme?: BoardThemeId;
+	boardLightColor?: string;
+	boardDarkColor?: string;
+	boardTexture?: BoardTextureId;
 	bgMood?: BgMoodId;
+	bgColor?: string;
+	bgTexture?: BgTextureId;
 	boardSize?: number;
 }
 

@@ -1,7 +1,10 @@
 import {
 	clampBoardSize,
 	DEFAULT_BOARD_SIZE,
+	isValidHexColor,
 	type BgMoodId,
+	type BgTextureId,
+	type BoardTextureId,
 	type BoardThemeId,
 	type MoveAnimationMode,
 	type NotationStyle,
@@ -15,8 +18,13 @@ export interface UserBoardPreferences {
 	moveAnimation: MoveAnimationMode;
 	notationStyle: NotationStyle;
 	boardTheme: BoardThemeId;
+	boardLightColor: string;
+	boardDarkColor: string;
+	boardTexture: BoardTextureId;
 	pieceSet: PieceSetId;
 	bgMood: BgMoodId;
+	bgColor: string;
+	bgTexture: BgTextureId;
 	boardSize: number;
 }
 
@@ -24,10 +32,19 @@ const DEFAULTS: UserBoardPreferences = {
 	moveAnimation: 'glide',
 	notationStyle: 'letter',
 	boardTheme: 'paper',
+	boardLightColor: '',
+	boardDarkColor: '',
+	boardTexture: 'clean',
 	pieceSet: 'cburnett',
 	bgMood: 'warm',
+	bgColor: '',
+	bgTexture: 'paper',
 	boardSize: DEFAULT_BOARD_SIZE
 };
+
+function sanitizeHex(raw: unknown): string {
+	return isValidHexColor(raw) ? raw.trim().toLowerCase() : '';
+}
 
 function sanitizePrefs(raw: Partial<ThemePrefs> | null | undefined): UserBoardPreferences {
 	return {
@@ -37,9 +54,18 @@ function sanitizePrefs(raw: Partial<ThemePrefs> | null | undefined): UserBoardPr
 			raw?.boardTheme === 'brown' || raw?.boardTheme === 'green' || raw?.boardTheme === 'slate'
 				? raw.boardTheme
 				: 'paper',
+		boardLightColor: sanitizeHex(raw?.boardLightColor),
+		boardDarkColor: sanitizeHex(raw?.boardDarkColor),
+		boardTexture:
+			raw?.boardTexture === 'wood' || raw?.boardTexture === 'marble' ? raw.boardTexture : 'clean',
 		pieceSet:
 			raw?.pieceSet === 'merida' || raw?.pieceSet === 'alpha' ? raw.pieceSet : 'cburnett',
 		bgMood: raw?.bgMood === 'slate' || raw?.bgMood === 'studio' ? raw.bgMood : 'warm',
+		bgColor: sanitizeHex(raw?.bgColor),
+		bgTexture:
+			raw?.bgTexture === 'clean' || raw?.bgTexture === 'wood' || raw?.bgTexture === 'marble'
+				? raw.bgTexture
+				: 'paper',
 		boardSize: clampBoardSize(raw?.boardSize)
 	};
 }
@@ -57,17 +83,34 @@ function readLocalPrefs(): UserBoardPreferences {
 
 function applyDomAttributes(prefs: UserBoardPreferences): void {
 	if (typeof document === 'undefined') return;
-	document.documentElement.dataset.boardTheme = prefs.boardTheme;
-	document.documentElement.dataset.bgMood = prefs.bgMood;
-	document.documentElement.style.setProperty('--bv-board-size', `${prefs.boardSize}px`);
+	const root = document.documentElement;
+	root.dataset.boardTheme = prefs.boardTheme;
+	root.dataset.boardTexture = prefs.boardTexture;
+	root.dataset.bgMood = prefs.bgMood;
+	root.dataset.bgTexture = prefs.bgTexture;
+	root.style.setProperty('--bv-board-size', `${prefs.boardSize}px`);
+
+	if (prefs.boardLightColor) root.style.setProperty('--board-light', prefs.boardLightColor);
+	else root.style.removeProperty('--board-light');
+
+	if (prefs.boardDarkColor) root.style.setProperty('--board-dark', prefs.boardDarkColor);
+	else root.style.removeProperty('--board-dark');
+
+	if (prefs.bgColor) root.style.setProperty('--bg-canvas', prefs.bgColor);
+	else root.style.removeProperty('--bg-canvas');
 }
 
 class PreferencesStore {
 	moveAnimation = $state<MoveAnimationMode>(DEFAULTS.moveAnimation);
 	notationStyle = $state<NotationStyle>(DEFAULTS.notationStyle);
 	boardTheme = $state<BoardThemeId>(DEFAULTS.boardTheme);
+	boardLightColor = $state<string>(DEFAULTS.boardLightColor);
+	boardDarkColor = $state<string>(DEFAULTS.boardDarkColor);
+	boardTexture = $state<BoardTextureId>(DEFAULTS.boardTexture);
 	pieceSet = $state<PieceSetId>(DEFAULTS.pieceSet);
 	bgMood = $state<BgMoodId>(DEFAULTS.bgMood);
+	bgColor = $state<string>(DEFAULTS.bgColor);
+	bgTexture = $state<BgTextureId>(DEFAULTS.bgTexture);
 	boardSize = $state<number>(DEFAULTS.boardSize);
 
 	#authenticated = false;
@@ -89,8 +132,13 @@ class PreferencesStore {
 			moveAnimation: patch.moveAnimation ?? this.moveAnimation,
 			notationStyle: patch.notationStyle ?? this.notationStyle,
 			boardTheme: patch.boardTheme ?? this.boardTheme,
+			boardLightColor: patch.boardLightColor ?? this.boardLightColor,
+			boardDarkColor: patch.boardDarkColor ?? this.boardDarkColor,
+			boardTexture: patch.boardTexture ?? this.boardTexture,
 			pieceSet: patch.pieceSet ?? this.pieceSet,
 			bgMood: patch.bgMood ?? this.bgMood,
+			bgColor: patch.bgColor ?? this.bgColor,
+			bgTexture: patch.bgTexture ?? this.bgTexture,
 			boardSize: patch.boardSize ?? this.boardSize
 		});
 		this.#apply(next, true);
@@ -100,8 +148,13 @@ class PreferencesStore {
 		this.moveAnimation = next.moveAnimation;
 		this.notationStyle = next.notationStyle;
 		this.boardTheme = next.boardTheme;
+		this.boardLightColor = next.boardLightColor;
+		this.boardDarkColor = next.boardDarkColor;
+		this.boardTexture = next.boardTexture;
 		this.pieceSet = next.pieceSet;
 		this.bgMood = next.bgMood;
+		this.bgColor = next.bgColor;
+		this.bgTexture = next.bgTexture;
 		this.boardSize = next.boardSize;
 		applyDomAttributes(next);
 

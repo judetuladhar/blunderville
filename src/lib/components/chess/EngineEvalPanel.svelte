@@ -2,6 +2,7 @@
 	import { Cpu, Eye, EyeOff, Lock } from '@lucide/svelte';
 	import { fetchPositionEval, type EvalLine, type EvalResponse } from '$lib/chess/evalClient';
 	import { uciPvToSan } from '$lib/chess/notation';
+	import SanText from '$lib/components/chess/SanText.svelte';
 	import { preferences } from '$lib/stores/preferences.svelte';
 
 	let {
@@ -176,7 +177,7 @@
 							{formatScore(line)}
 						</span>
 						<span class="min-w-0 break-words font-medium" style="color: var(--text-primary);">
-							{uciPvToSan(fen, line.pv, preferences.notationStyle, 8)}
+							<SanText text={uciPvToSan(fen, line.pv, preferences.notationStyle, 8)} />
 						</span>
 					</li>
 				{/each}

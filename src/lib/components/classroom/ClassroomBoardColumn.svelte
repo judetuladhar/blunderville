@@ -33,7 +33,8 @@
 	import Chessboard from '$lib/components/chess/Chessboard.svelte';
 	import FreeEditPalette from '$lib/components/chess/FreeEditPalette.svelte';
 	import PromotionModal from '$lib/components/chess/PromotionModal.svelte';
-	import type { ClassroomSettings, StudentMoveVisibility } from '$lib/types/db';
+	import StudentAccessPopover from '$lib/components/classroom/StudentAccessPopover.svelte';
+	import type { ClassroomSettings } from '$lib/types/db';
 
 	let {
 		fen,
@@ -124,7 +125,7 @@
 <section class="relative z-20 flex min-w-0 flex-col items-center gap-3 overflow-visible">
 	<div
 		data-tour="board-canvas"
-		class="relative w-full overflow-visible md:w-[min(var(--bv-board-size,520px),calc(100vw-48px))] xl:w-[min(var(--bv-board-size,520px),max(360px,calc(100vw-640px)))]"
+		class="relative w-full overflow-visible md:w-[min(var(--bv-board-size,540px),calc(100vw-48px))] xl:w-[min(var(--bv-board-size,540px),max(360px,calc(100vw-640px)))]"
 	>
 		<div class="flex w-full items-stretch gap-2">
 			{#if evalWhitePct !== null}
@@ -203,7 +204,7 @@
 
 	<div
 		data-tour="board-controls"
-		class="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 shadow-sm md:w-[min(var(--bv-board-size,520px),calc(100vw-48px))] xl:w-[min(var(--bv-board-size,520px),max(360px,calc(100vw-640px)))]"
+		class="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-2 shadow-sm md:w-[min(var(--bv-board-size,540px),calc(100vw-48px))] xl:w-[min(var(--bv-board-size,540px),max(360px,calc(100vw-640px)))]"
 		style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 	>
 		<div class="flex items-center gap-1">
@@ -214,6 +215,10 @@
 		</div>
 
 		<div class="flex items-center gap-1.5">
+			{#if isCoach && !roomEnded}
+				<StudentAccessPopover {roomSettings} {onUpdateSettings} />
+			{/if}
+
 			{#if showFreeEditToggle}
 				<button
 					type="button"
@@ -222,7 +227,7 @@
 						else studentFreeEditOpen = !studentFreeEditOpen;
 					}}
 					aria-pressed={activeFreeEdit}
-					class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium cursor-pointer"
+					class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium whitespace-nowrap cursor-pointer"
 					style={activeFreeEdit
 						? 'background-color: var(--accent-brand); border-color: var(--accent-brand); color: #FFFDF8;'
 						: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}
@@ -236,7 +241,7 @@
 				type="button"
 				onclick={onFlip}
 				aria-label="Flip board"
-				class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium cursor-pointer"
+				class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium whitespace-nowrap cursor-pointer"
 				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
 			>
 				<RotateCw class="h-3.5 w-3.5" aria-hidden="true" />
@@ -244,51 +249,4 @@
 			</button>
 		</div>
 	</div>
-
-	{#if isCoach && !roomEnded}
-		<div
-			class="flex w-full flex-wrap items-center gap-1.5 rounded-lg border px-3 py-2 text-[11px] md:w-[min(var(--bv-board-size,520px),calc(100vw-48px))] xl:w-[min(var(--bv-board-size,520px),max(360px,calc(100vw-640px)))]"
-			style="background-color: var(--bg-card); border-color: var(--border-subtle);"
-		>
-			<span class="mr-1 font-bold uppercase tracking-wide" style="color: var(--text-muted);">
-				Student Access:
-			</span>
-			{#each [
-				['allowStudentMoves', 'Movement'],
-				['allowStudentFreeEdit', 'Free Movement'],
-				['allowStudentNotations', 'Annotation'],
-				['allowEngineEval', 'Engine'],
-				['allowOpeningsDb', 'Database']
-			] as [key, label] (key)}
-				{@const enabled = roomSettings[key as keyof ClassroomSettings] as boolean}
-				<button
-					type="button"
-					onclick={() => onUpdateSettings({ [key]: !enabled })}
-					class="rounded-md border px-2 py-0.5 font-medium cursor-pointer"
-					style={enabled
-						? 'background-color: var(--accent-action); border-color: var(--accent-action); color: #FFFDF8;'
-						: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);'}
-				>
-					{label}
-				</button>
-			{/each}
-
-			<label class="ml-auto flex items-center gap-1" style="color: var(--text-muted);">
-				<span>Notation:</span>
-				<select
-					value={roomSettings.studentMoveVisibility}
-					onchange={(e) =>
-						onUpdateSettings({
-							studentMoveVisibility: e.currentTarget.value as StudentMoveVisibility
-						})}
-					class="rounded-md border px-1.5 py-0.5 text-[11px]"
-					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
-				>
-					<option value="played_only">Played Only</option>
-					<option value="full">Full</option>
-					<option value="hidden">Hidden</option>
-				</select>
-			</label>
-		</div>
-	{/if}
 </section>

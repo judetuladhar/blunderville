@@ -3,6 +3,7 @@
 	import { parseFenTurn } from '$lib/chess/fen';
 	import { fetchMastersOpening, type MastersResponse } from '$lib/chess/mastersClient';
 	import { formatSan } from '$lib/chess/notation';
+	import SanText from '$lib/components/chess/SanText.svelte';
 	import { preferences } from '$lib/stores/preferences.svelte';
 
 	let {
@@ -151,7 +152,7 @@
 						style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
 					>
 						<span class="w-12 font-bold">
-							{formatSan(move.san, preferences.notationStyle, parseFenTurn(fen))}
+							<SanText text={formatSan(move.san, preferences.notationStyle, parseFenTurn(fen))} />
 						</span>
 						<span class="w-14 font-mono text-[11px]" style="color: var(--text-muted);">
 							{(move.white + move.draws + move.black).toLocaleString()}

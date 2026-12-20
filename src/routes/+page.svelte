@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Check, Copy, Play } from '@lucide/svelte';
 	import ArchedWordmark from '$lib/components/brand/ArchedWordmark.svelte';
-	import SmileyBishop from '$lib/components/brand/SmileyBishop.svelte';
+	import SmileyCluster from '$lib/components/brand/SmileyCluster.svelte';
 	import EntryCard, { type EntryFormState } from '$lib/components/landing/EntryCard.svelte';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
 
@@ -30,13 +30,13 @@
 
 	<main class="my-auto py-6">
 		<div class="mx-auto grid max-w-5xl grid-cols-1 items-center lg:grid-cols-[1fr_minmax(0,26rem)_1fr]">
-			<div class="hidden lg:flex items-center justify-end pr-10">
-				<SmileyBishop />
+			<div class="hidden lg:flex items-center justify-end pr-8">
+				<SmileyCluster class="max-w-[14rem]" />
 			</div>
 
 			<div class="mx-auto flex w-full max-w-[26rem] flex-col items-center">
-				<div class="mb-2 lg:hidden">
-					<SmileyBishop class="h-24 w-20" />
+				<div class="mb-3 lg:hidden">
+					<SmileyCluster />
 				</div>
 				<ArchedWordmark class="mb-3" />
 				<EntryCard {form} />
