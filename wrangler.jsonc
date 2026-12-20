@@ -12,8 +12,8 @@
 	"d1_databases": [
 		{
 			"binding": "DB",
-			"database_name": "blunderville-db",
-			"database_id": "00000000-0000-0000-0000-000000000000",
+			"database_name": "blunderville-v2-db",
+			"database_id": "69bfd098-33d4-4bfc-b6df-f7fb772f5d17",
 			"migrations_dir": "migrations"
 		}
 	],

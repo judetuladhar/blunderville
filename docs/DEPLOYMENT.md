@@ -12,7 +12,7 @@ Blunderville deploys as a single unified Cloudflare Worker (`@sveltejs/adapter-c
 ## 2. Create & Bind the D1 Database
 1. Create the production D1 database:
    ```bash
-   npx wrangler d1 create blunderville-db
+   npx wrangler d1 create blunderville-v2-db
    ```
 2. Copy the returned `database_id` into `wrangler.jsonc` under `d1_databases[0].database_id`.
 
