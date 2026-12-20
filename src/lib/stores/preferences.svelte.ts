@@ -1,10 +1,12 @@
-import type {
-	BgMoodId,
-	BoardThemeId,
-	MoveAnimationMode,
-	NotationStyle,
-	PieceSetId,
-	ThemePrefs
+import {
+	clampBoardSize,
+	DEFAULT_BOARD_SIZE,
+	type BgMoodId,
+	type BoardThemeId,
+	type MoveAnimationMode,
+	type NotationStyle,
+	type PieceSetId,
+	type ThemePrefs
 } from '$lib/types/db';
 
 const STORAGE_KEY = 'bv_user_prefs';
@@ -15,6 +17,7 @@ export interface UserBoardPreferences {
 	boardTheme: BoardThemeId;
 	pieceSet: PieceSetId;
 	bgMood: BgMoodId;
+	boardSize: number;
 }
 
 const DEFAULTS: UserBoardPreferences = {
@@ -22,7 +25,8 @@ const DEFAULTS: UserBoardPreferences = {
 	notationStyle: 'letter',
 	boardTheme: 'paper',
 	pieceSet: 'cburnett',
-	bgMood: 'warm'
+	bgMood: 'warm',
+	boardSize: DEFAULT_BOARD_SIZE
 };
 
 function sanitizePrefs(raw: Partial<ThemePrefs> | null | undefined): UserBoardPreferences {
@@ -35,7 +39,8 @@ function sanitizePrefs(raw: Partial<ThemePrefs> | null | undefined): UserBoardPr
 				: 'paper',
 		pieceSet:
 			raw?.pieceSet === 'merida' || raw?.pieceSet === 'alpha' ? raw.pieceSet : 'cburnett',
-		bgMood: raw?.bgMood === 'slate' || raw?.bgMood === 'studio' ? raw.bgMood : 'warm'
+		bgMood: raw?.bgMood === 'slate' || raw?.bgMood === 'studio' ? raw.bgMood : 'warm',
+		boardSize: clampBoardSize(raw?.boardSize)
 	};
 }
 
@@ -54,6 +59,7 @@ function applyDomAttributes(prefs: UserBoardPreferences): void {
 	if (typeof document === 'undefined') return;
 	document.documentElement.dataset.boardTheme = prefs.boardTheme;
 	document.documentElement.dataset.bgMood = prefs.bgMood;
+	document.documentElement.style.setProperty('--bv-board-size', `${prefs.boardSize}px`);
 }
 
 class PreferencesStore {
@@ -62,6 +68,7 @@ class PreferencesStore {
 	boardTheme = $state<BoardThemeId>(DEFAULTS.boardTheme);
 	pieceSet = $state<PieceSetId>(DEFAULTS.pieceSet);
 	bgMood = $state<BgMoodId>(DEFAULTS.bgMood);
+	boardSize = $state<number>(DEFAULTS.boardSize);
 
 	#authenticated = false;
 	#saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -83,7 +90,8 @@ class PreferencesStore {
 			notationStyle: patch.notationStyle ?? this.notationStyle,
 			boardTheme: patch.boardTheme ?? this.boardTheme,
 			pieceSet: patch.pieceSet ?? this.pieceSet,
-			bgMood: patch.bgMood ?? this.bgMood
+			bgMood: patch.bgMood ?? this.bgMood,
+			boardSize: patch.boardSize ?? this.boardSize
 		});
 		this.#apply(next, true);
 	}
@@ -94,6 +102,7 @@ class PreferencesStore {
 		this.boardTheme = next.boardTheme;
 		this.pieceSet = next.pieceSet;
 		this.bgMood = next.bgMood;
+		this.boardSize = next.boardSize;
 		applyDomAttributes(next);
 
 		if (typeof window !== 'undefined') {

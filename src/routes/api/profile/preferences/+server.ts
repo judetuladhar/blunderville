@@ -1,7 +1,7 @@
 import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { execute, getDb, nowIso } from '$lib/server/db/client';
-import type { ThemePrefs } from '$lib/types/db';
+import { clampBoardSize, type ThemePrefs } from '$lib/types/db';
 
 const ANIM = new Set(['glide', 'instant']);
 const NOTATION = new Set(['letter', 'figurine']);
@@ -27,7 +27,10 @@ export const PUT: RequestHandler = async ({ request, locals, platform }) => {
 		...(body.notationStyle && NOTATION.has(body.notationStyle) ? { notationStyle: body.notationStyle } : {}),
 		...(body.boardTheme && BOARD.has(body.boardTheme) ? { boardTheme: body.boardTheme } : {}),
 		...(body.pieceSet && PIECE.has(body.pieceSet) ? { pieceSet: body.pieceSet } : {}),
-		...(body.bgMood && BG.has(body.bgMood) ? { bgMood: body.bgMood } : {})
+		...(body.bgMood && BG.has(body.bgMood) ? { bgMood: body.bgMood } : {}),
+		...(typeof body.boardSize === 'number' && Number.isFinite(body.boardSize)
+			? { boardSize: clampBoardSize(body.boardSize) }
+			: {})
 	};
 
 	const db = getDb(platform);

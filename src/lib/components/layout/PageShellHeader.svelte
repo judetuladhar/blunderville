@@ -2,6 +2,7 @@
 	import { ArrowLeft } from '@lucide/svelte';
 	import PreferencesPopover from '$lib/components/ui/PreferencesPopover.svelte';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
+	import TourHelpButton from '$lib/components/ui/TourHelpButton.svelte';
 
 	let { title, subtitle = '' }: { title: string; subtitle?: string } = $props();
 </script>
@@ -28,6 +29,7 @@
 	</div>
 
 	<div class="flex items-center gap-2 justify-self-end">
+		<TourHelpButton />
 		<PreferencesPopover />
 		<ThemeToggle />
 	</div>

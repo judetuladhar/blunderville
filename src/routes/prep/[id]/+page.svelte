@@ -1,23 +1,12 @@
 <script lang="ts">
-	import { ArrowLeft, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, FlipVertical2, Pencil, Play, Save } from '@lucide/svelte';
+	import { ArrowLeft, Play, Save } from '@lucide/svelte';
 	import { isEditableEventTarget } from '$lib/chess/boardGeometry';
-	import {
-		clearBoardFen,
-		isValidBoardFen,
-		movePieceFreeEdit,
-		parseFenTurn,
-		pawnsAndKingsFen,
-		placePieceOnFen,
-		removePieceFromFen,
-		setFenCastling,
-		setFenTurn
-	} from '$lib/chess/fen';
+	import { isValidBoardFen } from '$lib/chess/fen';
 	import {
 		createMoveTree,
 		deleteNodeBranch,
 		getActiveNode,
 		getLastMoveSquares,
-		needsPromotion,
 		playMoveOnTree,
 		promoteVariation,
 		selectNode,
@@ -39,19 +28,17 @@
 		type BoardAnnotations,
 		type Color,
 		type EvalGlyph,
-		type FreeEditBrush,
 		type MoveGlyph,
 		type MoveTreeState,
 		type NicheGlyph,
 		type PromotionPiece
 	} from '$lib/chess/types';
-	import Chessboard from '$lib/components/chess/Chessboard.svelte';
-	import FreeEditPalette from '$lib/components/chess/FreeEditPalette.svelte';
-	import PromotionModal from '$lib/components/chess/PromotionModal.svelte';
+	import PrepBoardColumn from '$lib/components/prep/PrepBoardColumn.svelte';
 	import PrepChaptersSidebar from '$lib/components/prep/PrepChaptersSidebar.svelte';
 	import PrepToolsSidebar from '$lib/components/prep/PrepToolsSidebar.svelte';
 	import PreferencesPopover from '$lib/components/ui/PreferencesPopover.svelte';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
+	import TourHelpButton from '$lib/components/ui/TourHelpButton.svelte';
 	import type { PrepChapterClientModel } from '$lib/server/prep/service';
 	import type { PageData } from './$types';
 
@@ -63,9 +50,7 @@
 	let activeChapterId = $state('');
 	let orientation = $state<Color>('w');
 	let freeEditMode = $state(false);
-	let freeEditBrush = $state<FreeEditBrush>(null);
 	let showBoardBadges = $state(true);
-	let pendingPromo = $state<{ from: string; to: string; color: Color } | null>(null);
 	let isDirty = $state(false);
 	let saveState = $state<'idle' | 'saving' | 'saved' | 'error'>('idle');
 	let saveError = $state('');
@@ -84,7 +69,6 @@
 	let activeNode = $derived(getActiveNode(activeTree));
 	let lastMove = $derived(getLastMoveSquares(activeTree));
 	let activeAnnotations = $derived(activeNode.annotations ?? EMPTY_ANNOTATIONS);
-	let currentTurn = $derived(parseFenTurn(activeNode.fen));
 
 	function markDirty(): void {
 		isDirty = true;
@@ -101,19 +85,8 @@
 		markDirty();
 	}
 
-	function handleMove(from: string, to: string): void {
-		if (needsPromotion(activeNode.fen, from, to)) {
-			pendingPromo = { from, to, color: currentTurn };
-			return;
-		}
-		const played = playMoveOnTree(activeTree, from, to);
-		if (played) updateActiveTree(played.tree);
-	}
-
-	function handlePromotionSelect(piece: PromotionPiece): void {
-		if (!pendingPromo) return;
-		const played = playMoveOnTree(activeTree, pendingPromo.from, pendingPromo.to, piece);
-		pendingPromo = null;
+	function handleMove(from: string, to: string, promo?: PromotionPiece): void {
+		const played = playMoveOnTree(activeTree, from, to, promo);
 		if (played) updateActiveTree(played.tree);
 	}
 
@@ -234,6 +207,7 @@
 			<a href={`/host?classroom=${encodeURIComponent(data.classroom.id)}`} class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium" style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);">
 				<Play class="h-4 w-4" aria-hidden="true" /><span>Host This Classroom</span>
 			</a>
+			<TourHelpButton />
 			<PreferencesPopover />
 			<ThemeToggle />
 		</div>
@@ -260,64 +234,25 @@
 			onAddChapter={handleAddChapter}
 		/>
 
-		<div class="relative z-20 min-w-0 space-y-3 overflow-visible">
-			<div class="relative w-full overflow-visible md:w-[520px]">
-				<div class="relative w-full">
-					<Chessboard
-						fen={activeNode.fen}
-						{orientation}
-						{lastMove}
-						annotations={activeAnnotations}
-						activeGlyph={activeNode.glyph ?? null}
-						{showBoardBadges}
-						{freeEditMode}
-						{freeEditBrush}
-						onMove={handleMove}
-						onFreeEditDrop={(f, t) => applyFreeEditFen(movePieceFreeEdit(activeNode.fen, f, t))}
-						onFreeEditPlace={(sq, piece) => applyFreeEditFen(placePieceOnFen(activeNode.fen, sq, piece))}
-						onFreeEditSquareClick={(sq) => {
-							if (freeEditBrush === 'erase') applyFreeEditFen(removePieceFromFen(activeNode.fen, sq));
-							else if (freeEditBrush) applyFreeEditFen(placePieceOnFen(activeNode.fen, sq, freeEditBrush));
-						}}
-						onAnnotationsChange={(next: BoardAnnotations) => updateActiveTree(setNodeAnnotations(activeTree, activeNode.id, next))}
-					/>
-					{#if pendingPromo}
-						<PromotionModal color={pendingPromo.color} targetSquare={pendingPromo.to} {orientation} onSelect={handlePromotionSelect} onCancel={() => (pendingPromo = null)} />
-					{/if}
-				</div>
-
-				{#if freeEditMode}
-					<div class="mt-2 w-full md:absolute md:left-full md:top-0 md:z-30 md:ml-2.5 md:mt-0 md:w-44">
-						<FreeEditPalette
-							fen={activeNode.fen}
-							brush={freeEditBrush}
-							turn={currentTurn}
-							lastMoveUci={activeNode.uci}
-							onSelectBrush={(b) => (freeEditBrush = b)}
-							onTurnChange={(t) => applyFreeEditFen(setFenTurn(activeNode.fen, t), activeNode.uci)}
-							onResetStart={() => applyFreeEditFen(STARTING_FEN, null)}
-							onPawnsAndKings={() => applyFreeEditFen(pawnsAndKingsFen(currentTurn), null)}
-							onClearBoard={() => applyFreeEditFen(clearBoardFen(currentTurn), null)}
-							onCastlingChange={(r) => applyFreeEditFen(setFenCastling(activeNode.fen, r), activeNode.uci)}
-							onLastMoveChange={applyFreeEditFen}
-						/>
-					</div>
-				{/if}
-			</div>
-
-			<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 shadow-sm md:w-[520px]" style="background-color: var(--bg-card); border-color: var(--border-subtle);">
-				<div class="flex items-center gap-1">
-					<button type="button" onclick={() => updateActiveTree(stepToStart(activeTree))} aria-label="Jump to start" class="bv-btn rounded-md border p-1.5 cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"><ChevronFirst class="h-4 w-4" aria-hidden="true" /></button>
-					<button type="button" onclick={() => updateActiveTree(stepBackward(activeTree))} aria-label="Previous move" class="bv-btn rounded-md border p-1.5 cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"><ChevronLeft class="h-4 w-4" aria-hidden="true" /></button>
-					<button type="button" onclick={() => updateActiveTree(stepForwardMainline(activeTree))} aria-label="Next move" class="bv-btn rounded-md border p-1.5 cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"><ChevronRight class="h-4 w-4" aria-hidden="true" /></button>
-					<button type="button" onclick={() => updateActiveTree(stepToEnd(activeTree))} aria-label="Jump to end" class="bv-btn rounded-md border p-1.5 cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"><ChevronLast class="h-4 w-4" aria-hidden="true" /></button>
-				</div>
-				<div class="flex items-center gap-1.5">
-					<button type="button" onclick={() => (orientation = orientation === 'w' ? 'b' : 'w')} class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"><FlipVertical2 class="h-3.5 w-3.5" aria-hidden="true" /><span>Flip (F)</span></button>
-					<button type="button" onclick={() => (freeEditMode = !freeEditMode)} class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium cursor-pointer" style={freeEditMode ? 'background-color: var(--accent-action); border-color: var(--accent-action); color: #FFFDF8;' : 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}><Pencil class="h-3.5 w-3.5" aria-hidden="true" /><span>Free-Edit</span></button>
-				</div>
-			</div>
-		</div>
+		<PrepBoardColumn
+			fen={activeNode.fen}
+			{orientation}
+			{lastMove}
+			annotations={activeAnnotations}
+			activeGlyph={activeNode.glyph ?? null}
+			lastMoveUci={activeNode.uci}
+			{showBoardBadges}
+			{freeEditMode}
+			onFlip={() => (orientation = orientation === 'w' ? 'b' : 'w')}
+			onToggleFreeEdit={() => (freeEditMode = !freeEditMode)}
+			onStepStart={() => updateActiveTree(stepToStart(activeTree))}
+			onStepBack={() => updateActiveTree(stepBackward(activeTree))}
+			onStepForward={() => updateActiveTree(stepForwardMainline(activeTree))}
+			onStepEnd={() => updateActiveTree(stepToEnd(activeTree))}
+			onPlayMove={handleMove}
+			onAnnotationsChange={(next: BoardAnnotations) => updateActiveTree(setNodeAnnotations(activeTree, activeNode.id, next))}
+			onFreeEditFen={applyFreeEditFen}
+		/>
 
 		{#if activeChapter}
 			<PrepToolsSidebar

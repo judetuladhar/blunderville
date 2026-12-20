@@ -1,7 +1,14 @@
 <script lang="ts">
 	import { getPieceSvg } from '$lib/chess/pieces';
 	import { preferences } from '$lib/stores/preferences.svelte';
-	import type { BgMoodId, BoardThemeId, PieceSetId } from '$lib/types/db';
+	import {
+		DEFAULT_BOARD_SIZE,
+		MAX_BOARD_SIZE,
+		MIN_BOARD_SIZE,
+		type BgMoodId,
+		type BoardThemeId,
+		type PieceSetId
+	} from '$lib/types/db';
 
 	let { compact = false }: { compact?: boolean } = $props();
 
@@ -113,6 +120,38 @@
 				</button>
 			{/each}
 		</div>
+	</div>
+
+	<div class="space-y-1.5">
+		<div class="flex items-center justify-between">
+			<span class="block text-[11px] font-bold uppercase tracking-wide" style="color: var(--text-muted);">
+				Board Size
+			</span>
+			<div class="flex items-center gap-2">
+				<span class="font-mono text-[11px] font-semibold" style="color: var(--text-primary);">
+					{preferences.boardSize}px
+				</span>
+				<button
+					type="button"
+					disabled={preferences.boardSize === DEFAULT_BOARD_SIZE}
+					onclick={() => preferences.update({ boardSize: DEFAULT_BOARD_SIZE })}
+					class="rounded-md border px-1.5 py-0.5 text-[10px] font-semibold transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-default"
+					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+				>
+					Reset
+				</button>
+			</div>
+		</div>
+		<input
+			type="range"
+			min={MIN_BOARD_SIZE}
+			max={MAX_BOARD_SIZE}
+			step="8"
+			value={preferences.boardSize}
+			aria-label="Board size in pixels"
+			oninput={(e) => preferences.update({ boardSize: Number((e.currentTarget as HTMLInputElement).value) })}
+			class="w-full accent-[var(--accent-action)] cursor-pointer"
+		/>
 	</div>
 
 	<div class="space-y-1.5">

@@ -22,6 +22,17 @@ export type BoardThemeId = 'paper' | 'brown' | 'green' | 'slate';
 export type PieceSetId = 'cburnett' | 'merida' | 'alpha';
 export type BgMoodId = 'warm' | 'slate' | 'studio';
 
+export const MIN_BOARD_SIZE = 360;
+export const MAX_BOARD_SIZE = 680;
+export const DEFAULT_BOARD_SIZE = 520;
+
+export function clampBoardSize(raw: unknown): number {
+	if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+		return DEFAULT_BOARD_SIZE;
+	}
+	return Math.min(MAX_BOARD_SIZE, Math.max(MIN_BOARD_SIZE, Math.round(raw)));
+}
+
 export interface ThemePrefs {
 	mode?: 'light' | 'dark';
 	boardPalette?: string;
@@ -30,6 +41,7 @@ export interface ThemePrefs {
 	notationStyle?: NotationStyle;
 	boardTheme?: BoardThemeId;
 	bgMood?: BgMoodId;
+	boardSize?: number;
 }
 
 export const DEFAULT_THEME_PREFS: ThemePrefs = {

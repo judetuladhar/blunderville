@@ -3,6 +3,7 @@
 </script>
 
 <a
+	data-tour="dash-analysis"
 	href="/analysis"
 	class="bv-bento-card flex flex-col justify-between rounded-lg border p-5 shadow-sm"
 >

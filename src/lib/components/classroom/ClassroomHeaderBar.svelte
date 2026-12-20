@@ -15,6 +15,7 @@
 	} from '@lucide/svelte';
 	import PreferencesPopover from '$lib/components/ui/PreferencesPopover.svelte';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
+	import TourHelpButton from '$lib/components/ui/TourHelpButton.svelte';
 	import type { SocketStatus } from '$lib/live/classroomSocket.svelte';
 	import type { ClassroomStatus } from '$lib/types/db';
 
@@ -78,6 +79,7 @@
 </script>
 
 <header
+	data-tour="room-header"
 	class="rounded-lg border px-4 py-3 shadow-sm"
 	style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 >
@@ -257,6 +259,7 @@
 				{/if}
 			{/if}
 
+			<TourHelpButton />
 			<PreferencesPopover />
 			<ThemeToggle />
 		</div>

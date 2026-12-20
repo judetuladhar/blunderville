@@ -31,6 +31,7 @@
 		type Piece,
 		type PromotionPiece
 	} from '$lib/chess/types';
+	import BoardResizeHandle from '$lib/components/chess/BoardResizeHandle.svelte';
 	import Chessboard from '$lib/components/chess/Chessboard.svelte';
 	import FreeEditPalette from '$lib/components/chess/FreeEditPalette.svelte';
 	import PromotionModal from '$lib/components/chess/PromotionModal.svelte';
@@ -130,7 +131,7 @@
 
 <section class="relative z-20 flex min-w-0 flex-col items-center gap-3 overflow-visible">
 	<div
-		class="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 shadow-sm md:w-[520px]"
+		class="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 shadow-sm md:w-[min(var(--bv-board-size,520px),calc(100vw-48px))] xl:w-[min(var(--bv-board-size,520px),max(360px,calc(100vw-640px)))]"
 		style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 	>
 		<div class="flex min-w-0 items-center gap-2">
@@ -175,7 +176,10 @@
 		{/if}
 	</div>
 
-	<div class="relative w-full overflow-visible md:w-[520px]">
+	<div
+		data-tour="board-canvas"
+		class="relative w-full overflow-visible md:w-[min(var(--bv-board-size,520px),calc(100vw-48px))] xl:w-[min(var(--bv-board-size,520px),max(360px,calc(100vw-640px)))]"
+	>
 		<div class="flex w-full items-stretch gap-2">
 			{#if evalWhitePct !== null}
 				<div
@@ -194,7 +198,7 @@
 				</div>
 			{/if}
 
-			<div class="relative flex-1">
+			<div class="relative flex-1 min-w-0">
 				<Chessboard
 					{fen}
 					{orientation}
@@ -210,6 +214,7 @@
 					onFreeEditSquareClick={handleFreeEditSquareClick}
 					{onAnnotationsChange}
 				/>
+				<BoardResizeHandle />
 
 				{#if pendingPromo}
 					<PromotionModal
@@ -247,7 +252,8 @@
 	</div>
 
 	<div
-		class="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 shadow-sm md:w-[520px]"
+		data-tour="board-controls"
+		class="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 shadow-sm md:w-[min(var(--bv-board-size,520px),calc(100vw-48px))] xl:w-[min(var(--bv-board-size,520px),max(360px,calc(100vw-640px)))]"
 		style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 	>
 		<div class="flex items-center gap-1">
