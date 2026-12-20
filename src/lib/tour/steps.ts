@@ -185,11 +185,43 @@ const HOMEWORK_STEPS: TourStep[] = [
 	}
 ];
 
+const DEMO_STEPS: TourStep[] = [
+	{
+		id: 'demo-role-switch',
+		selector: '[data-tour="demo-role-switch"]',
+		title: 'Switch Between Coach & Student',
+		body: 'Toggle Coach controls (such as Student Access or Freeze), then switch to Student to see locked tabs and future moves disappear immediately.',
+		placement: 'bottom'
+	},
+	{
+		id: 'board-canvas',
+		selector: '[data-tour="board-canvas"]',
+		title: 'Interactive Demo Board',
+		body: 'Play moves, draw right-click arrows, or enable Free-Edit. Everything stays local in your browser.',
+		placement: 'auto'
+	},
+	{
+		id: 'board-resize',
+		selector: '[data-tour="board-resize"]',
+		title: 'Resize Your Board',
+		body: 'Drag this corner grip to scale the chessboard between 360px and 680px, or double-click to reset.',
+		placement: 'top'
+	},
+	{
+		id: 'room-right',
+		selector: '[data-tour="room-right"]',
+		title: 'Moves, Tools & Notepad',
+		body: 'Inspect move notation, test Cloud Engine or Masters Database when enabled, and jot down local lesson notes.',
+		placement: 'left'
+	}
+];
+
 export function getTourStepsForPath(pathname: string): TourStep[] {
 	if (pathname === '/dashboard') return DASHBOARD_STEPS;
 	if (pathname === '/analysis') return ANALYSIS_STEPS;
 	if (pathname === '/friends') return FRIENDS_STEPS;
 	if (pathname === '/homework') return HOMEWORK_STEPS;
+	if (pathname === '/demo') return DEMO_STEPS;
 	if (pathname.startsWith('/rooms/')) return ROOM_STEPS;
 	if (pathname.startsWith('/prep/')) return PREP_STEPS;
 	return [];
