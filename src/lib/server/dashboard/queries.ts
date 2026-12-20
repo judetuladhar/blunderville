@@ -10,7 +10,7 @@ import type {
 	User
 } from '$lib/types/db';
 
-export const ONLINE_WINDOW_MS = 10 * 60 * 1000;
+export const ONLINE_WINDOW_MS = 5 * 60 * 1000;
 
 export interface PendingInvite {
 	classroomId: string;
@@ -35,6 +35,7 @@ export interface FriendsSummary {
 	onlineCount: number;
 	coachStudentConnectionCount: number;
 	managedStudentCount: number;
+	pendingRequestCount: number;
 	items: FriendSummaryItem[];
 }
 
@@ -197,12 +198,18 @@ export async function getFriendsSummary(
 		`SELECT COUNT(*) AS cnt FROM coach_students WHERE coach_id = ?`,
 		[userId]
 	);
+	const pendingRow = await queryFirst<{ cnt: number }>(
+		db,
+		`SELECT COUNT(*) AS cnt FROM connection_requests WHERE target_id = ? AND status = 'pending'`,
+		[userId]
+	);
 
 	return {
 		totalCount: items.length,
 		onlineCount: items.filter((item) => item.online).length,
 		coachStudentConnectionCount: linkRow?.cnt ?? 0,
 		managedStudentCount: studentRow?.cnt ?? 0,
+		pendingRequestCount: pendingRow?.cnt ?? 0,
 		items
 	};
 }

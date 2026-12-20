@@ -1,50 +1,59 @@
 <script lang="ts">
+	import ConnectionRequestsPanel from '$lib/components/friends/ConnectionRequestsPanel.svelte';
+	import ConnectQrModal from '$lib/components/friends/ConnectQrModal.svelte';
+	import FriendsDirectoryList from '$lib/components/friends/FriendsDirectoryList.svelte';
+	import FriendsFilterBar from '$lib/components/friends/FriendsFilterBar.svelte';
 	import PageShellHeader from '$lib/components/layout/PageShellHeader.svelte';
-	import type { PageData } from './$types';
+	import { filterConnectionEntries, type FriendsFilterState } from '$lib/types/friends';
+	import type { ActionData, PageData } from './$types';
 
-	let { data }: { data: PageData } = $props();
+	let { data, form }: { data: PageData; form: ActionData } = $props();
+
+	let qrOpen = $state(false);
+	let filter = $state<FriendsFilterState>({
+		query: '',
+		group: 'all',
+		onlineOnly: false,
+		minElo: '',
+		maxElo: ''
+	});
+
+	let filteredEntries = $derived(filterConnectionEntries(data.directory.entries, filter));
 </script>
 
 <div class="min-h-screen px-4 py-6 sm:px-6">
 	<PageShellHeader
-		title="Friends"
-		subtitle={`${data.friends.onlineCount} online · ${data.friends.totalCount} total`}
+		title="Friends & Connections"
+		subtitle={`${data.directory.onlineCount} online · ${data.directory.friendCount} friends`}
 	/>
 
-	<main class="mx-auto mt-6 max-w-3xl">
-		<section
-			class="rounded-lg border p-6 shadow-sm"
-			style="background-color: var(--bg-card); border-color: var(--border-subtle);"
-		>
-			{#if data.friends.items.length > 0}
-				<ul class="space-y-2.5">
-					{#each data.friends.items as friend (friend.id)}
-						<li
-							class="flex items-center justify-between gap-3 rounded-md border px-4 py-3"
-							style="background-color: var(--bg-canvas); border-color: var(--border-subtle);"
-						>
-							<div class="flex items-center gap-2.5">
-								<span
-									class="h-2.5 w-2.5 rounded-full"
-									style={`background-color: ${friend.online ? 'var(--accent-action)' : 'var(--border-subtle)'};`}
-									aria-hidden="true"
-								></span>
-								<div>
-									<p class="text-sm font-semibold" style="color: var(--text-primary);">
-										{friend.displayName}
-									</p>
-									<p class="text-xs" style="color: var(--text-muted);">@{friend.username}</p>
-								</div>
-							</div>
-							<span class="text-xs" style="color: var(--text-muted);">
-								{friend.online ? 'Online' : 'Offline'}
-							</span>
-						</li>
-					{/each}
-				</ul>
-			{:else}
-				<p class="text-sm" style="color: var(--text-muted);">No friends added yet.</p>
-			{/if}
-		</section>
+	<main class="mx-auto mt-6 max-w-5xl space-y-5">
+		<FriendsFilterBar bind:filter onOpenQr={() => (qrOpen = true)} />
+
+		<div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
+			<ConnectionRequestsPanel
+				prefillCode={data.prefillConnectCode}
+				kidModeEnabled={data.user.kidModeEnabled}
+				incomingRequests={data.directory.incomingRequests}
+				outgoingRequests={data.directory.outgoingRequests}
+				requestError={form?.requestError ?? null}
+				requestMessage={form?.requestMessage ?? null}
+			/>
+
+			<FriendsDirectoryList
+				entries={filteredEntries}
+				liveRooms={data.directory.liveRooms}
+				kidModeEnabled={data.user.kidModeEnabled}
+				directoryError={form?.directoryError ?? null}
+				directoryMessage={form?.directoryMessage ?? null}
+			/>
+		</div>
 	</main>
+
+	<ConnectQrModal
+		open={qrOpen}
+		connectCode={data.user.connectCode ?? ''}
+		origin={data.origin}
+		onClose={() => (qrOpen = false)}
+	/>
 </div>
