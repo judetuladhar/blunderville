@@ -1,17 +1,25 @@
+import { computeSettledLichessPeak, normalizeLichessTelemetry } from '$lib/chess/lichessNormalize';
 import { execute, nowIso, queryAll } from '$lib/server/db/client';
 import type { ExternalRatingsCacheRow, RatingPlatform, User } from '$lib/types/db';
 import type {
 	ExternalRatingsSnapshot,
 	ExternalRatingStat,
 	PlatformTelemetry,
-	RatingHistoryPoint,
-	RatingSeries,
 	TimeControlKey
 } from '$lib/types/profile';
+
+export { computeSettledLichessPeak, normalizeLichessTelemetry };
 
 export const HANDLE_REGEX = /^[a-zA-Z0-9_-]{2,30}$/;
 export const RATINGS_CACHE_TTL_MS = 15 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 4000;
+const ALLOWED_CONTROLS = new Set<TimeControlKey>(['rapid', 'blitz', 'bullet', 'puzzle']);
+const CONTROL_LABELS: Record<TimeControlKey, string> = {
+	rapid: 'Rapid',
+	blitz: 'Blitz',
+	bullet: 'Bullet',
+	puzzle: 'Puzzle'
+};
 
 export function isValidExternalHandle(handle: string): boolean {
 	return HANDLE_REGEX.test(handle.trim());
@@ -21,81 +29,6 @@ export function normalizeExternalHandle(raw: string | null | undefined): string 
 	const trimmed = (raw ?? '').trim();
 	if (!trimmed) return null;
 	return trimmed;
-}
-
-const LICHESS_PERF_KEYS: Array<{ apiKey: string; control: TimeControlKey; label: string }> = [
-	{ apiKey: 'rapid', control: 'rapid', label: 'Rapid' },
-	{ apiKey: 'blitz', control: 'blitz', label: 'Blitz' },
-	{ apiKey: 'bullet', control: 'bullet', label: 'Bullet' },
-	{ apiKey: 'classical', control: 'classical', label: 'Classical' },
-	{ apiKey: 'puzzle', control: 'puzzle', label: 'Puzzles' }
-];
-
-const LICHESS_HISTORY_MAP: Record<string, { control: TimeControlKey; label: string }> = {
-	Rapid: { control: 'rapid', label: 'Rapid' },
-	Blitz: { control: 'blitz', label: 'Blitz' },
-	Bullet: { control: 'bullet', label: 'Bullet' },
-	Classical: { control: 'classical', label: 'Classical' },
-	Puzzles: { control: 'puzzle', label: 'Puzzles' }
-};
-
-export function normalizeLichessTelemetry(
-	handle: string,
-	userPayload: unknown,
-	historyPayload: unknown,
-	fetchedAt = nowIso()
-): PlatformTelemetry {
-	const userObj = (userPayload ?? {}) as {
-		perfs?: Record<string, { rating?: number; games?: number }>;
-	};
-	const ratings: ExternalRatingStat[] = [];
-
-	if (userObj.perfs && typeof userObj.perfs === 'object') {
-		for (const item of LICHESS_PERF_KEYS) {
-			const perf = userObj.perfs[item.apiKey];
-			if (perf && typeof perf.rating === 'number' && (perf.games ?? 0) > 0) {
-				ratings.push({
-					control: item.control,
-					label: item.label,
-					rating: Math.round(perf.rating),
-					games: typeof perf.games === 'number' ? perf.games : undefined
-				});
-			}
-		}
-	}
-
-	const series: RatingSeries[] = [];
-	if (Array.isArray(historyPayload)) {
-		for (const entry of historyPayload) {
-			const row = entry as { name?: string; points?: number[][] };
-			const meta = row.name ? LICHESS_HISTORY_MAP[row.name] : undefined;
-			if (!meta || !Array.isArray(row.points) || row.points.length === 0) continue;
-			const points: RatingHistoryPoint[] = [];
-			for (const pt of row.points.slice(-120)) {
-				if (!Array.isArray(pt) || pt.length < 4) continue;
-				const [year, monthZero, day, rating] = pt;
-				const date = `${year}-${String(monthZero + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-				points.push({ date, rating: Math.round(rating) });
-			}
-			if (points.length > 0) {
-				series.push({
-					platform: 'lichess',
-					control: meta.control,
-					label: `Lichess ${meta.label}`,
-					points
-				});
-			}
-		}
-	}
-
-	return {
-		platform: 'lichess',
-		handle,
-		status: 'ok',
-		ratings,
-		series,
-		fetchedAt
-	};
 }
 
 interface ChesscomModeRaw {
@@ -123,52 +56,32 @@ export function normalizeChesscomTelemetry(
 	];
 
 	const ratings: ExternalRatingStat[] = [];
-	const series: RatingSeries[] = [];
-
 	for (const m of modes) {
 		if (!m.raw?.last?.rating) continue;
 		const wins = m.raw.record?.win ?? 0;
 		const losses = m.raw.record?.loss ?? 0;
 		const draws = m.raw.record?.draw ?? 0;
+		const games = wins + losses + draws;
+		const provisional = games < 10;
+		const settledBest =
+			!provisional && m.raw.best?.rating ? Math.round(m.raw.best.rating) : undefined;
 		ratings.push({
 			control: m.control,
 			label: m.label,
 			rating: Math.round(m.raw.last.rating),
-			best: m.raw.best?.rating ? Math.round(m.raw.best.rating) : undefined,
+			best: settledBest,
 			wins,
 			losses,
 			draws,
-			games: wins + losses + draws
+			games,
+			provisional
 		});
-
-		const pts: RatingHistoryPoint[] = [];
-		if (m.raw.best?.rating && m.raw.best?.date) {
-			pts.push({
-				date: new Date(m.raw.best.date * 1000).toISOString().slice(0, 10),
-				rating: Math.round(m.raw.best.rating)
-			});
-		}
-		if (m.raw.last?.rating) {
-			const lastDate = m.raw.last.date
-				? new Date(m.raw.last.date * 1000).toISOString().slice(0, 10)
-				: fetchedAt.slice(0, 10);
-			pts.push({ date: lastDate, rating: Math.round(m.raw.last.rating) });
-		}
-		pts.sort((a, b) => a.date.localeCompare(b.date));
-		if (pts.length > 0) {
-			series.push({
-				platform: 'chesscom',
-				control: m.control,
-				label: `Chess.com ${m.label}`,
-				points: pts
-			});
-		}
 	}
 
 	if (data.tactics?.highest?.rating) {
 		ratings.push({
 			control: 'puzzle',
-			label: 'Puzzles',
+			label: 'Puzzle',
 			rating: Math.round(data.tactics.highest.rating)
 		});
 	}
@@ -178,7 +91,7 @@ export function normalizeChesscomTelemetry(
 		handle,
 		status: 'ok',
 		ratings,
-		series,
+		series: [],
 		fetchedAt
 	};
 }
@@ -215,6 +128,17 @@ export async function fetchLichessTelemetry(handle: string): Promise<PlatformTel
 				series: [],
 				fetchedAt,
 				error: 'Lichess account not found.'
+			};
+		}
+		if (userRes.status === 429) {
+			return {
+				platform: 'lichess',
+				handle,
+				status: 'rate_limited',
+				ratings: [],
+				series: [],
+				fetchedAt,
+				error: 'Lichess rate-limited server sync; browser fallback ready.'
 			};
 		}
 		if (!userRes.ok) {
@@ -299,6 +223,17 @@ export async function fetchChesscomTelemetry(handle: string): Promise<PlatformTe
 				error: 'Chess.com account not found.'
 			};
 		}
+		if (res.status === 429) {
+			return {
+				platform: 'chesscom',
+				handle,
+				status: 'rate_limited',
+				ratings: [],
+				series: [],
+				fetchedAt,
+				error: 'Chess.com rate-limited the request. Try again shortly.'
+			};
+		}
 		if (!res.ok) {
 			return {
 				platform: 'chesscom',
@@ -333,7 +268,7 @@ function computePeakElo(
 	for (const tel of [lichess, chesscom]) {
 		if (!tel) continue;
 		for (const r of tel.ratings) {
-			if (r.control === 'rapid' || r.control === 'blitz' || r.control === 'classical') {
+			if (r.control === 'rapid' || r.control === 'blitz' || r.control === 'bullet') {
 				candidates.push(r.rating);
 			}
 		}
@@ -343,14 +278,16 @@ function computePeakElo(
 
 function parseCacheRow(row: ExternalRatingsCacheRow): PlatformTelemetry | null {
 	try {
-		const ratings = JSON.parse(row.current_ratings_json) as ExternalRatingStat[];
-		const series = JSON.parse(row.history_json) as RatingSeries[];
+		const raw = JSON.parse(row.current_ratings_json) as ExternalRatingStat[];
+		const filtered = Array.isArray(raw)
+			? raw.filter((item) => ALLOWED_CONTROLS.has(item.control))
+			: [];
 		return {
 			platform: row.platform,
 			handle: row.handle,
 			status: 'ok',
-			ratings: Array.isArray(ratings) ? ratings : [],
-			series: Array.isArray(series) ? series : [],
+			ratings: filtered,
+			series: [],
 			fetchedAt: row.fetched_at
 		};
 	} catch {
@@ -384,20 +321,13 @@ async function upsertCacheRow(
 		db,
 		`INSERT INTO external_ratings_cache (
 			user_id, platform, handle, current_ratings_json, history_json, fetched_at
-		) VALUES (?, ?, ?, ?, ?, ?)
+		) VALUES (?, ?, ?, ?, '[]', ?)
 		ON CONFLICT(user_id, platform) DO UPDATE SET
 			handle = excluded.handle,
 			current_ratings_json = excluded.current_ratings_json,
-			history_json = excluded.history_json,
+			history_json = '[]',
 			fetched_at = excluded.fetched_at`,
-		[
-			userId,
-			tel.platform,
-			tel.handle,
-			JSON.stringify(tel.ratings),
-			JSON.stringify(tel.series),
-			tel.fetchedAt
-		]
+		[userId, tel.platform, tel.handle, JSON.stringify(tel.ratings), tel.fetchedAt]
 	);
 }
 
@@ -455,8 +385,10 @@ export async function syncExternalRatingsForUser(
 		const fetched = await fetchLichessTelemetry(user.lichessUsername);
 		if (fetched.status === 'ok') {
 			await upsertCacheRow(db, user.id, fetched);
+			lichess = fetched;
+		} else if (fetched.status === 'not_found' || !lichess) {
+			lichess = fetched;
 		}
-		lichess = fetched;
 	}
 
 	let chesscom = cached.chesscom;
@@ -464,8 +396,10 @@ export async function syncExternalRatingsForUser(
 		const fetched = await fetchChesscomTelemetry(user.chesscomUsername);
 		if (fetched.status === 'ok') {
 			await upsertCacheRow(db, user.id, fetched);
+			chesscom = fetched;
+		} else if (fetched.status === 'not_found' || !chesscom) {
+			chesscom = fetched;
 		}
-		chesscom = fetched;
 	}
 
 	const peakElo = computePeakElo(lichess, chesscom);
@@ -483,4 +417,90 @@ export async function syncExternalRatingsForUser(
 		chesscom,
 		peakElo: nextCachedElo
 	};
+}
+
+export async function saveValidatedLichessClientCache(
+	db: D1Database,
+	targetUser: User,
+	handle: string,
+	rawRatings: unknown
+): Promise<PlatformTelemetry> {
+	if (!targetUser.lichessUsername) {
+		throw new Error('Target profile has no linked Lichess username.');
+	}
+	const cleanHandle = handle.trim();
+	if (cleanHandle.toLowerCase() !== targetUser.lichessUsername.toLowerCase()) {
+		throw new Error('Submitted Lichess handle does not match profile handle.');
+	}
+	if (!Array.isArray(rawRatings) || rawRatings.length > 4) {
+		throw new Error('Invalid ratings payload.');
+	}
+
+	const seen = new Set<TimeControlKey>();
+	const validated: ExternalRatingStat[] = [];
+	for (const entry of rawRatings) {
+		if (!entry || typeof entry !== 'object') {
+			throw new Error('Invalid rating entry.');
+		}
+		const rec = entry as Record<string, unknown>;
+		const control = rec.control as TimeControlKey;
+		if (!ALLOWED_CONTROLS.has(control) || seen.has(control)) {
+			throw new Error('Invalid or duplicate rating control.');
+		}
+		seen.add(control);
+
+		const rating = typeof rec.rating === 'number' ? Math.round(rec.rating) : NaN;
+		if (!Number.isFinite(rating) || rating < 100 || rating > 4000) {
+			throw new Error('Rating must be between 100 and 4000.');
+		}
+
+		let best: number | undefined;
+		if (rec.best !== undefined && rec.best !== null) {
+			const roundedBest = typeof rec.best === 'number' ? Math.round(rec.best) : NaN;
+			if (!Number.isFinite(roundedBest) || roundedBest < 100 || roundedBest > 4000) {
+				throw new Error('Peak rating must be between 100 and 4000.');
+			}
+			best = roundedBest;
+		}
+
+		let games: number | undefined;
+		if (rec.games !== undefined && rec.games !== null) {
+			const roundedGames = typeof rec.games === 'number' ? Math.round(rec.games) : NaN;
+			if (!Number.isFinite(roundedGames) || roundedGames < 0 || roundedGames > 1_000_000) {
+				throw new Error('Games count out of bounds.');
+			}
+			games = roundedGames;
+		}
+
+		validated.push({
+			control,
+			label: CONTROL_LABELS[control],
+			rating,
+			best,
+			games,
+			provisional: Boolean(rec.provisional)
+		});
+	}
+
+	const telemetry: PlatformTelemetry = {
+		platform: 'lichess',
+		handle: targetUser.lichessUsername,
+		status: 'ok',
+		ratings: validated,
+		series: [],
+		fetchedAt: nowIso()
+	};
+
+	await upsertCacheRow(db, targetUser.id, telemetry);
+	const cached = await getCachedRatingsSnapshot(db, targetUser);
+	const peakElo = computePeakElo(telemetry, cached.chesscom) ?? targetUser.selfReportedElo ?? null;
+	if (peakElo !== null) {
+		await execute(db, `UPDATE users SET cached_elo = ?, updated_at = ? WHERE id = ?`, [
+			peakElo,
+			nowIso(),
+			targetUser.id
+		]);
+	}
+
+	return telemetry;
 }

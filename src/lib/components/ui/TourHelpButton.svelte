@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { BookOpen, Check, Compass, Copy, HelpCircle, Mail } from '@lucide/svelte';
+	import { CONTACT_EMAIL } from '$lib/config/site';
 	import { tour } from '$lib/stores/tour.svelte';
 	import { getTourStepsForPath } from '$lib/tour/steps';
-
-	const CONTACT_EMAIL = 'support@blunderville.com';
 
 	let open = $state(false);
 	let showContact = $state(false);

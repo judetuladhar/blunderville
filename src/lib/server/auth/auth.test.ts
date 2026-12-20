@@ -36,6 +36,7 @@ const MIGRATION_0002 = readFileSync('migrations/0002_collections_and_homework_v2
 const MIGRATION_0003 = readFileSync('migrations/0003_profile_consent_and_elo.sql', 'utf8');
 const MIGRATION_0004 = readFileSync('migrations/0004_guardian_and_recovery.sql', 'utf8');
 const MIGRATION_0005 = readFileSync('migrations/0005_homework_completion.sql', 'utf8');
+const MIGRATION_0006 = readFileSync('migrations/0006_chesstempo_profile.sql', 'utf8');
 const SEED_SQL = readFileSync('scripts/seed-local.sql', 'utf8');
 
 function createD1Shim(): { db: D1Database; sqlite: DatabaseSync } {
@@ -224,8 +225,8 @@ describe('Auth, Sessions, Provisioning, Guest & JoinCode', () => {
 		// Tampering with payload or signature fails verification
 		const [payload, sig] = signed.split('.');
 		expect(await verifyGuestCookie(`${payload}x.${sig}`, secret)).toBeNull();
-		const flippedChar = sig.endsWith('A') ? 'B' : 'A';
-		expect(await verifyGuestCookie(`${payload}.${sig.slice(0, -1)}${flippedChar}`, secret)).toBeNull();
+		const flippedChar = sig.startsWith('A') ? 'B' : 'A';
+		expect(await verifyGuestCookie(`${payload}.${flippedChar}${sig.slice(1)}`, secret)).toBeNull();
 		expect(await verifyGuestCookie(signed, 'wrong-secret-000000')).toBeNull();
 
 		// Production requires AUTH_SECRET

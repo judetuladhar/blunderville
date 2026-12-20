@@ -43,14 +43,6 @@
 			</div>
 
 			<div class="flex items-center gap-3">
-				{#if data.profile.telemetry.peakElo || data.profile.selfReportedElo}
-					<div class="text-right">
-						<p class="text-[11px] uppercase" style="color: var(--text-muted);">Peak Elo</p>
-						<p class="font-mono text-lg font-extrabold" style="color: var(--accent-brand);">
-							{data.profile.telemetry.peakElo ?? data.profile.selfReportedElo}
-						</p>
-					</div>
-				{/if}
 				{#if data.isSelf}
 					<a
 						href="/profile"
@@ -68,8 +60,11 @@
 			username={data.profile.username}
 			chesscomUsername={data.profile.chesscomUsername}
 			lichessUsername={data.profile.lichessUsername}
+			chesstempoUsername={data.profile.chesstempoUsername}
+			chesstempoRatings={data.profile.chesstempoRatings}
 			initialTelemetry={data.profile.telemetry}
 			canRefresh={data.canRefresh}
+			canPersistLichessCache={data.canPersistLichessCache}
 		/>
 	</main>
 </div>

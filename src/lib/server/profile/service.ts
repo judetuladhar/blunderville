@@ -1,7 +1,7 @@
 import { hashPassword, validatePassword, verifyPassword } from '$lib/server/auth/password';
 import { issueRecoveryKeyForUser } from '$lib/server/auth/recovery';
 import { execute, mapUserRow, nowIso, queryAll, queryFirst } from '$lib/server/db/client';
-import type { SqlBool, User, UserRow } from '$lib/types/db';
+import type { ChessTempoRatings, SqlBool, User, UserRow } from '$lib/types/db';
 import type { ConnectedCoachConsent, PublicProfileBundle } from '$lib/types/profile';
 import {
 	getCachedRatingsSnapshot,
@@ -85,6 +85,8 @@ export async function loadPublicProfileByUsername(
 		bio: user.bio,
 		chesscomUsername: user.chesscomUsername,
 		lichessUsername: user.lichessUsername,
+		chesstempoUsername: user.chesstempoUsername,
+		chesstempoRatings: user.chesstempoRatings,
 		selfReportedElo: user.selfReportedElo,
 		cachedElo: user.cachedElo,
 		telemetry,
@@ -121,6 +123,11 @@ export async function updateOwnProfile(
 		bio: string;
 		chesscomUsername: string;
 		lichessUsername: string;
+		chesstempoUsername?: string;
+		chesstempoRapid?: string;
+		chesstempoBlitz?: string;
+		chesstempoBullet?: string;
+		chesstempoPuzzle?: string;
 		selfReportedElo: string;
 		guardianPassword?: string;
 	}
@@ -135,6 +142,7 @@ export async function updateOwnProfile(
 	const bio = input.bio.trim().slice(0, 500) || null;
 	const chesscomUsername = normalizeExternalHandle(input.chesscomUsername);
 	const lichessUsername = normalizeExternalHandle(input.lichessUsername);
+	const chesstempoUsername = normalizeExternalHandle(input.chesstempoUsername);
 
 	if (chesscomUsername && !isValidExternalHandle(chesscomUsername)) {
 		throw new ProfileServiceError(
@@ -147,6 +155,29 @@ export async function updateOwnProfile(
 			400,
 			'Lichess username must be 2 to 30 letters, numbers, underscores, or hyphens.'
 		);
+	}
+	if (chesstempoUsername && !isValidExternalHandle(chesstempoUsername)) {
+		throw new ProfileServiceError(
+			400,
+			'ChessTempo username must be 2 to 30 letters, numbers, underscores, or hyphens.'
+		);
+	}
+
+	const chesstempoRatings: ChessTempoRatings = {};
+	const ctEntries: Array<[keyof ChessTempoRatings, string | undefined, string]> = [
+		['rapid', input.chesstempoRapid, 'ChessTempo Rapid'],
+		['blitz', input.chesstempoBlitz, 'ChessTempo Blitz'],
+		['bullet', input.chesstempoBullet, 'ChessTempo Bullet'],
+		['puzzle', input.chesstempoPuzzle, 'ChessTempo Puzzle']
+	];
+	for (const [key, raw, label] of ctEntries) {
+		const trimmed = (raw ?? '').trim();
+		if (!trimmed) continue;
+		const parsed = Number(trimmed);
+		if (!Number.isInteger(parsed) || parsed < 100 || parsed > 4000) {
+			throw new ProfileServiceError(400, `${label} rating must be between 100 and 4000.`);
+		}
+		chesstempoRatings[key] = parsed;
 	}
 
 	let selfReportedElo: number | null = null;
@@ -176,6 +207,7 @@ export async function updateOwnProfile(
 		db,
 		`UPDATE users
 		 SET display_name = ?, bio = ?, chesscom_username = ?, lichess_username = ?,
+		     chesstempo_username = ?, chesstempo_ratings_json = ?,
 		     self_reported_elo = ?, cached_elo = COALESCE(cached_elo, ?), updated_at = ?
 		 WHERE id = ?`,
 		[
@@ -183,6 +215,8 @@ export async function updateOwnProfile(
 			bio,
 			chesscomUsername,
 			lichessUsername,
+			chesstempoUsername,
+			JSON.stringify(chesstempoRatings),
 			selfReportedElo,
 			selfReportedElo,
 			now,

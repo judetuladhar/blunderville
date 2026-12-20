@@ -78,15 +78,6 @@
 			</div>
 
 			<div class="flex flex-wrap items-center gap-2.5">
-				{#if data.telemetry.peakElo || data.user.selfReportedElo}
-					<div class="mr-2 text-right">
-						<p class="text-[11px] uppercase" style="color: var(--text-muted);">Peak Elo</p>
-						<p class="font-mono text-lg font-extrabold" style="color: var(--accent-brand);">
-							{data.telemetry.peakElo ?? data.user.selfReportedElo}
-						</p>
-					</div>
-				{/if}
-
 				<button
 					type="button"
 					onclick={() => (editOpen = !editOpen)}
@@ -104,8 +95,11 @@
 			username={data.user.username}
 			chesscomUsername={data.user.chesscomUsername}
 			lichessUsername={data.user.lichessUsername}
+			chesstempoUsername={data.user.chesstempoUsername}
+			chesstempoRatings={data.user.chesstempoRatings}
 			initialTelemetry={data.telemetry}
 			canRefresh={true}
+			canPersistLichessCache={true}
 		/>
 
 		{#if editOpen}

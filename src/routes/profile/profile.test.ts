@@ -12,7 +12,8 @@ import { createSession } from '$lib/server/auth/sessions';
 import {
 	isValidExternalHandle,
 	normalizeChesscomTelemetry,
-	normalizeLichessTelemetry
+	normalizeLichessTelemetry,
+	saveValidatedLichessClientCache
 } from '$lib/server/profile/ratings';
 import {
 	changeOwnPassword,
@@ -30,6 +31,7 @@ const MIGRATION_0002 = readFileSync('migrations/0002_collections_and_homework_v2
 const MIGRATION_0003 = readFileSync('migrations/0003_profile_consent_and_elo.sql', 'utf8');
 const MIGRATION_0004 = readFileSync('migrations/0004_guardian_and_recovery.sql', 'utf8');
 const MIGRATION_0005 = readFileSync('migrations/0005_homework_completion.sql', 'utf8');
+const MIGRATION_0006 = readFileSync('migrations/0006_chesstempo_profile.sql', 'utf8');
 const SEED_SQL = readFileSync('scripts/seed-local.sql', 'utf8');
 
 function createTestDb(): { db: D1Database; sqlite: DatabaseSync } {
@@ -40,6 +42,7 @@ function createTestDb(): { db: D1Database; sqlite: DatabaseSync } {
 	sqlite.exec(MIGRATION_0003);
 	sqlite.exec(MIGRATION_0004);
 	sqlite.exec(MIGRATION_0005);
+	sqlite.exec(MIGRATION_0006);
 	sqlite.exec(SEED_SQL);
 
 	const makeStmt = (sql: string, bound: SQLInputValue[] = []) => ({
@@ -101,10 +104,7 @@ describe('Player Profiles, External Telemetry & Coach Reset Consent (Milestone 3
 		);
 		expect(lichess.status).toBe('ok');
 		expect(lichess.ratings.map((r) => r.control)).toEqual(['rapid', 'blitz']);
-		expect(lichess.series[0].points).toEqual([
-			{ date: '2026-01-15', rating: 2850 },
-			{ date: '2026-12-01', rating: 2890 }
-		]);
+		expect(lichess.ratings[1]?.best).toBe(2890);
 
 		const chesscom = normalizeChesscomTelemetry('Hikaru', {
 			chess_rapid: {
@@ -116,7 +116,7 @@ describe('Player Profiles, External Telemetry & Coach Reset Consent (Milestone 3
 		});
 		expect(chesscom.status).toBe('ok');
 		expect(chesscom.ratings[0]).toMatchObject({ control: 'rapid', rating: 2790, best: 2850, games: 100 });
-		expect(chesscom.series[0].points).toHaveLength(2);
+		expect(chesscom.ratings[1]).toMatchObject({ control: 'puzzle', rating: 3300 });
 	});
 
 	it('updates profile handles, loads public profile without private fields, and rotates password cleanly', async () => {
@@ -278,5 +278,88 @@ describe('Player Profiles, External Telemetry & Coach Reset Consent (Milestone 3
 		await disableKidMode(db, student.id, 'guardian-secret-123');
 		const unlocked = (await authenticateUser(db, student.username, 'recovered-pw-999'))!;
 		expect(unlocked.kidModeEnabled).toBe(false);
+	});
+
+	it('computes settled Lichess and Chess.com peaks without early provisional 1500 spikes', () => {
+		const lichess = normalizeLichessTelemetry(
+			'settled_user',
+			{
+				perfs: {
+					rapid: { rating: 1180, games: 25, prov: false },
+					blitz: { rating: 1480, games: 4, prov: true },
+					classical: { rating: 1600, games: 20, prov: false }
+				}
+			},
+			[
+				{
+					name: 'Rapid',
+					points: [
+						[2025, 0, 1, 1500],
+						[2025, 0, 2, 1420],
+						[2025, 0, 3, 1310],
+						[2025, 0, 4, 1220],
+						[2025, 0, 5, 1140],
+						[2025, 0, 6, 1150],
+						[2025, 0, 7, 1210],
+						[2025, 0, 8, 1180]
+					]
+				}
+			]
+		);
+
+		// Classical is excluded; Rapid skips first 5 provisional points -> peak is 1210, NOT 1500
+		expect(lichess.ratings.map((r) => r.control)).toEqual(['rapid', 'blitz']);
+		expect(lichess.ratings[0]?.best).toBe(1210);
+		expect(lichess.ratings[1]?.provisional).toBe(true);
+		expect(lichess.ratings[1]?.best).toBeUndefined();
+
+		const chesscom = normalizeChesscomTelemetry('settled_cc', {
+			chess_rapid: { last: { rating: 1200 }, best: { rating: 1500 }, record: { win: 2, loss: 3, draw: 0 } },
+			chess_blitz: { last: { rating: 1350 }, best: { rating: 1410 }, record: { win: 10, loss: 8, draw: 2 } }
+		});
+		expect(chesscom.ratings[0]?.provisional).toBe(true);
+		expect(chesscom.ratings[0]?.best).toBeUndefined();
+		expect(chesscom.ratings[1]?.provisional).toBe(false);
+		expect(chesscom.ratings[1]?.best).toBe(1410);
+	});
+
+	it('saves ChessTempo handle/ratings and validates Lichess client cache bounds', async () => {
+		const { db } = createTestDb();
+		const student = (await authenticateUser(db, 'student_alex', 'blunderville-dev-123'))!;
+
+		await expect(
+			updateOwnProfile(db, student, {
+				displayName: student.displayName,
+				bio: '',
+				chesscomUsername: '',
+				lichessUsername: 'alex_lichess',
+				chesstempoUsername: 'alex_ct',
+				chesstempoRapid: '1450',
+				chesstempoPuzzle: '1820',
+				selfReportedElo: ''
+			})
+		).resolves.toMatchObject({
+			chesstempoUsername: 'alex_ct',
+			chesstempoRatings: { rapid: 1450, puzzle: 1820 }
+		});
+
+		const updatedUser = (await authenticateUser(db, 'student_alex', 'blunderville-dev-123'))!;
+
+		await expect(
+			saveValidatedLichessClientCache(db, updatedUser, 'wrong_handle', [
+				{ control: 'rapid', rating: 1400 }
+			])
+		).rejects.toThrow();
+
+		await expect(
+			saveValidatedLichessClientCache(db, updatedUser, 'alex_lichess', [
+				{ control: 'rapid', rating: 50 }
+			])
+		).rejects.toThrow();
+
+		const saved = await saveValidatedLichessClientCache(db, updatedUser, 'alex_lichess', [
+			{ control: 'rapid', rating: 1520, best: 1590, games: 40, provisional: false }
+		]);
+		expect(saved.ratings[0]?.rating).toBe(1520);
 	});
 });

@@ -1,4 +1,10 @@
-import { DEFAULT_THEME_PREFS, type ThemePrefs, type User, type UserRow } from '$lib/types/db';
+import {
+	DEFAULT_THEME_PREFS,
+	parseChessTempoRatings,
+	type ThemePrefs,
+	type User,
+	type UserRow
+} from '$lib/types/db';
 
 /**
  * Extracts the D1 database binding from SvelteKit's Cloudflare platform context.
@@ -69,6 +75,8 @@ export function mapUserRow(row: UserRow): User {
 		parentEmail: row.parent_email,
 		chesscomUsername: row.chesscom_username,
 		lichessUsername: row.lichess_username,
+		chesstempoUsername: row.chesstempo_username ?? null,
+		chesstempoRatings: parseChessTempoRatings(row.chesstempo_ratings_json),
 		bio: row.bio,
 		selfReportedElo: row.self_reported_elo ?? null,
 		cachedElo: row.cached_elo ?? null,

@@ -1,6 +1,6 @@
-import type { UserRoles } from '$lib/types/db';
+import type { ChessTempoRatings, UserRoles } from '$lib/types/db';
 
-export type TimeControlKey = 'rapid' | 'blitz' | 'bullet' | 'classical' | 'puzzle';
+export type TimeControlKey = 'rapid' | 'blitz' | 'bullet' | 'puzzle';
 
 export interface ExternalRatingStat {
 	control: TimeControlKey;
@@ -11,6 +11,7 @@ export interface ExternalRatingStat {
 	wins?: number;
 	losses?: number;
 	draws?: number;
+	provisional?: boolean;
 }
 
 export interface RatingHistoryPoint {
@@ -28,7 +29,7 @@ export interface RatingSeries {
 export interface PlatformTelemetry {
 	platform: 'lichess' | 'chesscom';
 	handle: string;
-	status: 'ok' | 'not_found' | 'unavailable';
+	status: 'ok' | 'not_found' | 'rate_limited' | 'unavailable';
 	ratings: ExternalRatingStat[];
 	series: RatingSeries[];
 	fetchedAt: string;
@@ -57,6 +58,8 @@ export interface PublicProfileBundle {
 	bio: string | null;
 	chesscomUsername: string | null;
 	lichessUsername: string | null;
+	chesstempoUsername: string | null;
+	chesstempoRatings: ChessTempoRatings;
 	selfReportedElo: number | null;
 	cachedElo: number | null;
 	telemetry: ExternalRatingsSnapshot;
@@ -71,4 +74,8 @@ export function buildPlatformProfileUrl(platform: 'lichess' | 'chesscom', handle
 	return platform === 'lichess'
 		? `https://lichess.org/@/${encodeURIComponent(handle)}`
 		: `https://www.chess.com/member/${encodeURIComponent(handle)}`;
+}
+
+export function buildChessTempoProfileUrl(handle: string): string {
+	return `https://chesstempo.com/stats/${encodeURIComponent(handle)}`;
 }
