@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { ArrowLeft } from '@lucide/svelte';
+	import PreferencesPopover from '$lib/components/ui/PreferencesPopover.svelte';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
 
 	let { title, subtitle = '' }: { title: string; subtitle?: string } = $props();
@@ -26,7 +27,8 @@
 		{/if}
 	</div>
 
-	<div class="justify-self-end">
+	<div class="flex items-center gap-2 justify-self-end">
+		<PreferencesPopover />
 		<ThemeToggle />
 	</div>
 </header>

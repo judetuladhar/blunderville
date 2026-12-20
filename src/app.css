@@ -38,6 +38,59 @@
 	--board-highlight: rgba(169, 124, 232, 0.34);
 }
 
+/* Board Square Themes */
+:root[data-board-theme='brown'] {
+	--board-light: #F0D9B5;
+	--board-dark: #B58863;
+	--board-highlight: rgba(155, 199, 0, 0.42);
+}
+
+:root[data-board-theme='green'] {
+	--board-light: #EEEED2;
+	--board-dark: #769656;
+	--board-highlight: rgba(186, 202, 43, 0.48);
+}
+
+:root[data-board-theme='slate'] {
+	--board-light: #DEE3E6;
+	--board-dark: #8CA2AD;
+	--board-highlight: rgba(91, 44, 131, 0.28);
+}
+
+.dark[data-board-theme='slate'] {
+	--board-light: #C6D0D8;
+	--board-dark: #5E7482;
+}
+
+/* Background Ambience Moods */
+:root[data-bg-mood='slate'] {
+	--bg-canvas: #EEF1F4;
+	--bg-card: #F9FAFB;
+	--bg-elevated: #E3E7ED;
+	--border-subtle: #C9D1DB;
+}
+
+.dark[data-bg-mood='slate'] {
+	--bg-canvas: #11161D;
+	--bg-card: #1A212C;
+	--bg-elevated: #232C3A;
+	--border-subtle: #313D4F;
+}
+
+:root[data-bg-mood='studio'] {
+	--bg-canvas: #F3F2EF;
+	--bg-card: #FFFFFF;
+	--bg-elevated: #E8E6E1;
+	--border-subtle: #D0CEC7;
+}
+
+.dark[data-bg-mood='studio'] {
+	--bg-canvas: #121214;
+	--bg-card: #1B1B1F;
+	--bg-elevated: #26262C;
+	--border-subtle: #34343D;
+}
+
 html,
 body {
 	min-height: 100%;

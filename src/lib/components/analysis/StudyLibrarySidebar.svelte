@@ -88,6 +88,7 @@
 		<button
 			type="button"
 			onclick={onSelectScratchpad}
+			title="Temporary unsaved board"
 			class="bv-btn flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-xs font-semibold cursor-pointer"
 			style={activeStudy === null
 				? 'background-color: var(--accent-action); border-color: var(--accent-action); color: #FFFDF8;'
@@ -95,9 +96,9 @@
 		>
 			<span class="inline-flex items-center gap-1.5">
 				<Sparkles class="h-3.5 w-3.5" aria-hidden="true" />
-				<span>Quick Scratchpad</span>
+				<span>New Analysis Board</span>
 			</span>
-			<span class="text-[11px] opacity-85">Local</span>
+			<span class="text-[11px] opacity-85">Unsaved</span>
 		</button>
 
 		{#if activeStudy === null}

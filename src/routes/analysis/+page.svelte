@@ -248,8 +248,8 @@
 					if (created) folders = [...folders, created];
 				}}
 				onRenameFolder={async (id, name) => {
-					const renamed = await renameFolderApi(id, name);
-					if (renamed) folders = folders.map((f) => (f.id === id ? renamed : f));
+					const r = await renameFolderApi(id, name);
+					if (r) folders = folders.map((f) => (f.id === id ? r : f));
 				}}
 				onDeleteFolder={async (id) => {
 					if (!(await deleteFolderApi(id))) return;
@@ -257,34 +257,13 @@
 					studies = studies.map((s) => (s.folderId === id ? { ...s, folderId: null } : s));
 					if (activeStudy?.folderId === id) activeStudy = { ...activeStudy, folderId: null };
 				}}
-				onUpdateStudyMeta={(patch) => {
-					if (!activeStudy) return;
-					activeStudy = { ...activeStudy, ...patch };
-					isDirty = true;
-				}}
+				onUpdateStudyMeta={(patch) => { if (activeStudy) { activeStudy = { ...activeStudy, ...patch }; isDirty = true; } }}
 				onSelectChapter={(id) => (activeChapterId = id)}
 				onAddChapter={addChapter}
-				onRenameChapter={(id, title) => {
-					if (activeStudy) mutateChapters(activeStudy.chapters.map((c) => (c.id === id ? { ...c, title } : c)));
-				}}
-				onMoveChapter={(id, dir) => {
-					if (!activeStudy) return;
-					const next = reorderStudyChapters(activeStudy.chapters, id, dir);
-					if (next) mutateChapters(next);
-				}}
-				onDuplicateChapter={(id) => {
-					if (!activeStudy) return;
-					const dup = duplicateStudyChapter(activeStudy.chapters, id);
-					if (!dup) return;
-					mutateChapters(dup.chapters);
-					activeChapterId = dup.newChapterId;
-				}}
-				onDeleteChapter={(id) => {
-					if (!activeStudy || activeStudy.chapters.length <= 1) return;
-					const next = activeStudy.chapters.filter((c) => c.id !== id);
-					mutateChapters(next);
-					if (activeChapterId === id) activeChapterId = next[0].id;
-				}}
+				onRenameChapter={(id, title) => { if (activeStudy) mutateChapters(activeStudy.chapters.map((c) => (c.id === id ? { ...c, title } : c))); }}
+				onMoveChapter={(id, dir) => { const next = activeStudy && reorderStudyChapters(activeStudy.chapters, id, dir); if (next) mutateChapters(next); }}
+				onDuplicateChapter={(id) => { const dup = activeStudy && duplicateStudyChapter(activeStudy.chapters, id); if (dup) { mutateChapters(dup.chapters); activeChapterId = dup.newChapterId; } }}
+				onDeleteChapter={(id) => { if (activeStudy && activeStudy.chapters.length > 1) { const next = activeStudy.chapters.filter((c) => c.id !== id); mutateChapters(next); if (activeChapterId === id) activeChapterId = next[0].id; } }}
 			/>
 
 			<AnalysisBoardColumn
@@ -306,7 +285,6 @@
 				onSaveScratchpad={() => void createStudy(null, true)}
 				onFlip={() => (orientation = orientation === 'w' ? 'b' : 'w')}
 				onToggleFreeEdit={() => (freeEditMode = !freeEditMode)}
-				onClearAnnotations={() => updateCurrentTree(setNodeAnnotations(currentTree, activeNode.id, EMPTY_ANNOTATIONS))}
 				onStepStart={() => updateCurrentTree(stepToStart(currentTree), false)}
 				onStepBack={() => updateCurrentTree(stepBackward(currentTree), false)}
 				onStepForward={() => updateCurrentTree(stepForwardMainline(currentTree), false)}

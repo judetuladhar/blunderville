@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { BookOpen, Lock } from '@lucide/svelte';
+	import { parseFenTurn } from '$lib/chess/fen';
 	import { fetchMastersOpening, type MastersResponse } from '$lib/chess/mastersClient';
+	import { formatSan } from '$lib/chess/notation';
+	import { preferences } from '$lib/stores/preferences.svelte';
 
 	let {
 		fen,
@@ -147,7 +150,9 @@
 						class="flex w-full items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-left text-xs disabled:cursor-default cursor-pointer"
 						style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
 					>
-						<span class="w-12 font-bold">{move.san}</span>
+						<span class="w-12 font-bold">
+							{formatSan(move.san, preferences.notationStyle, parseFenTurn(fen))}
+						</span>
 						<span class="w-14 font-mono text-[11px]" style="color: var(--text-muted);">
 							{(move.white + move.draws + move.black).toLocaleString()}
 						</span>

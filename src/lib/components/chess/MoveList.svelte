@@ -2,7 +2,9 @@
 	import { ArrowUpCircle, ChevronDown, ChevronRight, Eye, EyeOff, Trash2 } from '@lucide/svelte';
 	import { getGlyphMeta, type GlyphMeta } from '$lib/chess/glyphs';
 	import { pruneMoveTreeAfterActive } from '$lib/chess/moveTree';
+	import { formatSan } from '$lib/chess/notation';
 	import type { ChessNode, MoveTreeCondenseMode, MoveTreeState } from '$lib/chess/types';
+	import { preferences } from '$lib/stores/preferences.svelte';
 
 	let {
 		tree,
@@ -151,7 +153,7 @@
 						? 'background-color: var(--accent-action); color: #FFFDF8;'
 						: 'color: var(--text-primary);'}
 				>
-					<span>{node.san}</span>
+					<span>{node.san ? formatSan(node.san, preferences.notationStyle, node.ply % 2 === 1 ? 'w' : 'b') : ''}</span>
 					{#if moveMeta}
 						{@render glyphChip(moveMeta, 'font-bold')}
 					{/if}

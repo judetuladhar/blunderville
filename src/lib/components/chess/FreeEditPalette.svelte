@@ -10,6 +10,7 @@
 	} from '$lib/chess/fen';
 	import { getPieceLabel, getPieceSvg } from '$lib/chess/pieces';
 	import type { Color, FreeEditBrush, Piece, PieceSymbol } from '$lib/chess/types';
+	import { preferences } from '$lib/stores/preferences.svelte';
 
 	let {
 		fen,
@@ -68,7 +69,7 @@
 		ghost.style.height = '52px';
 		ghost.style.background = 'transparent';
 		ghost.style.pointerEvents = 'none';
-		ghost.innerHTML = getPieceSvg(piece);
+		ghost.innerHTML = getPieceSvg(piece, preferences.pieceSet);
 		document.body.appendChild(ghost);
 		event.dataTransfer.setDragImage(ghost, 26, 26);
 		setTimeout(() => ghost.remove(), 0);
@@ -148,7 +149,7 @@
 						? 'background-color: var(--accent-action); border-color: var(--accent-action);'
 						: 'background-color: var(--bg-canvas); border-color: var(--border-subtle);'}
 				>
-					{@html getPieceSvg(piece)}
+					{@html getPieceSvg(piece, preferences.pieceSet)}
 				</button>
 			{/each}
 		{/each}

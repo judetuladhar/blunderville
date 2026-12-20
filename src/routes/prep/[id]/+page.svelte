@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowLeft, Eraser, FlipVertical2, Pencil, Play, Save } from '@lucide/svelte';
+	import { ArrowLeft, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, FlipVertical2, Pencil, Play, Save } from '@lucide/svelte';
 	import { isEditableEventTarget } from '$lib/chess/boardGeometry';
 	import {
 		clearBoardFen,
@@ -50,8 +50,8 @@
 	import PromotionModal from '$lib/components/chess/PromotionModal.svelte';
 	import PrepChaptersSidebar from '$lib/components/prep/PrepChaptersSidebar.svelte';
 	import PrepToolsSidebar from '$lib/components/prep/PrepToolsSidebar.svelte';
+	import PreferencesPopover from '$lib/components/ui/PreferencesPopover.svelte';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
-	import { boardAnim } from '$lib/stores/boardAnim.svelte';
 	import type { PrepChapterClientModel } from '$lib/server/prep/service';
 	import type { PageData } from './$types';
 
@@ -234,6 +234,7 @@
 			<a href={`/host?classroom=${encodeURIComponent(data.classroom.id)}`} class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium" style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);">
 				<Play class="h-4 w-4" aria-hidden="true" /><span>Host This Classroom</span>
 			</a>
+			<PreferencesPopover />
 			<ThemeToggle />
 		</div>
 	</header>
@@ -304,11 +305,17 @@
 				{/if}
 			</div>
 
-			<div class="flex flex-wrap items-center gap-2">
-				<button type="button" onclick={() => (orientation = orientation === 'w' ? 'b' : 'w')} class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer" style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"><FlipVertical2 class="h-3.5 w-3.5" aria-hidden="true" /><span>Flip (F)</span></button>
-				<button type="button" onclick={() => updateActiveTree(setNodeAnnotations(activeTree, activeNode.id, EMPTY_ANNOTATIONS))} class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer" style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"><Eraser class="h-3.5 w-3.5" aria-hidden="true" /><span>Clear Arrows</span></button>
-				<button type="button" onclick={() => (freeEditMode = !freeEditMode)} class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer" style={freeEditMode ? 'background-color: var(--accent-action); border-color: var(--accent-action); color: #FFFDF8;' : 'background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);'}><Pencil class="h-3.5 w-3.5" aria-hidden="true" /><span>Free Edit</span></button>
-				<button type="button" onclick={() => boardAnim.toggle()} class="bv-btn rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer" style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-muted);" title="Toggle piece move animation">{boardAnim.mode === 'glide' ? 'Glide' : 'Instant'}</button>
+			<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 shadow-sm md:w-[520px]" style="background-color: var(--bg-card); border-color: var(--border-subtle);">
+				<div class="flex items-center gap-1">
+					<button type="button" onclick={() => updateActiveTree(stepToStart(activeTree))} aria-label="Jump to start" class="bv-btn rounded-md border p-1.5 cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"><ChevronFirst class="h-4 w-4" aria-hidden="true" /></button>
+					<button type="button" onclick={() => updateActiveTree(stepBackward(activeTree))} aria-label="Previous move" class="bv-btn rounded-md border p-1.5 cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"><ChevronLeft class="h-4 w-4" aria-hidden="true" /></button>
+					<button type="button" onclick={() => updateActiveTree(stepForwardMainline(activeTree))} aria-label="Next move" class="bv-btn rounded-md border p-1.5 cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"><ChevronRight class="h-4 w-4" aria-hidden="true" /></button>
+					<button type="button" onclick={() => updateActiveTree(stepToEnd(activeTree))} aria-label="Jump to end" class="bv-btn rounded-md border p-1.5 cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"><ChevronLast class="h-4 w-4" aria-hidden="true" /></button>
+				</div>
+				<div class="flex items-center gap-1.5">
+					<button type="button" onclick={() => (orientation = orientation === 'w' ? 'b' : 'w')} class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"><FlipVertical2 class="h-3.5 w-3.5" aria-hidden="true" /><span>Flip (F)</span></button>
+					<button type="button" onclick={() => (freeEditMode = !freeEditMode)} class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium cursor-pointer" style={freeEditMode ? 'background-color: var(--accent-action); border-color: var(--accent-action); color: #FFFDF8;' : 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}><Pencil class="h-3.5 w-3.5" aria-hidden="true" /><span>Free-Edit</span></button>
+				</div>
 			</div>
 		</div>
 
