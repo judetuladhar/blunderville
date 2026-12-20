@@ -4,15 +4,15 @@
 	import SmileyCluster from '$lib/components/brand/SmileyCluster.svelte';
 	import EntryCard, { type EntryFormState } from '$lib/components/landing/EntryCard.svelte';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
+	import { CONTACT_EMAIL } from '$lib/config/site';
 
 	let { form }: { form: EntryFormState | null } = $props();
 
-	const SUPPORT_EMAIL = 'support@blunderville.com';
 	let copied = $state(false);
 
 	async function copySupportEmail(): Promise<void> {
 		try {
-			await navigator.clipboard.writeText(SUPPORT_EMAIL);
+			await navigator.clipboard.writeText(CONTACT_EMAIL);
 			copied = true;
 			setTimeout(() => {
 				copied = false;
@@ -69,7 +69,7 @@
 				class="bv-btn ml-1 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-medium cursor-pointer"
 				style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
 			>
-				<span>{SUPPORT_EMAIL}</span>
+				<span>{CONTACT_EMAIL}</span>
 				{#if copied}
 					<Check class="h-3 w-3" aria-hidden="true" />
 				{:else}

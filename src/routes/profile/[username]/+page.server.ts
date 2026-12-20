@@ -16,10 +16,12 @@ export const load: PageServerLoad = async ({ params, locals, platform }) => {
 
 	const isSelf = locals.user.id === profile.id;
 	const canRefresh = isSelf || locals.user.roles.isCoach || locals.user.roles.isAdmin;
+	const canPersistLichessCache = isSelf || locals.user.roles.isAdmin;
 
 	return {
 		profile,
 		isSelf,
-		canRefresh
+		canRefresh,
+		canPersistLichessCache
 	};
 };

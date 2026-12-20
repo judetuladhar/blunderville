@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ArrowLeft, Play } from '@lucide/svelte';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
+	import { CONTACT_EMAIL } from '$lib/config/site';
 </script>
 
 <svelte:head>
@@ -124,8 +125,8 @@
 				</li>
 				<li>
 					Feedback is welcome anytime at
-					<a href="mailto:support@blunderville.com" class="underline" style="color: var(--accent-brand);">
-						support@blunderville.com
+					<a href={`mailto:${CONTACT_EMAIL}`} class="underline" style="color: var(--accent-brand);">
+						{CONTACT_EMAIL}
 					</a>.
 				</li>
 			</ul>

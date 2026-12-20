@@ -199,6 +199,34 @@ export function parseClassroomSettings(rawJson: string | null | undefined): Clas
 	};
 }
 
+export interface ChessTempoRatings {
+	rapid?: number;
+	blitz?: number;
+	bullet?: number;
+	puzzle?: number;
+}
+
+export function parseChessTempoRatings(rawJson: string | null | undefined): ChessTempoRatings {
+	if (!rawJson || !rawJson.trim()) return {};
+	try {
+		const parsed = JSON.parse(rawJson) as Record<string, unknown>;
+		if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+		const out: ChessTempoRatings = {};
+		for (const key of ['rapid', 'blitz', 'bullet', 'puzzle'] as const) {
+			const val = parsed[key];
+			if (typeof val === 'number' && Number.isFinite(val)) {
+				const rounded = Math.round(val);
+				if (rounded >= 100 && rounded <= 4000) {
+					out[key] = rounded;
+				}
+			}
+		}
+		return out;
+	} catch {
+		return {};
+	}
+}
+
 export interface UserRow {
 	id: string;
 	username: string;
@@ -211,6 +239,8 @@ export interface UserRow {
 	parent_email: string | null;
 	chesscom_username: string | null;
 	lichess_username: string | null;
+	chesstempo_username?: string | null;
+	chesstempo_ratings_json?: string;
 	bio: string | null;
 	self_reported_elo: number | null;
 	cached_elo: number | null;
@@ -239,6 +269,8 @@ export interface User {
 	parentEmail: string | null;
 	chesscomUsername: string | null;
 	lichessUsername: string | null;
+	chesstempoUsername: string | null;
+	chesstempoRatings: ChessTempoRatings;
 	bio: string | null;
 	selfReportedElo: number | null;
 	cachedElo: number | null;
