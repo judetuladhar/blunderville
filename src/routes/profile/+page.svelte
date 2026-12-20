@@ -6,6 +6,7 @@
 	import ExternalTelemetryPanel from '$lib/components/profile/ExternalTelemetryPanel.svelte';
 	import GuardianSafetyCard from '$lib/components/profile/GuardianSafetyCard.svelte';
 	import ProfileSettingsForm from '$lib/components/profile/ProfileSettingsForm.svelte';
+	import BoardPreferencesPanel from '$lib/components/ui/BoardPreferencesPanel.svelte';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -167,6 +168,16 @@
 					guardianPassword={verifiedGuardianPw}
 					consentMessage={form?.consentMessage ?? null}
 				/>
+
+				<section
+					class="space-y-4 rounded-lg border p-5 shadow-sm"
+					style="background-color: var(--bg-card); border-color: var(--border-subtle);"
+				>
+					<h2 class="text-base font-bold" style="color: var(--text-primary);">
+						Board &amp; Appearance Preferences
+					</h2>
+					<BoardPreferencesPanel />
+				</section>
 			{/if}
 		{/if}
 	</main>

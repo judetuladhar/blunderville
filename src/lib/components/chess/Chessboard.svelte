@@ -1,19 +1,16 @@
 <script lang="ts">
 	import {
 		detectForwardGlide,
-		getGlideTransformStyle,
-		HIGHLIGHT_FILL,
 		parsePaletteDropPayload,
 		pointToSquare,
 		resolveArrowColor,
 		toggleArrow,
 		toggleHighlight
 	} from '$lib/chess/boardGeometry';
-	import { boardAnim } from '$lib/stores/boardAnim.svelte';
 	import { FILES, findCheckedKingSquare, parseFenToBoard, RANKS } from '$lib/chess/fen';
 	import { getGlyphMeta } from '$lib/chess/glyphs';
 	import { getLegalDestinations } from '$lib/chess/moveTree';
-	import { getPieceLabel, getPieceSvg } from '$lib/chess/pieces';
+	import { getPieceSvg } from '$lib/chess/pieces';
 	import {
 		EMPTY_ANNOTATIONS,
 		type ArrowColor,
@@ -25,7 +22,9 @@
 		type MoveGlyph,
 		type Piece
 	} from '$lib/chess/types';
+	import { preferences } from '$lib/stores/preferences.svelte';
 	import BoardOverlaySvg from './BoardOverlaySvg.svelte';
+	import BoardSquare from './BoardSquare.svelte';
 
 	let {
 		fen,
@@ -103,7 +102,7 @@
 		const currFen = fen;
 		const currLastMove = lastMove;
 		selectedSquare = null;
-		if (boardAnim.mode === 'glide' && !freeEditMode && currLastMove) {
+		if (preferences.moveAnimation === 'glide' && !freeEditMode && currLastMove) {
 			const moveKey = `${currLastMove.from}${currLastMove.to}`;
 			if (skipNextGlideKey === moveKey) {
 				skipNextGlideKey = null;
@@ -140,7 +139,13 @@
 			boardEl?.setPointerCapture(event.pointerId);
 			return;
 		}
-		if (event.button !== 0 || readOnly) return;
+		if (event.button !== 0) return;
+
+		if (allowArrows && (annotations.arrows.length > 0 || annotations.highlights.length > 0)) {
+			onAnnotationsChange?.(EMPTY_ANNOTATIONS);
+		}
+		if (readOnly) return;
+
 		if (freeEditMode && freeEditBrush) {
 			onFreeEditSquareClick?.(sq);
 			return;
@@ -207,12 +212,10 @@
 			return;
 		}
 		if (!wasDrag || !dropSq || dropSq === fromSq) return;
-
 		if (freeEditMode) {
 			onFreeEditDrop?.(fromSq, dropSq);
 			return;
 		}
-
 		if (getLegalDestinations(fen, fromSq).some((d) => d.to === dropSq)) {
 			selectedSquare = null;
 			skipNextGlideKey = `${fromSq}${dropSq}`;
@@ -253,9 +256,7 @@
 	onpointermove={handlePointerMove}
 	onpointerup={handlePointerUp}
 	onpointercancel={handlePointerUp}
-	ondragover={(e) => {
-		if (freeEditMode && !readOnly) e.preventDefault();
-	}}
+	ondragover={(e) => { if (freeEditMode && !readOnly) e.preventDefault(); }}
 	ondrop={handlePaletteDrop}
 	oncontextmenu={(e) => e.preventDefault()}
 	class="relative aspect-square w-full select-none touch-none overflow-hidden rounded-md border shadow-sm"
@@ -265,68 +266,25 @@
 		{#each orderedRanks as rank, rIdx (rank)}
 			{#each orderedFiles as file, fIdx (file)}
 				{@const sq = `${file}${rank}`}
-				{@const isLight = (rIdx + fIdx) % 2 === 0}
-				{@const piece = boardMap[sq]}
-				{@const isSelected = selectedSquare === sq}
-				{@const isLastMove = lastMove?.from === sq || lastMove?.to === sq}
-				{@const legal = legalBySquare.get(sq)}
-				{@const hlColor = highlightMap.get(sq)}
-				{@const isChecked = checkedKingSq === sq}
-				<button
-					type="button"
-					onclick={(e) => handleKeyboardClick(e, sq)}
-					aria-label={piece ? `${sq}: ${getPieceLabel(piece)}` : sq}
-					class="relative flex items-center justify-center focus-visible:z-30"
-					style={`background-color: ${isLight ? 'var(--board-light)' : 'var(--board-dark)'};`}
-				>
-					{#if isLastMove}
-						<span class="pointer-events-none absolute inset-0" style="background-color: var(--board-highlight);"></span>
-					{/if}
-					{#if isSelected}
-						<span class="pointer-events-none absolute inset-0 bg-amber-400/40"></span>
-					{/if}
-					{#if hlColor}
-						<span class="pointer-events-none absolute inset-0" style={`background-color: ${HIGHLIGHT_FILL[hlColor]};`}></span>
-					{/if}
-					{#if isChecked}
-						<span
-							class="pointer-events-none absolute inset-0"
-							style="background: radial-gradient(circle, rgba(220,38,38,0.78) 0%, rgba(220,38,38,0) 76%);"
-						></span>
-					{/if}
-
-					{#if piece && !(dragFrom === sq && dragVisualActive)}
-						<span class="pointer-events-none relative z-10 h-[90%] w-[90%]" style={getGlideTransformStyle(glidePiece, sq)}>
-							{@html getPieceSvg(piece)}
-						</span>
-					{/if}
-
-					{#if glyphBadgeMeta && lastMove?.to === sq}
-						<span
-							title={glyphBadgeMeta.label}
-							aria-label={glyphBadgeMeta.label}
-							class="pointer-events-auto absolute right-0.5 top-0.5 z-25 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-extrabold shadow-sm"
-							style={`background-color: ${glyphBadgeMeta.bgHex}; color: ${glyphBadgeMeta.textHex};`}
-						>
-							{glyphBadgeMeta.symbol}
-						</span>
-					{/if}
-
-					{#if legal}
-						{#if legal.isCapture}
-							<span class="pointer-events-none absolute inset-1 z-10 rounded-full border-4 border-black/25"></span>
-						{:else}
-							<span class="pointer-events-none relative z-10 h-[28%] w-[28%] rounded-full bg-black/25"></span>
-						{/if}
-					{/if}
-
-					{#if fIdx === 0}
-						<span class="pointer-events-none absolute left-0.5 top-0.5 text-[10px] font-bold leading-none" style={`color: ${isLight ? 'var(--board-dark)' : 'var(--board-light)'};`}>{rank}</span>
-					{/if}
-					{#if rIdx === 7}
-						<span class="pointer-events-none absolute bottom-0.5 right-0.5 text-[10px] font-bold leading-none" style={`color: ${isLight ? 'var(--board-dark)' : 'var(--board-light)'};`}>{file}</span>
-					{/if}
-				</button>
+				<BoardSquare
+					{sq}
+					{rank}
+					{file}
+					{rIdx}
+					{fIdx}
+					isLight={(rIdx + fIdx) % 2 === 0}
+					piece={boardMap[sq]}
+					isSelected={selectedSquare === sq}
+					isLastMove={lastMove?.from === sq || lastMove?.to === sq}
+					legal={legalBySquare.get(sq)}
+					hlColor={highlightMap.get(sq)}
+					isChecked={checkedKingSq === sq}
+					hideForDrag={dragFrom === sq && dragVisualActive}
+					{glidePiece}
+					{glyphBadgeMeta}
+					isGlyphTarget={lastMove?.to === sq}
+					onKeyboardClick={handleKeyboardClick}
+				/>
 			{/each}
 		{/each}
 	</div>
@@ -338,7 +296,7 @@
 			class="pointer-events-none fixed left-0 top-0 z-50 h-14 w-14"
 			style={`transform: translate3d(${dragPos.x}px, ${dragPos.y}px, 0) translate(-50%, -50%); will-change: transform; transition: none;`}
 		>
-			{@html getPieceSvg(boardMap[dragFrom])}
+			{@html getPieceSvg(boardMap[dragFrom], preferences.pieceSet)}
 		</div>
 	{/if}
 </div>

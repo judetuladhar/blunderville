@@ -16,10 +16,20 @@ export type HomeworkSourceType =
 export type ConnectionRequestKind = 'friend' | 'coach_student';
 export type ConnectionRequestStatus = 'pending' | 'accepted' | 'declined';
 
+export type MoveAnimationMode = 'glide' | 'instant';
+export type NotationStyle = 'letter' | 'figurine';
+export type BoardThemeId = 'paper' | 'brown' | 'green' | 'slate';
+export type PieceSetId = 'cburnett' | 'merida' | 'alpha';
+export type BgMoodId = 'warm' | 'slate' | 'studio';
+
 export interface ThemePrefs {
 	mode?: 'light' | 'dark';
 	boardPalette?: string;
-	pieceSet?: string;
+	pieceSet?: PieceSetId;
+	moveAnimation?: MoveAnimationMode;
+	notationStyle?: NotationStyle;
+	boardTheme?: BoardThemeId;
+	bgMood?: BgMoodId;
 }
 
 export const DEFAULT_THEME_PREFS: ThemePrefs = {

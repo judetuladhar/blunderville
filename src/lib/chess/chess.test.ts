@@ -7,6 +7,8 @@ import {
 	toggleArrow,
 	toggleHighlight
 } from './boardGeometry';
+import { formatSan, uciPvToSan } from './notation';
+import { getPieceSvg, PIECE_SETS } from './pieces';
 import {
 	clearBoardFen,
 	deriveEnPassantFromLastMove,
@@ -305,5 +307,32 @@ describe('Milestone 2.2.1: Rich NAGs, Labeled Comments & Advanced Free-Edit FEN'
 
 		// Backward step (piece was NOT on lastMove.from in prevFen) returns null
 		expect(detectForwardGlide(afterE4, startFen, { from: 'e2', to: 'e4' }, 'w')).toBeNull();
+	});
+
+	it('converts UCI PV lines to numbered SAN/figurine notation and renders all 3 Lichess piece sets', () => {
+		const startFen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+		expect(uciPvToSan(startFen, ['e2e4', 'c7c5', 'g1f3', 'd7d6'], 'letter')).toBe(
+			'1. e4 c5 2. Nf3 d6'
+		);
+		expect(uciPvToSan(startFen, ['e2e4', 'c7c5', 'g1f3', 'd7d6'], 'figurine')).toBe(
+			'1. e4 c5 2. ♘f3 d6'
+		);
+
+		const afterE4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1';
+		expect(uciPvToSan(afterE4, ['c7c5', 'g1f3'], 'letter')).toBe('1... c5 2. Nf3');
+
+		expect(formatSan('Nf3+', 'figurine', 'w')).toBe('♘f3+');
+		expect(formatSan('e8=Q#', 'figurine', 'w')).toBe('e8=♕#');
+		expect(formatSan('Nf3+', 'letter', 'w')).toBe('Nf3+');
+
+		// Kingless custom FEN falls back cleanly to UCI
+		expect(uciPvToSan('8/8/8/8/8/8/8/8 w - - 0 1', ['e2e4', 'e7e5'], 'letter')).toBe('e2e4 e7e5');
+
+		// All 3 piece sets render valid SVGs
+		for (const setId of PIECE_SETS) {
+			const svg = getPieceSvg({ color: 'b', type: 'n' }, setId);
+			expect(svg.startsWith('<svg ')).toBe(true);
+			expect(svg).toContain('viewBox=');
+		}
 	});
 });

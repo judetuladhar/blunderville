@@ -13,6 +13,7 @@
 		Snowflake,
 		Square
 	} from '@lucide/svelte';
+	import PreferencesPopover from '$lib/components/ui/PreferencesPopover.svelte';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
 	import type { SocketStatus } from '$lib/live/classroomSocket.svelte';
 	import type { ClassroomStatus } from '$lib/types/db';
@@ -256,6 +257,7 @@
 				{/if}
 			{/if}
 
+			<PreferencesPopover />
 			<ThemeToggle />
 		</div>
 	</div>
