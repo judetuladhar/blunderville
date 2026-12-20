@@ -318,6 +318,8 @@ export interface HomeworkAssignmentRow {
 	assigned_at: string;
 	is_active: SqlBool;
 	library_item_id: string | null;
+	completed_at?: string | null;
+	notes?: string;
 }
 
 export interface ConnectionRequestRow {

@@ -64,6 +64,7 @@ export interface CoachClassroomSummary {
 export interface CoachHomeworkSummary {
 	managedStudentCount: number;
 	assignedCount: number;
+	libraryCount?: number;
 }
 
 export interface CoachHomeworkOverviewItem {
@@ -295,7 +296,7 @@ export async function getStudentHomework(
 		db,
 		`SELECT * FROM homework_assignments
 		 WHERE student_id = ? AND is_active = 1
-		 ORDER BY slot_order ASC, assigned_at DESC
+		 ORDER BY (completed_at IS NOT NULL) ASC, slot_order ASC, assigned_at DESC
 		 LIMIT 4`,
 		[studentId]
 	);
@@ -326,9 +327,16 @@ export async function getCoachHomeworkSummary(
 		[coachId]
 	);
 
+	const libraryCountRow = await queryFirst<{ cnt: number }>(
+		db,
+		`SELECT COUNT(*) AS cnt FROM coach_homework_library WHERE coach_id = ? AND student_id IS NULL`,
+		[coachId]
+	);
+
 	return {
 		managedStudentCount: studentCountRow?.cnt ?? 0,
-		assignedCount: homeworkCountRow?.cnt ?? 0
+		assignedCount: homeworkCountRow?.cnt ?? 0,
+		libraryCount: libraryCountRow?.cnt ?? 0
 	};
 }
 

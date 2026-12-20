@@ -36,16 +36,18 @@
 				<BookMarked class="h-5 w-5" style="color: var(--accent-action);" aria-hidden="true" />
 				<h2 class="text-base font-semibold" style="color: var(--text-primary);">Homework</h2>
 			</div>
-			{#if totalActiveCount > 4}
+			{#if totalActiveCount > 0}
 				<a
 					href="/homework"
 					class="bv-btn rounded-md border px-2 py-0.5 text-xs font-medium"
 					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent-action);"
 				>
-					View All ({totalActiveCount})
+					{totalActiveCount > 4 ? `View All (${totalActiveCount})` : 'View All'}
 				</a>
 			{:else}
-				<span class="text-xs" style="color: var(--text-muted);">Coach pinned</span>
+				<a href="/homework" class="text-xs underline" style="color: var(--text-muted);">
+					Manage
+				</a>
 			{/if}
 		</div>
 
@@ -62,11 +64,11 @@
 							style="background-color: var(--bg-canvas); border-color: var(--border-subtle);"
 						>
 							<div class="flex items-center justify-between gap-1">
-								<span
-									class="rounded-md border px-1.5 py-0.5 text-[10px] font-semibold"
-									style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent-brand);"
-								>
-									{SOURCE_LABELS[item.source_type]}
+								<span class="inline-flex items-center gap-1 text-[10px] font-semibold" style="color: var(--accent-brand);">
+									{#if item.completed_at}
+										<span class="h-1.5 w-1.5 rounded-full" style="background-color: var(--accent-action);"></span>
+									{/if}
+									<span>{SOURCE_LABELS[item.source_type]}</span>
 								</span>
 								{#if safeLink.external}
 									<ExternalLink class="h-3 w-3 shrink-0" style="color: var(--text-muted);" aria-hidden="true" />
@@ -118,7 +120,10 @@
 			style="border-color: var(--border-subtle); color: var(--text-muted);"
 		>
 			<span><strong style="color: var(--text-primary);">{coachSummary.managedStudentCount}</strong> students</span>
-			<span><strong style="color: var(--text-primary);">{coachSummary.assignedCount}</strong> pinned items</span>
+			<span><strong style="color: var(--text-primary);">{coachSummary.assignedCount}</strong> active</span>
+			{#if typeof coachSummary.libraryCount === 'number'}
+				<span><strong style="color: var(--text-primary);">{coachSummary.libraryCount}</strong> library</span>
+			{/if}
 		</div>
 	</a>
 {/if}
