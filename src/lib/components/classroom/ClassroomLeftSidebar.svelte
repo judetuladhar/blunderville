@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { BookOpen, Plus, Users } from '@lucide/svelte';
+	import { BookOpen, FolderOpen, Plus, Users } from '@lucide/svelte';
+	import CollectionPickerModal from '$lib/components/studies/CollectionPickerModal.svelte';
 	import type { ClassroomSettings } from '$lib/types/db';
 	import type {
 		LiveChapterProjection,
@@ -61,6 +62,7 @@
 	} = $props();
 
 	let addOpen = $state(false);
+	let pickerOpen = $state(false);
 	let newTitle = $state('');
 	let newMode = $state<'blank' | 'fen' | 'pgn'>('blank');
 	let newPayload = $state('');
@@ -88,15 +90,27 @@
 				<span>Chapters ({chapters.length})</span>
 			</div>
 			{#if isCoach && !roomEnded}
-				<button
-					type="button"
-					onclick={() => (addOpen = !addOpen)}
-					class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold cursor-pointer"
-					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
-				>
-					<Plus class="h-3 w-3" aria-hidden="true" />
-					<span>Add</span>
-				</button>
+				<div class="flex items-center gap-1">
+					<button
+						type="button"
+						onclick={() => (pickerOpen = true)}
+						title="Import from Collections"
+						class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium cursor-pointer"
+						style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent-brand);"
+					>
+						<FolderOpen class="h-3 w-3" aria-hidden="true" />
+						<span>Collections</span>
+					</button>
+					<button
+						type="button"
+						onclick={() => (addOpen = !addOpen)}
+						class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold cursor-pointer"
+						style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+					>
+						<Plus class="h-3 w-3" aria-hidden="true" />
+						<span>Add</span>
+					</button>
+				</div>
 			{/if}
 		</div>
 
@@ -229,3 +243,9 @@
 		{onDeleteMessage}
 	/>
 </aside>
+
+<CollectionPickerModal
+	open={pickerOpen}
+	onClose={() => (pickerOpen = false)}
+	onImportChapter={(title, pgn) => onAddChapter(title, 'pgn', pgn)}
+/>

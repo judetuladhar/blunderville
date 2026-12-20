@@ -18,6 +18,7 @@ declare global {
 				ASSETS: Fetcher;
 				AUTH_SECRET?: string;
 				GUEST_SIGNING_SECRET?: string;
+				LICHESS_API_TOKEN?: string;
 			};
 			ctx: ExecutionContext;
 			caches: CacheStorage;

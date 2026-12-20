@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { ArrowDown, ArrowUp, CopyPlus, ExternalLink, Plus, Trash2 } from '@lucide/svelte';
+	import { ArrowDown, ArrowUp, CopyPlus, ExternalLink, FolderOpen, Plus, Trash2 } from '@lucide/svelte';
+	import CollectionPickerModal from '$lib/components/studies/CollectionPickerModal.svelte';
 	import type { ManagedStudentItem } from '$lib/server/dashboard/queries';
 	import type { PrepChapterClientModel } from '$lib/server/prep/service';
 
@@ -34,6 +35,7 @@
 	} = $props();
 
 	let showAddForm = $state(false);
+	let pickerOpen = $state(false);
 	let addMode = $state<'blank' | 'fen' | 'pgn'>('blank');
 	let newTitle = $state('');
 	let newSource = $state('');
@@ -99,15 +101,26 @@
 			<h2 class="text-xs font-semibold uppercase tracking-wide" style="color: var(--text-muted);">
 				Chapters ({chapters.length})
 			</h2>
-			<button
-				type="button"
-				onclick={() => (showAddForm = !showAddForm)}
-				class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium cursor-pointer"
-				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent-action);"
-			>
-				<Plus class="h-3.5 w-3.5" aria-hidden="true" />
-				<span>Add</span>
-			</button>
+			<div class="flex items-center gap-1">
+				<button
+					type="button"
+					onclick={() => (pickerOpen = true)}
+					class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium cursor-pointer"
+					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent-brand);"
+				>
+					<FolderOpen class="h-3.5 w-3.5" aria-hidden="true" />
+					<span>Collections</span>
+				</button>
+				<button
+					type="button"
+					onclick={() => (showAddForm = !showAddForm)}
+					class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium cursor-pointer"
+					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent-action);"
+				>
+					<Plus class="h-3.5 w-3.5" aria-hidden="true" />
+					<span>Add</span>
+				</button>
+			</div>
 		</div>
 
 		{#if showAddForm}
@@ -230,3 +243,9 @@
 		{/if}
 	</div>
 </aside>
+
+<CollectionPickerModal
+	open={pickerOpen}
+	onClose={() => (pickerOpen = false)}
+	onImportChapter={(chapTitle, pgn) => onAddChapter('pgn', pgn, chapTitle)}
+/>

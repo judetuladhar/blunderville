@@ -28,12 +28,14 @@
 		type EngineArrow,
 		type FreeEditBrush,
 		type MoveGlyph,
+		type PgnHeaders,
 		type Piece,
 		type PromotionPiece
 	} from '$lib/chess/types';
 	import BoardResizeHandle from '$lib/components/chess/BoardResizeHandle.svelte';
 	import Chessboard from '$lib/components/chess/Chessboard.svelte';
 	import FreeEditPalette from '$lib/components/chess/FreeEditPalette.svelte';
+	import PlayerClockBar from '$lib/components/chess/PlayerClockBar.svelte';
 	import PromotionModal from '$lib/components/chess/PromotionModal.svelte';
 
 	let {
@@ -45,6 +47,9 @@
 		topEvalLine = null,
 		activeGlyph = null,
 		lastMoveUci = null,
+		pgnHeaders,
+		whiteClock,
+		blackClock,
 		freeEditMode,
 		isStudyMode,
 		studyTitle,
@@ -71,6 +76,9 @@
 		topEvalLine?: EvalLine | null;
 		activeGlyph?: MoveGlyph | null;
 		lastMoveUci?: string | null;
+		pgnHeaders?: PgnHeaders;
+		whiteClock?: string;
+		blackClock?: string;
 		freeEditMode: boolean;
 		isStudyMode: boolean;
 		studyTitle: string;
@@ -176,6 +184,8 @@
 		{/if}
 	</div>
 
+	<PlayerClockBar headers={pgnHeaders} {whiteClock} {blackClock} side="top" {orientation} />
+
 	<div
 		data-tour="board-canvas"
 		class="relative w-full overflow-visible md:w-[min(var(--bv-board-size,540px),calc(100vw-48px))] xl:w-[min(var(--bv-board-size,540px),max(360px,calc(100vw-640px)))]"
@@ -250,6 +260,8 @@
 			</div>
 		{/if}
 	</div>
+
+	<PlayerClockBar headers={pgnHeaders} {whiteClock} {blackClock} side="bottom" {orientation} />
 
 	<div
 		data-tour="board-controls"

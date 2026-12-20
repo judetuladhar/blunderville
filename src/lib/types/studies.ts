@@ -15,12 +15,15 @@ export interface StudyFolderItem {
 	id: string;
 	name: string;
 	sortOrder: number;
+	itemCount?: number;
 	updatedAt: string;
 }
 
 export interface SavedStudySummary {
 	id: string;
 	folderId: string | null;
+	collectionIds: string[];
+	isRecent: boolean;
 	sourceClassroomId: string | null;
 	title: string;
 	description: string;
@@ -31,6 +34,8 @@ export interface SavedStudySummary {
 export interface SavedStudyDetail {
 	id: string;
 	folderId: string | null;
+	collectionIds: string[];
+	isRecent: boolean;
 	sourceClassroomId: string | null;
 	title: string;
 	description: string;
@@ -59,6 +64,7 @@ function normalizeMoveTree(raw: unknown, fallbackFen: string): MoveTreeState {
 		version: 1,
 		rootId: candidate.rootId,
 		activeNodeId,
+		...(candidate.headers ? { headers: candidate.headers } : {}),
 		nodes: candidate.nodes
 	};
 }

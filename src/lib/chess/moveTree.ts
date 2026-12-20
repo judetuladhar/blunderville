@@ -422,3 +422,22 @@ export function pruneMoveTreeAfterActive(tree: MoveTreeState): {
 		hiddenFutureCount: hiddenIds.size
 	};
 }
+
+export function getClocksAtNode(
+	tree: MoveTreeState,
+	nodeId: string
+): { whiteClock?: string; blackClock?: string } {
+	let whiteClock: string | undefined;
+	let blackClock: string | undefined;
+	let cursor: ChessNode | undefined = tree.nodes[nodeId];
+
+	while (cursor && (!whiteClock || !blackClock)) {
+		if (cursor.clock && cursor.ply > 0) {
+			if (cursor.ply % 2 === 1 && !whiteClock) whiteClock = cursor.clock;
+			else if (cursor.ply % 2 === 0 && !blackClock) blackClock = cursor.clock;
+		}
+		cursor = cursor.parentId ? tree.nodes[cursor.parentId] : undefined;
+	}
+
+	return { whiteClock, blackClock };
+}

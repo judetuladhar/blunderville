@@ -23,6 +23,7 @@ const MIGRATION_0003 = readFileSync('migrations/0003_profile_consent_and_elo.sql
 const MIGRATION_0004 = readFileSync('migrations/0004_guardian_and_recovery.sql', 'utf8');
 const MIGRATION_0005 = readFileSync('migrations/0005_homework_completion.sql', 'utf8');
 const MIGRATION_0006 = readFileSync('migrations/0006_chesstempo_profile.sql', 'utf8');
+const MIGRATION_0007 = readFileSync('migrations/0007_collections_many_to_many.sql', 'utf8');
 const SEED_SQL = readFileSync('scripts/seed-local.sql', 'utf8');
 
 function createTestEnv(): { platform: App.Platform; sqlite: DatabaseSync; storage: StorageAdapter } {

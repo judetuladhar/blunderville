@@ -4,6 +4,7 @@ import { getDb } from '$lib/server/db/client';
 import {
 	deleteSavedStudy,
 	getSavedStudyForUser,
+	setStudyCollections,
 	StudyServiceError,
 	updateSavedStudy
 } from '$lib/server/studies/service';
@@ -29,6 +30,7 @@ export const PUT: RequestHandler = async ({ params, request, locals, platform })
 		title?: string;
 		description?: string;
 		folderId?: string | null;
+		collectionIds?: string[];
 		chapters?: StudyChapter[];
 	} = {};
 	try {
@@ -38,10 +40,22 @@ export const PUT: RequestHandler = async ({ params, request, locals, platform })
 	}
 
 	try {
-		const study = await updateSavedStudy(getDb(platform), locals.user.id, params.id, {
+		const db = getDb(platform);
+		if (Array.isArray(body.collectionIds) && body.title === undefined && body.chapters === undefined) {
+			const collectionIds = await setStudyCollections(
+				db,
+				locals.user.id,
+				params.id,
+				body.collectionIds
+			);
+			return json({ collectionIds });
+		}
+
+		const study = await updateSavedStudy(db, locals.user.id, params.id, {
 			title: typeof body.title === 'string' ? body.title : '',
 			description: typeof body.description === 'string' ? body.description : '',
 			folderId: typeof body.folderId === 'string' ? body.folderId : null,
+			collectionIds: Array.isArray(body.collectionIds) ? body.collectionIds : undefined,
 			chapters: Array.isArray(body.chapters) ? body.chapters : []
 		});
 		return json({ study });

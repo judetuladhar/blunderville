@@ -19,6 +19,8 @@ const NO_STORE_PREFIXES = [
 	'/profile',
 	'/friends',
 	'/analysis',
+	'/collections',
+	'/admin',
 	'/prep',
 	'/host',
 	'/homework',

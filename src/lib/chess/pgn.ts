@@ -15,7 +15,8 @@ import {
 	type EvalGlyph,
 	type MoveGlyph,
 	type MoveTreeState,
-	type NicheGlyph
+	type NicheGlyph,
+	type PgnHeaders
 } from './types';
 
 const RESULT_TOKENS = new Set(['1-0', '0-1', '1/2-1/2', '*']);
@@ -96,23 +97,49 @@ function isMoveNumberToken(word: string): boolean {
 	return /^\d+\.{1,3}$/.test(word) || /^\.+$/.test(word);
 }
 
-function parseCommentAndLabel(raw: string): { label?: string; text: string } {
-	const match = /^\[([^\]]+)\]\s*(.*)$/.exec(raw.trim());
+function parseCommentAndLabel(raw: string): { label?: string; text: string; clock?: string } {
+	let cleaned = raw.trim();
+	let clock: string | undefined;
+	cleaned = cleaned
+		.replace(/\[%clk\s+([^\]]+)\]/gi, (_m, val: string) => {
+			clock = val.trim();
+			return '';
+		})
+		.replace(/\s+/g, ' ')
+		.trim();
+
+	const match = /^\[([^\]]+)\]\s*(.*)$/.exec(cleaned);
 	if (match) {
-		return { label: match[1].trim(), text: match[2].trim() };
+		return { label: match[1].trim(), text: match[2].trim(), clock };
 	}
-	return { text: raw.trim() };
+	return { text: cleaned, clock };
 }
+
+const PGN_HEADER_MAP: Record<string, keyof PgnHeaders> = {
+	White: 'white',
+	Black: 'black',
+	WhiteElo: 'whiteElo',
+	BlackElo: 'blackElo',
+	Event: 'event',
+	Date: 'date',
+	TimeControl: 'timeControl',
+	Result: 'result'
+};
 
 export function importPgn(pgn: string): MoveTreeState {
 	const headerRegex = /^\s*\[([A-Za-z0-9_]+)\s+"([^"]*)"\]\s*$/gm;
 	let fenHeader = STARTING_FEN;
+	const headers: PgnHeaders = {};
 	let match: RegExpExecArray | null;
 	let lastHeaderEnd = 0;
 
 	while ((match = headerRegex.exec(pgn)) !== null) {
-		if (match[1] === 'FEN' && match[2].trim()) {
-			fenHeader = match[2].trim();
+		const key = match[1];
+		const val = match[2].trim();
+		if (key === 'FEN' && val) {
+			fenHeader = val;
+		} else if (PGN_HEADER_MAP[key] && val && val !== '?') {
+			headers[PGN_HEADER_MAP[key]] = val;
 		}
 		lastHeaderEnd = headerRegex.lastIndex;
 	}
@@ -120,6 +147,9 @@ export function importPgn(pgn: string): MoveTreeState {
 	const body = pgn.slice(lastHeaderEnd);
 	const tokens = tokenizePgnBody(body);
 	let tree = createMoveTree(fenHeader);
+	if (Object.keys(headers).length > 0) {
+		tree = { ...tree, headers };
+	}
 
 	const parseSequence = (startIndex: number, startNodeId: string): number => {
 		let idx = startIndex;
@@ -139,6 +169,15 @@ export function importPgn(pgn: string): MoveTreeState {
 			if (tok.kind === 'comment') {
 				const targetId = lastMovedNodeId ?? cursorNodeId;
 				const parsed = parseCommentAndLabel(tok.text);
+				if (parsed.clock && tree.nodes[targetId]) {
+					tree = {
+						...tree,
+						nodes: {
+							...tree.nodes,
+							[targetId]: { ...tree.nodes[targetId], clock: parsed.clock }
+						}
+					};
+				}
 				if (parsed.label) {
 					tree = setNodeCommentLabel(tree, targetId, parsed.label);
 				}
@@ -230,11 +269,18 @@ function formatMoveNumber(
 	return forceBlackDots ? `${moveNumber}...` : '';
 }
 
-function serializeCommentBlock(label: string | undefined, comment: string | undefined): string {
-	if (!label && !comment) return '';
-	if (label && comment) return `{[${label}] ${comment}}`;
-	if (label) return `{[${label}]}`;
-	return `{${comment}}`;
+function serializeCommentBlock(
+	label: string | undefined,
+	comment: string | undefined,
+	clock: string | undefined
+): string {
+	const parts: string[] = [];
+	if (clock) parts.push(`[%clk ${clock}]`);
+	if (label && comment) parts.push(`[${label}] ${comment}`);
+	else if (label) parts.push(`[${label}]`);
+	else if (comment) parts.push(comment);
+	if (parts.length === 0) return '';
+	return `{${parts.join(' ')}}`;
 }
 
 function serializeLine(
@@ -264,7 +310,7 @@ function serializeLine(
 		parts.push(numStr ? `${numStr} ${node.san}${nagSuffix}` : `${node.san}${nagSuffix}`);
 		needNum = false;
 
-		const commentBlock = serializeCommentBlock(node.commentLabel, node.comment);
+		const commentBlock = serializeCommentBlock(node.commentLabel, node.comment, node.clock);
 		if (commentBlock) {
 			parts.push(commentBlock);
 			needNum = true;
@@ -296,8 +342,16 @@ function serializeLine(
 export function exportPgn(tree: MoveTreeState, headers: Record<string, string> = {}): string {
 	const root = tree.nodes[tree.rootId];
 	const headerLines: string[] = [];
+	const mergedHeaders: Record<string, string> = {};
+	if (tree.headers) {
+		for (const [pgnKey, fieldKey] of Object.entries(PGN_HEADER_MAP)) {
+			const val = tree.headers[fieldKey];
+			if (val) mergedHeaders[pgnKey] = val;
+		}
+	}
+	Object.assign(mergedHeaders, headers);
 
-	for (const [key, value] of Object.entries(headers)) {
+	for (const [key, value] of Object.entries(mergedHeaders)) {
 		headerLines.push(`[${key} "${value}"]`);
 	}
 	if (root && root.fen !== STARTING_FEN) {
@@ -307,7 +361,7 @@ export function exportPgn(tree: MoveTreeState, headers: Record<string, string> =
 
 	const { isBlackTurn, fullmove } = parseFenClock(root?.fen ?? STARTING_FEN);
 	const bodyParts: string[] = [];
-	const rootComment = serializeCommentBlock(root?.commentLabel, root?.comment);
+	const rootComment = serializeCommentBlock(root?.commentLabel, root?.comment, root?.clock);
 	if (rootComment) {
 		bodyParts.push(rootComment);
 	}

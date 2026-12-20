@@ -37,6 +37,17 @@ export interface EngineArrow {
 	scoreLabel?: string;
 }
 
+export interface PgnHeaders {
+	white?: string;
+	black?: string;
+	whiteElo?: string;
+	blackElo?: string;
+	event?: string;
+	date?: string;
+	timeControl?: string;
+	result?: string;
+}
+
 export interface ChessNode {
 	id: string;
 	parentId: string | null;
@@ -44,6 +55,7 @@ export interface ChessNode {
 	uci: string | null;
 	fen: string;
 	ply: number;
+	clock?: string;
 	glyph?: MoveGlyph;
 	evalGlyph?: EvalGlyph;
 	nicheGlyph?: NicheGlyph;
@@ -57,6 +69,7 @@ export interface MoveTreeState {
 	version: 1;
 	rootId: string;
 	activeNodeId: string;
+	headers?: PgnHeaders;
 	nodes: Record<string, ChessNode>;
 }
 

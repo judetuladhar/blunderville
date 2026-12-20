@@ -15,9 +15,14 @@ import { EMPTY_ANNOTATIONS, STARTING_FEN } from '$lib/chess/types';
 import { authenticateUser, createCoachAccount } from '$lib/server/auth/provisioning';
 import { cloneClassroomToStudy } from '$lib/server/rooms/notesAndClone';
 import {
+	clearRecentStudies,
+	createUserFolder,
+	duplicateUserStudy,
 	getSavedStudyForUser,
 	listUserFolders,
-	listUserStudies
+	listUserStudies,
+	setStudyCollections,
+	upsertRecentStudy
 } from '$lib/server/studies/service';
 import type { ClassroomRow } from '$lib/types/db';
 import { POST as createStudyPost } from '../api/studies/+server';
@@ -38,6 +43,7 @@ const MIGRATION_0003 = readFileSync('migrations/0003_profile_consent_and_elo.sql
 const MIGRATION_0004 = readFileSync('migrations/0004_guardian_and_recovery.sql', 'utf8');
 const MIGRATION_0005 = readFileSync('migrations/0005_homework_completion.sql', 'utf8');
 const MIGRATION_0006 = readFileSync('migrations/0006_chesstempo_profile.sql', 'utf8');
+const MIGRATION_0007 = readFileSync('migrations/0007_collections_many_to_many.sql', 'utf8');
 const SEED_SQL = readFileSync('scripts/seed-local.sql', 'utf8');
 
 function createTestEnv(): { platform: App.Platform; sqlite: DatabaseSync } {
@@ -48,6 +54,8 @@ function createTestEnv(): { platform: App.Platform; sqlite: DatabaseSync } {
 	sqlite.exec(MIGRATION_0003);
 	sqlite.exec(MIGRATION_0004);
 	sqlite.exec(MIGRATION_0005);
+	sqlite.exec(MIGRATION_0006);
+	sqlite.exec(MIGRATION_0007);
 	sqlite.exec(SEED_SQL);
 
 	const makeStmt = (sql: string, bound: SQLInputValue[] = []) => ({
@@ -263,5 +271,36 @@ describe('Saved Studies & Folders (/analysis workspace & APIs)', () => {
 		expect(Object.values(loaded!.chapters[0].moveTree.nodes).some((n) => n.san === 'Nf3')).toBe(
 			true
 		);
+	});
+
+	it('supports many-to-many collections, PGN duplication, and auto-saved Recent pruning', async () => {
+		const { platform } = createTestEnv();
+		const db = platform.env.DB;
+		const student = (await authenticateUser(db, 'student_alex', 'blunderville-dev-123'))!;
+
+		const colA = await createUserFolder(db, student.id, 'Opera Games');
+		const colB = await createUserFolder(db, student.id, 'Shown to Adi');
+
+		const recent = await upsertRecentStudy(db, student.id, {
+			title: 'Morphy Opera',
+			chapters: []
+		});
+		expect(recent.isRecent).toBe(true);
+
+		const assigned = await setStudyCollections(db, student.id, recent.id, [colA.id, colB.id]);
+		expect(assigned).toEqual([colA.id, colB.id]);
+
+		const dup = await duplicateUserStudy(db, student.id, recent.id);
+		expect(dup.title).toBe('Morphy Opera (Copy)');
+		expect(dup.collectionIds).toEqual([colA.id, colB.id]);
+
+		const r2 = await upsertRecentStudy(db, student.id, { title: 'Temp Scratch', chapters: [] });
+		expect(r2.isRecent).toBe(true);
+		await clearRecentStudies(db, student.id);
+
+		const finalList = await listUserStudies(db, student.id);
+		expect(finalList.some((s) => s.id === recent.id)).toBe(true);
+		expect(finalList.some((s) => s.id === dup.id)).toBe(true);
+		expect(finalList.some((s) => s.id === r2.id)).toBe(false);
 	});
 });
