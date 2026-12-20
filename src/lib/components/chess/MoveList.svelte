@@ -3,6 +3,7 @@
 	import { getGlyphMeta, type GlyphMeta } from '$lib/chess/glyphs';
 	import { pruneMoveTreeAfterActive } from '$lib/chess/moveTree';
 	import { formatSan } from '$lib/chess/notation';
+	import SanText from '$lib/components/chess/SanText.svelte';
 	import type { ChessNode, MoveTreeCondenseMode, MoveTreeState } from '$lib/chess/types';
 	import { preferences } from '$lib/stores/preferences.svelte';
 
@@ -153,7 +154,7 @@
 						? 'background-color: var(--accent-action); color: #FFFDF8;'
 						: 'color: var(--text-primary);'}
 				>
-					<span>{node.san ? formatSan(node.san, preferences.notationStyle, node.ply % 2 === 1 ? 'w' : 'b') : ''}</span>
+					<span><SanText text={node.san ? formatSan(node.san, preferences.notationStyle, node.ply % 2 === 1 ? 'w' : 'b') : ''} /></span>
 					{#if moveMeta}
 						{@render glyphChip(moveMeta, 'font-bold')}
 					{/if}

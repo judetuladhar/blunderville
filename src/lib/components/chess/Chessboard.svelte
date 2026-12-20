@@ -262,7 +262,7 @@
 	class="relative aspect-square w-full select-none touch-none overflow-hidden rounded-md border shadow-sm"
 	style="border-color: var(--border-subtle);"
 >
-	<div class="grid h-full w-full grid-cols-8 grid-rows-8">
+	<div class="relative grid h-full w-full grid-cols-8 grid-rows-8">
 		{#each orderedRanks as rank, rIdx (rank)}
 			{#each orderedFiles as file, fIdx (file)}
 				{@const sq = `${file}${rank}`}
@@ -287,6 +287,7 @@
 				/>
 			{/each}
 		{/each}
+		<div aria-hidden="true" class="bv-board-texture pointer-events-none absolute inset-0 z-[5]"></div>
 	</div>
 
 	<BoardOverlaySvg {orientation} arrows={annotations.arrows} {previewArrow} {engineArrows} />

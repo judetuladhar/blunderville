@@ -76,3 +76,26 @@ export function uciPvToSan(
 		return sliced.join(' ');
 	}
 }
+
+export interface SanToken {
+	text: string;
+	isFigurine: boolean;
+}
+
+const FIGURINE_SPLIT_RE = /([♔♕♖♗♘♚♛♜♝♞])/;
+const FIGURINE_CHAR_RE = /^[♔♕♖♗♘♚♛♜♝♞]$/;
+
+/**
+ * Splits formatted SAN text into figurine piece tokens and plain coordinate text
+ * so UI components can render piece figurines noticeably larger and clearer.
+ */
+export function splitFigurineTokens(text: string): SanToken[] {
+	if (!text) return [];
+	return text
+		.split(FIGURINE_SPLIT_RE)
+		.filter((part) => part.length > 0)
+		.map((part) => ({
+			text: part,
+			isFigurine: FIGURINE_CHAR_RE.test(part)
+		}));
+}

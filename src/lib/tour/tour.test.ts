@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { clampBoardSize, DEFAULT_BOARD_SIZE, MAX_BOARD_SIZE, MIN_BOARD_SIZE } from '$lib/types/db';
+import { splitFigurineTokens } from '$lib/chess/notation';
+import {
+	clampBoardSize,
+	DEFAULT_BOARD_SIZE,
+	isValidHexColor,
+	MAX_BOARD_SIZE,
+	MIN_BOARD_SIZE
+} from '$lib/types/db';
 import { filterVisibleTourSteps, getTourStepsForPath } from './steps';
 
 describe('clampBoardSize', () => {
@@ -47,5 +54,29 @@ describe('filterVisibleTourSteps', () => {
 		expect(filtered.some((s) => s.selector === '[data-tour="board-resize"]')).toBe(false);
 		expect(filtered.length).toBe(steps.length - 1);
 		expect(filtered[0]?.id).toBe(steps[0]?.id);
+	});
+});
+
+describe('isValidHexColor & splitFigurineTokens', () => {
+	it('validates 6-digit hex colors strictly', () => {
+		expect(isValidHexColor('#f0d9b5')).toBe(true);
+		expect(isValidHexColor('#5B2C83')).toBe(true);
+		expect(isValidHexColor('#fff')).toBe(false);
+		expect(isValidHexColor('red')).toBe(false);
+		expect(isValidHexColor('')).toBe(false);
+	});
+
+	it('splits figurine symbols from SAN coordinate text', () => {
+		expect(splitFigurineTokens('♘f3')).toEqual([
+			{ text: '♘', isFigurine: true },
+			{ text: 'f3', isFigurine: false }
+		]);
+		expect(splitFigurineTokens('1. ♘f3 e8=♕+')).toEqual([
+			{ text: '1. ', isFigurine: false },
+			{ text: '♘', isFigurine: true },
+			{ text: 'f3 e8=', isFigurine: false },
+			{ text: '♕', isFigurine: true },
+			{ text: '+', isFigurine: false }
+		]);
 	});
 });

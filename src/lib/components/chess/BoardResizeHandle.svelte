@@ -68,26 +68,30 @@
 	}
 </script>
 
+{#if dragging}
+	<div
+		aria-live="polite"
+		class="pointer-events-none absolute bottom-3 right-3 z-30 rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold shadow-md"
+		style="background-color: var(--bg-card); border-color: var(--accent-brand); color: var(--text-primary);"
+	>
+		{currentSize} × {currentSize}
+	</div>
+{/if}
+
 <button
 	type="button"
 	data-tour="board-resize"
-	aria-label="Drag to resize chessboard (double-click to reset)"
+	aria-label="Drag corner to resize chessboard (double-click to reset)"
 	title="Drag to resize board (double-click to reset)"
 	onpointerdown={handlePointerDown}
 	onpointermove={handlePointerMove}
 	onpointerup={handlePointerUp}
 	onpointercancel={handlePointerUp}
 	ondblclick={handleDoubleClick}
-	class="hidden md:flex absolute -bottom-2 -right-2 z-20 h-6 w-6 cursor-nwse-resize items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] shadow-sm transition-colors hover:border-[var(--accent-brand)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-brand)] {dragging
-		? 'border-[var(--accent-brand)] text-[var(--text-primary)]'
-		: ''}"
+	class="hidden md:flex group absolute -bottom-1.5 -right-1.5 z-20 h-4 w-4 cursor-nwse-resize items-center justify-center rounded-[3px] border-2 shadow-sm transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-brand)] {dragging
+		? 'opacity-100 scale-110'
+		: 'opacity-75 hover:opacity-100'}"
+	style="background-color: var(--bg-card); border-color: var(--accent-brand);"
 >
-	<svg viewBox="0 0 12 12" class="h-3 w-3 pointer-events-none" aria-hidden="true">
-		<path
-			d="M3 11L11 3M7 11L11 7"
-			stroke="currentColor"
-			stroke-width="1.5"
-			stroke-linecap="round"
-		/>
-	</svg>
+	<span class="h-1.5 w-1.5 rounded-[1px]" style="background-color: var(--accent-brand);"></span>
 </button>
