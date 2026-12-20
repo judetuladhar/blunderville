@@ -28,25 +28,31 @@
 	/>
 
 	<main class="mx-auto mt-6 max-w-5xl space-y-5">
-		<FriendsFilterBar bind:filter onOpenQr={() => (qrOpen = true)} />
+		<div data-tour="friends-filters">
+			<FriendsFilterBar bind:filter onOpenQr={() => (qrOpen = true)} />
+		</div>
 
 		<div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
-			<ConnectionRequestsPanel
-				prefillCode={data.prefillConnectCode}
-				kidModeEnabled={data.user.kidModeEnabled}
-				incomingRequests={data.directory.incomingRequests}
-				outgoingRequests={data.directory.outgoingRequests}
-				requestError={form?.requestError ?? null}
-				requestMessage={form?.requestMessage ?? null}
-			/>
+			<div data-tour="friends-connect">
+				<ConnectionRequestsPanel
+					prefillCode={data.prefillConnectCode}
+					kidModeEnabled={data.user.kidModeEnabled}
+					incomingRequests={data.directory.incomingRequests}
+					outgoingRequests={data.directory.outgoingRequests}
+					requestError={form?.requestError ?? null}
+					requestMessage={form?.requestMessage ?? null}
+				/>
+			</div>
 
-			<FriendsDirectoryList
-				entries={filteredEntries}
-				liveRooms={data.directory.liveRooms}
-				kidModeEnabled={data.user.kidModeEnabled}
-				directoryError={form?.directoryError ?? null}
-				directoryMessage={form?.directoryMessage ?? null}
-			/>
+			<div data-tour="friends-list">
+				<FriendsDirectoryList
+					entries={filteredEntries}
+					liveRooms={data.directory.liveRooms}
+					kidModeEnabled={data.user.kidModeEnabled}
+					directoryError={form?.directoryError ?? null}
+					directoryMessage={form?.directoryMessage ?? null}
+				/>
+			</div>
 		</div>
 	</main>
 

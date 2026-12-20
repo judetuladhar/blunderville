@@ -26,7 +26,7 @@
 			: 'All assigned studies, drills, and progress'}
 	/>
 
-	<main class="mx-auto mt-6 max-w-5xl space-y-5">
+	<main data-tour="homework-main" class="mx-auto mt-6 max-w-5xl space-y-5">
 		{#if data.user.roles.isCoach && data.user.roles.isStudent}
 			<div class="flex justify-center">
 				<div

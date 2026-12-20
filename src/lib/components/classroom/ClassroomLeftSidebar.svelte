@@ -77,6 +77,7 @@
 </script>
 
 <aside
+	data-tour="room-left"
 	class="flex min-w-0 flex-col gap-4 rounded-lg border p-4 shadow-sm"
 	style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 >

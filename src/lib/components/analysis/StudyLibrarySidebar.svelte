@@ -81,6 +81,7 @@
 </script>
 
 <aside
+	data-tour="analysis-library"
 	class="flex min-w-0 flex-col gap-3 rounded-lg border p-4 shadow-sm"
 	style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 >

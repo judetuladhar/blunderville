@@ -41,6 +41,7 @@
 </script>
 
 <section
+	data-tour="dash-classrooms"
 	class="flex flex-col justify-between rounded-lg border p-5 shadow-sm lg:col-start-2 lg:row-span-2 lg:row-start-1"
 	style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 	aria-label="Classrooms workspace"

@@ -27,6 +27,7 @@
 
 {#if mode === 'student'}
 	<section
+		data-tour="dash-homework"
 		class="flex flex-col justify-between rounded-lg border p-5 shadow-sm"
 		style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 		aria-label="Pinned homework"
@@ -99,6 +100,7 @@
 	</section>
 {:else}
 	<a
+		data-tour="dash-homework"
 		href="/homework"
 		class="bv-bento-card flex flex-col justify-between rounded-lg border p-5 shadow-sm"
 	>

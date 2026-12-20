@@ -9,6 +9,7 @@
 	import InviteBanner from '$lib/components/dashboard/InviteBanner.svelte';
 	import ProfileBentoCard from '$lib/components/dashboard/ProfileBentoCard.svelte';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
+	import TourHelpButton from '$lib/components/ui/TourHelpButton.svelte';
 	import type { ActionData, PageData } from './$types';
 
 	const ROLE_STORAGE_KEY = 'blunderville-dashboard-role';
@@ -64,7 +65,8 @@
 			{/if}
 		</div>
 
-		<div class="flex items-center gap-2">
+		<div data-tour="header-prefs" class="flex items-center gap-2">
+			<TourHelpButton />
 			<ThemeToggle />
 
 			<form method="POST" action="/logout">

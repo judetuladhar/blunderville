@@ -57,6 +57,7 @@
 </script>
 
 <aside
+	data-tour="prep-chapters"
 	class="min-w-0 space-y-4 rounded-lg border p-4 shadow-sm"
 	style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 	aria-label="Classroom and chapter controls"
