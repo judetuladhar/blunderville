@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowLeft, RotateCcw, Snowflake, Sun } from '@lucide/svelte';
+	import { ArrowLeft, RotateCcw, Snowflake, Sun, X } from '@lucide/svelte';
 	import { isEditableEventTarget } from '$lib/chess/boardGeometry';
 	import type { EvalResponse } from '$lib/chess/evalClient';
 	import {
@@ -28,6 +28,8 @@
 	} from '$lib/chess/types';
 	import ClassroomBoardColumn from '$lib/components/classroom/ClassroomBoardColumn.svelte';
 	import ClassroomRightSidebar from '$lib/components/classroom/ClassroomRightSidebar.svelte';
+	import DemoLeftSidebar from '$lib/components/demo/DemoLeftSidebar.svelte';
+	import DemoWelcomeModal from '$lib/components/demo/DemoWelcomeModal.svelte';
 	import PreferencesPopover from '$lib/components/ui/PreferencesPopover.svelte';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
 	import TourHelpButton from '$lib/components/ui/TourHelpButton.svelte';
@@ -39,6 +41,7 @@
 		projectDemoTreeForView,
 		type DemoChapter
 	} from '$lib/demo/demoLesson';
+	import { tour } from '$lib/stores/tour.svelte';
 	import type { ClassroomSettings } from '$lib/types/db';
 
 	const initialChapters = createInitialDemoChapters();
@@ -52,6 +55,8 @@
 	let evalData = $state<EvalResponse | null>(null);
 	let showEvalArrows = $state(false);
 	let showBoardBadges = $state(true);
+	let welcomeOpen = $state(true);
+	let showTourCallout = $state(false);
 
 	let activeChapter = $derived(chapters.find((c) => c.id === activeChapterId) ?? chapters[0]);
 	let perms = $derived(computeDemoPermissions(viewAs, settings, globalFreeze));
@@ -87,7 +92,9 @@
 					}
 				: ch
 		);
-		studentViewNodeId = nextTree.activeNodeId;
+		if (updateCoachCursor) {
+			studentViewNodeId = nextTree.activeNodeId;
+		}
 	}
 
 	function selectNodeInDemo(nodeId: string): void {
@@ -207,7 +214,7 @@
 								<span>{globalFreeze ? 'FROZEN' : 'DEMO SANDBOX'}</span>
 							</span>
 						</div>
-						<p class="text-xs" style="color: var(--text-muted);">Ephemeral sandbox. Switch roles to preview Coach controls and Student anti-spoiler visibility.</p>
+						<p class="text-xs" style="color: var(--text-muted);">Morphy Opera Game &amp; Wrong-Bishop Fortress. Switch roles to test Coach and Student permissions.</p>
 					</div>
 				</div>
 
@@ -235,7 +242,24 @@
 					<button type="button" onclick={resetDemo} class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);">
 						<RotateCcw class="h-3.5 w-3.5" aria-hidden="true" /><span>Reset Demo</span>
 					</button>
-					<TourHelpButton />
+
+					<div class="relative">
+						<TourHelpButton />
+						{#if showTourCallout}
+							<div
+								role="status"
+								class="absolute right-0 top-full z-40 mt-2 w-60 rounded-lg border p-2.5 text-xs shadow-lg"
+								style="background-color: var(--bg-card); border-color: var(--accent-brand); color: var(--text-primary);"
+							>
+								<div class="flex items-start justify-between gap-2">
+									<p class="leading-relaxed">Want the guided walkthrough later? Click <strong>?</strong> anytime.</p>
+									<button type="button" onclick={() => (showTourCallout = false)} aria-label="Dismiss tip" class="rounded p-0.5 cursor-pointer" style="color: var(--text-muted);">
+										<X class="h-3.5 w-3.5" aria-hidden="true" />
+									</button>
+								</div>
+							</div>
+						{/if}
+					</div>
 					<PreferencesPopover />
 					<ThemeToggle />
 				</div>
@@ -243,42 +267,16 @@
 		</header>
 
 		<div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,260px)_auto_minmax(0,1fr)]">
-			<aside data-tour="room-left" class="flex min-w-0 flex-col gap-4 rounded-lg border p-4 shadow-sm" style="background-color: var(--bg-card); border-color: var(--border-subtle);">
-				<div class="space-y-1.5">
-					<h2 class="text-xs font-bold uppercase tracking-wide" style="color: var(--text-muted);">Lesson Chapters</h2>
-					<div class="space-y-1">
-						{#each chapters as chap (chap.id)}
-							<button
-								type="button"
-								onclick={() => { activeChapterId = chap.id; studentViewNodeId = chap.coachCursorNodeId; }}
-								class="w-full rounded-md border px-2.5 py-1.5 text-left text-xs font-medium cursor-pointer"
-								style={chap.id === activeChapter.id ? 'background-color: var(--accent-brand); border-color: var(--accent-brand); color: #FFFDF8;' : 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}
-							>
-								{chap.title}
-							</button>
-						{/each}
-					</div>
-				</div>
-
-				<div class="space-y-1.5 border-t pt-3" style="border-color: var(--border-subtle);">
-					<h2 class="text-xs font-bold uppercase tracking-wide" style="color: var(--text-muted);">Participants (Simulated)</h2>
-					<ul class="space-y-1.5 text-xs">
-						{#each DEMO_PARTICIPANTS as p (p.actorId)}
-							<li class="flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
-								<span class="flex items-center gap-2 font-medium" style="color: var(--text-primary);">
-									<span class="h-2 w-2 rounded-full" style={p.roleInRoom !== 'coach' && globalFreeze ? 'background-color: #d97706;' : 'background-color: var(--accent-action);'}></span>
-									<span>{p.displayName}</span>
-								</span>
-								<span class="text-[10px] uppercase tracking-wide" style="color: var(--text-muted);">{p.roleInRoom}</span>
-							</li>
-						{/each}
-					</ul>
-				</div>
-
-				<p class="border-t pt-3 text-[11px] leading-relaxed" style="border-color: var(--border-subtle); color: var(--text-muted);">
-					Local sandbox only. Changes made here stay in your browser and never modify any database.
-				</p>
-			</aside>
+			<DemoLeftSidebar
+				{chapters}
+				activeChapterId={activeChapter.id}
+				participants={DEMO_PARTICIPANTS}
+				{globalFreeze}
+				onSelectChapter={(chap) => {
+					activeChapterId = chap.id;
+					studentViewNodeId = chap.coachCursorNodeId;
+				}}
+			/>
 
 			<ClassroomBoardColumn
 				fen={activeNode.fen}
@@ -289,6 +287,7 @@
 				topEvalLine={evalData?.status === 'ok' && (viewAs === 'coach' || perms.canUseEngine) ? (evalData.lines[0] ?? null) : null}
 				activeGlyph={showBoardBadges ? (activeNode.glyph ?? null) : null}
 				lastMoveUci={activeNode.uci}
+				pgnHeaders={displayedTree.headers}
 				readOnly={viewAs === 'student' && !perms.canMove && !perms.canFreeEdit}
 				allowArrows={viewAs === 'coach' || perms.canAnnotate}
 				canFreeEdit={perms.canFreeEdit}
@@ -326,3 +325,16 @@
 		</div>
 	</div>
 </div>
+
+<DemoWelcomeModal
+	open={welcomeOpen}
+	onStartGuided={() => {
+		welcomeOpen = false;
+		showTourCallout = false;
+		tour.start('/demo');
+	}}
+	onExplore={() => {
+		welcomeOpen = false;
+		showTourCallout = true;
+	}}
+/>

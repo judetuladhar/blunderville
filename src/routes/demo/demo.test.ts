@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	DEMO_PARTICIPANTS,
 	computeDemoPermissions,
 	createInitialDemoChapters,
 	createInitialDemoSettings,
@@ -9,12 +10,21 @@ import { applySecurityHeaders } from '../../hooks.server';
 import { resolveAuthSecret } from '$lib/server/auth/guest';
 
 describe('demoLesson sandbox domain', () => {
-	it('builds 2 valid chapters with mainline, sideline, annotations, and coach notes', () => {
+	it('builds Opera Game (1858) and Wrong-Bishop Fortress chapters with named participants', () => {
+		expect(DEMO_PARTICIPANTS.map((p) => p.displayName)).toEqual([
+			'Coach Emily',
+			'Adi',
+			'Guest Knight 67'
+		]);
+
 		const chapters = createInitialDemoChapters();
 		expect(chapters.length).toBe(2);
-		expect(Object.keys(chapters[0].moveTree.nodes).length).toBeGreaterThan(6);
+		expect(chapters[0].title).toContain('Opera Game');
+		expect(chapters[0].moveTree.headers?.white).toBe('Paul Morphy');
+		expect(Object.keys(chapters[0].moveTree.nodes).length).toBeGreaterThan(20);
 		expect(chapters[0].coachNotes.length).toBeGreaterThan(10);
-		expect(chapters[1].startingFen).toContain('1K1k4');
+		expect(chapters[1].title).toContain('Wrong-Bishop');
+		expect(chapters[1].startingFen).toBe('8/6k1/7K/7P/8/7B/8/8 w - - 0 1');
 	});
 
 	it('enforces Coach vs Student permissions including globalFreeze and tool toggles', () => {
@@ -37,7 +47,7 @@ describe('demoLesson sandbox domain', () => {
 	});
 
 	it('prunes unplayed future moves under played_only and hides all moves under hidden', () => {
-		const [italian] = createInitialDemoChapters();
+		const [italian, fortress] = createInitialDemoChapters();
 		const fullCount = Object.keys(italian.moveTree.nodes).length;
 
 		const playedOnly = projectDemoTreeForView(italian, 'student', 'played_only');
@@ -45,8 +55,10 @@ describe('demoLesson sandbox domain', () => {
 		expect(playedCount).toBeLessThan(fullCount);
 		expect(playedOnly.nodes[italian.coachCursorNodeId]?.childrenIds).toEqual([]);
 
-		const hiddenTree = projectDemoTreeForView(italian, 'student', 'hidden');
+		const hiddenTree = projectDemoTreeForView(fortress, 'student', 'hidden');
 		expect(Object.keys(hiddenTree.nodes).length).toBe(1);
+		expect(hiddenTree.rootId).toBe(fortress.moveTree.rootId);
+		expect(hiddenTree.nodes[hiddenTree.rootId]?.annotations?.arrows.length).toBeGreaterThan(0);
 
 		const coachTree = projectDemoTreeForView(italian, 'coach', 'hidden');
 		expect(Object.keys(coachTree.nodes).length).toBe(fullCount);

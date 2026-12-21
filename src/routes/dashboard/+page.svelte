@@ -4,12 +4,17 @@
 	import AnalysisBentoCard from '$lib/components/dashboard/AnalysisBentoCard.svelte';
 	import CenterClassroomCard from '$lib/components/dashboard/CenterClassroomCard.svelte';
 	import ClassroomHistoryModal from '$lib/components/dashboard/ClassroomHistoryModal.svelte';
+	import DailyPuzzleBentoCard from '$lib/components/dashboard/DailyPuzzleBentoCard.svelte';
+	import DashboardFooterSection from '$lib/components/dashboard/DashboardFooterSection.svelte';
+	import DerpyMonumentBishop from '$lib/components/dashboard/DerpyMonumentBishop.svelte';
 	import FriendsBentoCard from '$lib/components/dashboard/FriendsBentoCard.svelte';
 	import HomeworkBentoCard from '$lib/components/dashboard/HomeworkBentoCard.svelte';
 	import InviteBanner from '$lib/components/dashboard/InviteBanner.svelte';
 	import ProfileBentoCard from '$lib/components/dashboard/ProfileBentoCard.svelte';
+	import StreaksBentoCard from '$lib/components/dashboard/StreaksBentoCard.svelte';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
 	import TourHelpButton from '$lib/components/ui/TourHelpButton.svelte';
+	import type { UserStreakState } from '$lib/types/streaks';
 	import type { ActionData, PageData } from './$types';
 
 	const ROLE_STORAGE_KEY = 'blunderville-dashboard-role';
@@ -19,6 +24,13 @@
 	let isDualRole = $derived(data.user.roles.isCoach && data.user.roles.isStudent);
 	let activeRole = $state<'coach' | 'student'>('student');
 	let historyOpen = $state(false);
+	let streakState = $state<UserStreakState | null>(null);
+
+	$effect(() => {
+		streakState = data.streak;
+	});
+
+	let activeStreak = $derived(streakState ?? data.streak);
 
 	$effect(() => {
 		if (!isDualRole) {
@@ -144,31 +156,43 @@
 	</div>
 
 	<main class="mx-auto mt-6 max-w-6xl">
-		<div class="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:grid-rows-2">
-			<ProfileBentoCard user={data.user} />
+		<div class="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-start">
+			<div class="space-y-4">
+				<ProfileBentoCard user={data.user} />
+				<StreaksBentoCard streak={activeStreak} />
+				<FriendsBentoCard friends={data.friends} isCoach={data.user.roles.isCoach} />
+			</div>
 
-			<CenterClassroomCard
-				user={data.user}
-				{activeRole}
-				onRoleChange={handleRoleChange}
-				studentHistory={data.studentHistory}
-				coachClassrooms={data.coachClassrooms}
-				joinError={form?.joinError ?? ''}
-				joinCodeValue={form?.code ?? ''}
-				onOpenHistory={() => (historyOpen = true)}
-			/>
+			<div class="space-y-4">
+				<CenterClassroomCard
+					user={data.user}
+					{activeRole}
+					onRoleChange={handleRoleChange}
+					studentHistory={data.studentHistory}
+					coachClassrooms={data.coachClassrooms}
+					joinError={form?.joinError ?? ''}
+					joinCodeValue={form?.code ?? ''}
+					onOpenHistory={() => (historyOpen = true)}
+				/>
+				<DerpyMonumentBishop />
+			</div>
 
-			<AnalysisBentoCard />
-
-			<FriendsBentoCard friends={data.friends} isCoach={data.user.roles.isCoach} />
-
-			<HomeworkBentoCard
-				mode={activeRole}
-				assignments={data.studentHomework.items}
-				totalActiveCount={data.studentHomework.totalActiveCount}
-				coachSummary={data.coachHomeworkSummary}
-			/>
+			<div class="space-y-4">
+				<AnalysisBentoCard />
+				<HomeworkBentoCard
+					mode={activeRole}
+					assignments={data.studentHomework.items}
+					totalActiveCount={data.studentHomework.totalActiveCount}
+					coachSummary={data.coachHomeworkSummary}
+				/>
+				<DailyPuzzleBentoCard
+					initialSolved={activeStreak.solvedToday}
+					onStreakUpdated={(next) => (streakState = next)}
+				/>
+			</div>
 		</div>
+
+		<DashboardFooterSection />
 	</main>
 
 	<ClassroomHistoryModal

@@ -8,6 +8,7 @@ import {
 	setNodeCommentLabel,
 	setNodeGlyph
 } from '$lib/chess/moveTree';
+import { importPgn } from '$lib/chess/pgn';
 import { STARTING_FEN, type MoveTreeState } from '$lib/chess/types';
 import {
 	DEFAULT_CLASSROOM_SETTINGS,
@@ -32,135 +33,119 @@ export interface DemoParticipant {
 }
 
 export const DEMO_PARTICIPANTS: DemoParticipant[] = [
-	{ actorId: 'demo_coach', displayName: 'Coach Maya', roleInRoom: 'coach' },
-	{ actorId: 'demo_student', displayName: 'Alex', roleInRoom: 'student' },
-	{ actorId: 'demo_guest', displayName: 'Guest Knight 42', roleInRoom: 'guest' }
+	{ actorId: 'demo_coach', displayName: 'Coach Emily', roleInRoom: 'coach' },
+	{ actorId: 'demo_student', displayName: 'Adi', roleInRoom: 'student' },
+	{ actorId: 'demo_guest', displayName: 'Guest Knight 67', roleInRoom: 'guest' }
 ];
 
 export function createInitialDemoSettings(): ClassroomSettings {
 	return { ...DEFAULT_CLASSROOM_SETTINGS };
 }
 
-function playStep(
-	tree: MoveTreeState,
-	from: string,
-	to: string
-): { tree: MoveTreeState; nodeId: string } {
-	const res = playMoveOnTree(tree, from, to);
-	if (!res) {
-		throw new Error(`Invalid demo move ${from}->${to}`);
-	}
-	return { tree: res.tree, nodeId: res.node.id };
-}
+function buildOperaGameChapter(): DemoChapter {
+	const operaPgn = [
+		'[Event "Paris Opera"]',
+		'[Site "Paris FRA"]',
+		'[Date "1858"]',
+		'[White "Paul Morphy"]',
+		'[Black "Duke of Brunswick & Count Isouard"]',
+		'[Result "1-0"]',
+		'',
+		'1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5! (10. Bb3 a5 {Solid, but Morphy chooses the immediate sacrifice.}) 10... cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+!! Nxb8 17. Rd8# 1-0'
+	].join('\n');
 
-function buildItalianChapter(): DemoChapter {
-	let tree = createMoveTree(STARTING_FEN);
-	const seq: Array<[string, string]> = [
-		['e2', 'e4'],
-		['e7', 'e5'],
-		['g1', 'f3'],
-		['b8', 'c6'],
-		['f1', 'c4'],
-		['g8', 'f6'],
-		['f3', 'g5']
-	];
-	for (const [from, to] of seq) {
-		tree = playStep(tree, from, to).tree;
+	let tree = importPgn(operaPgn);
+
+	// Walk mainline to 10. Nxb5 (ply 19) to attach arrows, comment, and coach cursor
+	let cursorId = tree.rootId;
+	let step = 0;
+	while (step < 19 && tree.nodes[cursorId]?.childrenIds[0]) {
+		cursorId = tree.nodes[cursorId].childrenIds[0];
+		step += 1;
 	}
 
-	const cursorId = tree.activeNodeId;
 	tree = setNodeAnnotations(tree, cursorId, {
 		arrows: [
-			{ from: 'g5', to: 'f7', color: 'green' },
-			{ from: 'c4', to: 'f7', color: 'green' }
+			{ from: 'b5', to: 'd7', color: 'green' },
+			{ from: 'c4', to: 'b5', color: 'blue' }
 		],
-		highlights: [{ square: 'f7', color: 'red' }]
+		highlights: [{ square: 'b5', color: 'yellow' }]
 	});
-	tree = setNodeCommentLabel(tree, cursorId, 'Tactical Target');
+	tree = setNodeCommentLabel(tree, cursorId, 'Opera Sacrifice');
 	tree = setNodeComment(
 		tree,
 		cursorId,
-		'Both the knight and bishop eye f7. How should Black respond?'
+		'Morphy sacrifices a full knight to open lines against the uncastled king. Switch View As to Student to see future moves hidden!'
 	);
 
-	const d5 = playStep(tree, 'd7', 'd5');
-	tree = setNodeGlyph(d5.tree, d5.nodeId, '!');
-
-	const exd5 = playStep(tree, 'e4', 'd5');
-	tree = exd5.tree;
-
-	const na5 = playStep(tree, 'c6', 'a5');
-	tree = setNodeGlyph(na5.tree, na5.nodeId, '!');
-	tree = setNodeCommentLabel(tree, na5.nodeId, 'Mainline Counterplay');
-	tree = setNodeComment(
-		tree,
-		na5.nodeId,
-		'Instead of recapturing immediately, Black counterattacks the bishop on c4.'
-	);
-
-	// Sideline from 5. exd5: 5... Nxd5?! 6. Nxf7!
-	tree = selectNode(tree, exd5.nodeId);
-	const nxd5 = playStep(tree, 'f6', 'd5');
-	tree = setNodeGlyph(nxd5.tree, nxd5.nodeId, '?!');
-	const nxf7 = playStep(tree, 'g5', 'f7');
-	tree = setNodeGlyph(nxf7.tree, nxf7.nodeId, '!');
-	tree = setNodeCommentLabel(tree, nxf7.nodeId, 'Fried Liver');
-	tree = setNodeComment(
-		tree,
-		nxf7.nodeId,
-		'White sacrifices the knight to drag the Black king into the center.'
-	);
+	// Annotate 16. Qb8+!!
+	let qb8Id = cursorId;
+	while (tree.nodes[qb8Id]?.childrenIds[0]) {
+		const nextId = tree.nodes[qb8Id].childrenIds[0];
+		qb8Id = nextId;
+		if (tree.nodes[qb8Id]?.san === 'Qb8+') {
+			tree = setNodeGlyph(tree, qb8Id, '!!');
+			tree = setNodeCommentLabel(tree, qb8Id, 'Deflection');
+			tree = setNodeComment(tree, qb8Id, 'Deflecting the knight so Rd8# delivers mate.');
+			tree = setNodeAnnotations(tree, qb8Id, {
+				arrows: [{ from: 'd1', to: 'd8', color: 'red' }],
+				highlights: [{ square: 'd8', color: 'red' }]
+			});
+			break;
+		}
+	}
 
 	tree = selectNode(tree, cursorId);
 
 	return {
-		id: 'demo_chap_italian',
-		title: '1. Italian Game: Fried Liver & Counterplay',
+		id: 'demo_chap_opera',
+		title: "1. Morphy's Opera Game (1858)",
 		startingFen: STARTING_FEN,
 		moveTree: tree,
 		coachNotes:
-			'Ask students why 4... Nxd5?! runs into trouble before revealing 5... Na5! Switch View As to Student to test anti-spoiler pruning.',
+			'Ask Adi why 10. Nxb5! works before revealing 11. Bxb5+ and the back-rank finish. Use Student Access to lock or unlock Engine and Database.',
 		coachCursorNodeId: cursorId
 	};
 }
 
-function buildLucenaChapter(): DemoChapter {
-	const startingFen = '1K1k4/1P6/8/8/8/8/r7/4R3 w - - 0 1';
+function buildWrongBishopFortressChapter(): DemoChapter {
+	const startingFen = '8/6k1/7K/7P/8/7B/8/8 w - - 0 1';
 	let tree = createMoveTree(startingFen);
-	const re4 = playStep(tree, 'e1', 'e4');
-	tree = setNodeGlyph(re4.tree, re4.nodeId, '!');
-	tree = setNodeAnnotations(tree, re4.nodeId, {
-		arrows: [{ from: 'e4', to: 'd4', color: 'blue' }],
-		highlights: [{ square: 'd4', color: 'yellow' }]
-	});
-	tree = setNodeCommentLabel(tree, re4.nodeId, 'Building the Bridge');
+	const rootId = tree.rootId;
+
+	tree = setNodeCommentLabel(tree, rootId, 'Wrong-Bishop Fortress');
 	tree = setNodeComment(
 		tree,
-		re4.nodeId,
-		'Cut off the Black king and prepare to shield checks from the fourth rank.'
+		rootId,
+		'White has a light-squared bishop (Bh3) and an h-pawn, but h8 is a dark square! Black simply stays in the corner (Kg8/Kh8) for a 0.00 draw. Try opening Free-Edit and stacking extra White h-pawns or light-squared bishops: Stockfish still evaluates 0.00!'
 	);
-	const cursorId = re4.nodeId;
-
-	const rb2 = playStep(tree, 'a2', 'b2');
-	tree = setNodeAnnotations(rb2.tree, rb2.nodeId, {
-		arrows: [{ from: 'b8', to: 'a7', color: 'green' }],
-		highlights: []
+	tree = setNodeAnnotations(tree, rootId, {
+		arrows: [{ from: 'h5', to: 'h8', color: 'yellow' }],
+		highlights: [
+			{ square: 'h8', color: 'red' },
+			{ square: 'h3', color: 'blue' }
+		]
 	});
-	tree = selectNode(tree, cursorId);
+
+	const kh8 = playMoveOnTree(tree, 'h6', 'g5');
+	if (kh8) {
+		tree = setNodeComment(kh8.tree, kh8.node.id, 'White tries to make progress, but Black holds g8/h8.');
+	}
+	tree = selectNode(tree, rootId);
 
 	return {
-		id: 'demo_chap_lucena',
-		title: '2. Endgame Drill: Lucena Position',
+		id: 'demo_chap_fortress',
+		title: '2. Wrong-Bishop & h-Pawn Fortress',
 		startingFen,
 		moveTree: tree,
 		coachNotes:
-			'Try enabling Free Movement for students so they can test different rook placements on the board.',
-		coachCursorNodeId: cursorId
+			'Enable Free Movement in Student Access or toggle Free-Edit to stack multiple h-pawns and light-squared bishops. Notice dragging two Kings adjacent triggers the Engine Unevaluable safeguard.',
+		coachCursorNodeId: rootId
 	};
 }
 
 export function createInitialDemoChapters(): DemoChapter[] {
-	return [buildItalianChapter(), buildLucenaChapter()];
+	return [buildOperaGameChapter(), buildWrongBishopFortressChapter()];
 }
 
 export function computeDemoPermissions(
@@ -206,7 +191,22 @@ export function projectDemoTreeForView(
 		return chapter.moveTree;
 	}
 	if (moveVisibility === 'hidden') {
-		return createMoveTree(chapter.startingFen);
+		const realRoot = chapter.moveTree.nodes[chapter.moveTree.rootId];
+		if (!realRoot) {
+			return createMoveTree(chapter.startingFen);
+		}
+		return {
+			version: 1,
+			rootId: realRoot.id,
+			activeNodeId: realRoot.id,
+			...(chapter.moveTree.headers ? { headers: chapter.moveTree.headers } : {}),
+			nodes: {
+				[realRoot.id]: {
+					...realRoot,
+					childrenIds: []
+				}
+			}
+		};
 	}
 	const cursorId = chapter.moveTree.nodes[chapter.coachCursorNodeId]
 		? chapter.coachCursorNodeId

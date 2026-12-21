@@ -190,28 +190,35 @@ const DEMO_STEPS: TourStep[] = [
 		id: 'demo-role-switch',
 		selector: '[data-tour="demo-role-switch"]',
 		title: 'Switch Between Coach & Student',
-		body: 'Toggle Coach controls (such as Student Access or Freeze), then switch to Student to see locked tabs and future moves disappear immediately.',
+		body: 'Start as Coach, then click Student to see Morphy\'s Opera Game finish disappear past move 10 (Played-Only anti-spoiler mode) and private Coach Notes hide automatically.',
 		placement: 'bottom'
+	},
+	{
+		id: 'board-controls',
+		selector: '[data-tour="board-controls"]',
+		title: 'Student Access & Free-Edit',
+		body: 'Open Student Access to lock or unlock Movement, Engine, Database, and Notation visibility. Toggle Free-Edit on Chapter 2 to stack extra h-pawns or light-squared bishops and watch Stockfish still hold 0.00.',
+		placement: 'top'
 	},
 	{
 		id: 'board-canvas',
 		selector: '[data-tour="board-canvas"]',
-		title: 'Interactive Demo Board',
-		body: 'Play moves, draw right-click arrows, or enable Free-Edit. Everything stays local in your browser.',
+		title: 'Teaching Arrows & Highlights',
+		body: 'Right-click squares or drag with the right mouse button to draw green/red/blue teaching arrows. Left-click anywhere on the board to clear your arrows.',
 		placement: 'auto'
 	},
 	{
 		id: 'board-resize',
 		selector: '[data-tour="board-resize"]',
 		title: 'Resize Your Board',
-		body: 'Drag this corner grip to scale the chessboard between 360px and 680px, or double-click to reset.',
+		body: 'Drag this corner grip to scale the board between 360px and 680px, or double-click to reset.',
 		placement: 'top'
 	},
 	{
 		id: 'room-right',
 		selector: '[data-tour="room-right"]',
-		title: 'Moves, Tools & Notepad',
-		body: 'Inspect move notation, test Cloud Engine or Masters Database when enabled, and jot down local lesson notes.',
+		title: 'Moves, Engine & Masters DB',
+		body: 'Inspect Morphy\'s sacrificial lines, test Cloud Engine or local Stockfish evaluation, browse Masters games, or take notes in the Lesson Notepad.',
 		placement: 'left'
 	}
 ];

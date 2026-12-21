@@ -44,6 +44,7 @@ const MIGRATION_0004 = readFileSync('migrations/0004_guardian_and_recovery.sql',
 const MIGRATION_0005 = readFileSync('migrations/0005_homework_completion.sql', 'utf8');
 const MIGRATION_0006 = readFileSync('migrations/0006_chesstempo_profile.sql', 'utf8');
 const MIGRATION_0007 = readFileSync('migrations/0007_collections_many_to_many.sql', 'utf8');
+const MIGRATION_0008 = readFileSync('migrations/0008_streaks_and_daily_puzzle.sql', 'utf8');
 const SEED_SQL = readFileSync('scripts/seed-local.sql', 'utf8');
 
 function createTestEnv(): { platform: App.Platform; sqlite: DatabaseSync } {
@@ -56,6 +57,7 @@ function createTestEnv(): { platform: App.Platform; sqlite: DatabaseSync } {
 	sqlite.exec(MIGRATION_0005);
 	sqlite.exec(MIGRATION_0006);
 	sqlite.exec(MIGRATION_0007);
+	sqlite.exec(MIGRATION_0008);
 	sqlite.exec(SEED_SQL);
 
 	const makeStmt = (sql: string, bound: SQLInputValue[] = []) => ({
