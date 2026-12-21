@@ -316,6 +316,7 @@
 				coachNotes={viewAs === 'coach' ? activeChapter.coachNotes : ''}
 				permissions={perms}
 				roomEnded={false}
+				initialCondenseMode="labels"
 				bind:showBoardBadges
 				onSelectNode={selectNodeInDemo}
 				onSetGlyphsOrComment={handleSetGlyphsOrComment}

@@ -8,9 +8,11 @@
 
 	let {
 		initialSolved = false,
+		readOnlyDemo = false,
 		onStreakUpdated
 	}: {
 		initialSolved?: boolean;
+		readOnlyDemo?: boolean;
 		onStreakUpdated?: (next: UserStreakState) => void;
 	} = $props();
 
@@ -79,6 +81,7 @@
 
 	async function markSolved(puzzleId: string): Promise<void> {
 		solvedToday = true;
+		if (readOnlyDemo) return;
 		try {
 			const res = await fetch('/api/chess/daily-puzzle', {
 				method: 'POST',

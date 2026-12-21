@@ -11,6 +11,7 @@
 		tree,
 		editable = true,
 		hideFutureMoves,
+		initialCondenseMode = 'open',
 		onSelectNode,
 		onPromoteVariation,
 		onDeleteBranch
@@ -18,12 +19,14 @@
 		tree: MoveTreeState;
 		editable?: boolean;
 		hideFutureMoves?: boolean;
+		initialCondenseMode?: MoveTreeCondenseMode;
 		onSelectNode: (nodeId: string) => void;
 		onPromoteVariation?: (nodeId: string) => void;
 		onDeleteBranch?: (nodeId: string) => void;
 	} = $props();
 
-	let condenseMode = $state<MoveTreeCondenseMode>('open');
+	let userCondenseMode = $state<MoveTreeCondenseMode | null>(null);
+	let condenseMode = $derived<MoveTreeCondenseMode>(userCondenseMode ?? initialCondenseMode);
 	let toggledIds = $state<Record<string, boolean>>({});
 	let hideFuture = $state(false);
 
@@ -42,7 +45,7 @@
 	});
 
 	function setGlobalMode(mode: MoveTreeCondenseMode): void {
-		condenseMode = mode;
+		userCondenseMode = mode;
 		toggledIds = {};
 	}
 

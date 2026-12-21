@@ -41,7 +41,7 @@ import {
 	stepToEnd,
 	stepToStart
 } from './moveTree';
-import { exportPgn, importPgn } from './pgn';
+import { exportPgn, formatClockDisplay, formatTimeControl, importPgn } from './pgn';
 import { EMPTY_ANNOTATIONS } from './types';
 
 describe('Chess Domain Engine (moveTree, pgn, fen, boardGeometry)', () => {
@@ -392,5 +392,66 @@ describe('Milestone 2.2.1: Rich NAGs, Labeled Comments & Advanced Free-Edit FEN'
 			reason: 'Pawns cannot be on Rank 1 or Rank 8'
 		});
 		expect(validatePositionForEngine('4k3/8/8/8/8/8/4R3/4K3 w - - 0 1').valid).toBe(false);
+	});
+
+	it('parses [%cal] arrows, [%csl] highlights, $15, and Chess.com fractional clocks + multiline [%timestamp]', () => {
+		const chesscomPgn = [
+			'[Event "Live Chess"]',
+			'[Site "Chess.com"]',
+			'[White "ponzi_0"]',
+			'[Black "opponent"]',
+			'[TimeControl "180"]',
+			'[ECO "D86"]',
+			'[Termination "ponzi_0 won on time"]',
+			'[Link "https://www.chess.com/game/live/12345"]',
+			'[Orientation "black"]',
+			'',
+			'1. d4 {[%clk 0:02:59.9][%timestamp 1][%eval 0.25]} 1... Nf6 {[%clk 0:02:58.6][%timestamp\n14][%cal Rg8f6,Ye7e5][%csl Gf6]} 2. c4 {[%clk 0:00:00.6]} 2... g6 $15 *'
+		].join('\n');
+
+		const imported = importPgn(chesscomPgn);
+		expect(imported.headers).toMatchObject({
+			site: 'Chess.com',
+			timeControl: '180',
+			eco: 'D86',
+			termination: 'ponzi_0 won on time',
+			link: 'https://www.chess.com/game/live/12345',
+			orientation: 'black'
+		});
+
+		const d4 = imported.nodes[imported.nodes[imported.rootId].childrenIds[0]];
+		const nf6 = imported.nodes[d4.childrenIds[0]];
+		const c4 = imported.nodes[nf6.childrenIds[0]];
+		const g6 = imported.nodes[c4.childrenIds[0]];
+
+		expect(d4.clock).toBe('0:02:59.9');
+		expect(d4.timestampTenths).toBe(1);
+		expect(d4.comment).toBeUndefined();
+		expect(d4.commentLabel).toBeUndefined();
+
+		expect(nf6.clock).toBe('0:02:58.6');
+		expect(nf6.timestampTenths).toBe(14);
+		expect(nf6.comment).toBeUndefined();
+		expect(nf6.commentLabel).toBeUndefined();
+		expect(nf6.annotations?.arrows).toEqual([
+			{ from: 'g8', to: 'f6', color: 'red' },
+			{ from: 'e7', to: 'e5', color: 'yellow' }
+		]);
+		expect(nf6.annotations?.highlights).toEqual([{ square: 'f6', color: 'green' }]);
+
+		expect(g6.evalGlyph).toBe('⩱');
+
+		expect(formatTimeControl('180')).toBe('3+0');
+		expect(formatTimeControl('180+2')).toBe('3+2');
+		expect(formatClockDisplay('0:02:59.9')).toBe('2:59');
+		expect(formatClockDisplay('0:00:00.6')).toBe('0:00.6');
+
+		const exported = exportPgn(imported);
+		expect(exported).toContain('[TimeControl "180"]');
+		expect(exported).toContain('[Termination "ponzi_0 won on time"]');
+		expect(exported).toContain('[Link "https://www.chess.com/game/live/12345"]');
+		expect(exported).toContain('[%timestamp 14]');
+		expect(exported).toContain('[%cal Rg8f6,Ye7e5]');
+		expect(exported).toContain('[%csl Gf6]');
 	});
 });

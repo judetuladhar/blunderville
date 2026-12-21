@@ -2,7 +2,7 @@
 	import { Flame, Puzzle, Snowflake } from '@lucide/svelte';
 	import type { UserStreakState } from '$lib/types/streaks';
 
-	let { streak }: { streak: UserStreakState } = $props();
+	let { streak, freezeNote = '' }: { streak: UserStreakState; freezeNote?: string } = $props();
 </script>
 
 <section
@@ -56,4 +56,11 @@
 			</p>
 		</div>
 	</div>
+
+	{#if freezeNote}
+		<p class="inline-flex items-center gap-1.5 text-[11px] font-medium" style="color: var(--text-muted);">
+			<span class="h-1.5 w-1.5 shrink-0 rounded-full" style="background-color: var(--accent-brand);"></span>
+			<span>{freezeNote}</span>
+		</p>
+	{/if}
 </section>

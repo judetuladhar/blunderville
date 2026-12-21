@@ -46,6 +46,15 @@ export interface PgnHeaders {
 	date?: string;
 	timeControl?: string;
 	result?: string;
+	termination?: string;
+	eco?: string;
+	opening?: string;
+	site?: string;
+	link?: string;
+	chapterName?: string;
+	chapterUrl?: string;
+	orientation?: 'white' | 'black';
+	extra?: Record<string, string>;
 }
 
 export interface ChessNode {
@@ -56,6 +65,7 @@ export interface ChessNode {
 	fen: string;
 	ply: number;
 	clock?: string;
+	timestampTenths?: number;
 	glyph?: MoveGlyph;
 	evalGlyph?: EvalGlyph;
 	nicheGlyph?: NicheGlyph;

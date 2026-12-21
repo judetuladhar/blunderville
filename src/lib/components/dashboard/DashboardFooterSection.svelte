@@ -2,6 +2,8 @@
 	import { ArrowRight, BookOpen, Check, Code2, Copy, HelpCircle, Mail } from '@lucide/svelte';
 	import { CONTACT_EMAIL } from '$lib/config/site';
 
+	let { fromParam = '' }: { fromParam?: string } = $props();
+	let suffix = $derived(fromParam ? `?from=${encodeURIComponent(fromParam)}` : '');
 	let copied = $state(false);
 
 	async function copyEmail(): Promise<void> {
@@ -18,7 +20,7 @@
 <section class="mt-8 space-y-4">
 	<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 		<a
-			href="/about"
+			href={`/about${suffix}`}
 			class="bv-bento-card flex flex-col justify-between rounded-lg border p-5 shadow-sm"
 		>
 			<div class="space-y-2">
@@ -40,7 +42,7 @@
 		</a>
 
 		<a
-			href="/how-it-works"
+			href={`/how-it-works${suffix}`}
 			class="bv-bento-card flex flex-col justify-between rounded-lg border p-5 shadow-sm"
 		>
 			<div class="space-y-2">
@@ -97,7 +99,7 @@
 				{/if}
 			</button>
 			<a
-				href="/qa"
+				href={`/qa${suffix}`}
 				class="bv-btn inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-semibold text-[#FFFDF8]"
 				style="background-color: var(--accent-action);"
 			>

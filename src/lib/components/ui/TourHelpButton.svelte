@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { BookOpen, Check, Compass, Copy, HelpCircle, Mail } from '@lucide/svelte';
+	import { ArrowLeft, BookOpen, Check, Compass, Copy, HelpCircle, LayoutDashboard, Mail } from '@lucide/svelte';
 	import { CONTACT_EMAIL } from '$lib/config/site';
 	import { tour } from '$lib/stores/tour.svelte';
 	import { getTourStepsForPath } from '$lib/tour/steps';
@@ -10,6 +10,15 @@
 	let copied = $state(false);
 	let containerEl: HTMLDivElement | undefined = $state();
 
+	let isDemoClassroom = $derived(page.url.pathname === '/demo');
+	let isDemoDashboard = $derived(page.url.pathname === '/demo/dashboard');
+	let aboutHref = $derived(
+		isDemoClassroom
+			? '/about?from=demo'
+			: isDemoDashboard
+				? '/about?from=demo-dashboard'
+				: '/about'
+	);
 	let hasTour = $derived(getTourStepsForPath(page.url.pathname).length > 0);
 
 	function handleWindowClick(event: MouseEvent): void {
@@ -86,8 +95,38 @@
 					</button>
 				{/if}
 
+				{#if isDemoClassroom}
+					<a
+						href="/demo/dashboard"
+						onclick={() => (open = false)}
+						class="flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-[var(--bg-elevated)]"
+					>
+						<LayoutDashboard class="mt-0.5 h-4 w-4 shrink-0" style="color: var(--accent-brand);" aria-hidden="true" />
+						<div>
+							<p class="text-xs font-semibold">View Demo Dashboard</p>
+							<p class="text-[11px]" style="color: var(--text-muted);">
+								Preview Coach Emily &amp; Student Adi dashboards
+							</p>
+						</div>
+					</a>
+				{:else if isDemoDashboard}
+					<a
+						href="/demo"
+						onclick={() => (open = false)}
+						class="flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-[var(--bg-elevated)]"
+					>
+						<ArrowLeft class="mt-0.5 h-4 w-4 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
+						<div>
+							<p class="text-xs font-semibold">Back to Demo Classroom</p>
+							<p class="text-[11px]" style="color: var(--text-muted);">
+								Return to the interactive Opera Game board
+							</p>
+						</div>
+					</a>
+				{/if}
+
 				<a
-					href="/about"
+					href={aboutHref}
 					onclick={() => (open = false)}
 					class="flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-[var(--bg-elevated)]"
 				>
