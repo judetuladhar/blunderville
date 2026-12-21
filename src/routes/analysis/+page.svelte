@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { FolderOpen } from '@lucide/svelte';
 	import type { EvalResponse } from '$lib/chess/evalClient';
+	import { isValidBoardFen } from '$lib/chess/fen';
 	import {
 		createMoveTree,
 		deleteNodeBranch,
@@ -74,7 +76,13 @@
 			activeStudy = data.initialStudy;
 			activeChapterId = data.initialStudy?.chapters[0]?.id ?? '';
 			isDirty = false;
-			showEntryPrompt = data.initialStudy === null;
+			const paramFen = page.url.searchParams.get('fen');
+			if (data.initialStudy === null && paramFen && isValidBoardFen(paramFen)) {
+				scratchpadTree = createMoveTree(paramFen);
+				showEntryPrompt = false;
+			} else {
+				showEntryPrompt = data.initialStudy === null;
+			}
 		}
 	});
 

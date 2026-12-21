@@ -20,6 +20,7 @@ import {
 	normalizeJoinCode,
 	resolveClassroomByJoinCode
 } from '$lib/server/rooms/joinCode';
+import { recordDailyActivity } from '$lib/server/streaks/service';
 import { AuthServiceError } from '$lib/types/auth';
 
 export const load: PageServerLoad = async ({ locals, platform }) => {
@@ -40,7 +41,8 @@ export const load: PageServerLoad = async ({ locals, platform }) => {
 		studentHistory,
 		coachClassrooms,
 		studentHomework,
-		coachHomeworkSummary
+		coachHomeworkSummary,
+		streak
 	] = await Promise.all([
 		getPendingInvites(db, user.id),
 		getPendingConnectionRequests(db, user.id),
@@ -50,7 +52,8 @@ export const load: PageServerLoad = async ({ locals, platform }) => {
 		getStudentHomework(db, user.id),
 		user.roles.isCoach
 			? getCoachHomeworkSummary(db, user.id)
-			: Promise.resolve({ managedStudentCount: 0, assignedCount: 0 })
+			: Promise.resolve({ managedStudentCount: 0, assignedCount: 0 }),
+		recordDailyActivity(db, user.id)
 	]);
 
 	return {
@@ -61,7 +64,8 @@ export const load: PageServerLoad = async ({ locals, platform }) => {
 		studentHistory,
 		coachClassrooms,
 		studentHomework,
-		coachHomeworkSummary
+		coachHomeworkSummary,
+		streak
 	};
 };
 

@@ -13,6 +13,7 @@ const MIGRATION_0004 = readFileSync('migrations/0004_guardian_and_recovery.sql',
 const MIGRATION_0005 = readFileSync('migrations/0005_homework_completion.sql', 'utf8');
 const MIGRATION_0006 = readFileSync('migrations/0006_chesstempo_profile.sql', 'utf8');
 const MIGRATION_0007 = readFileSync('migrations/0007_collections_many_to_many.sql', 'utf8');
+const MIGRATION_0008 = readFileSync('migrations/0008_streaks_and_daily_puzzle.sql', 'utf8');
 const SEED_SQL = readFileSync('scripts/seed-local.sql', 'utf8');
 
 function createTestDb(): DatabaseSync {
@@ -25,6 +26,7 @@ function createTestDb(): DatabaseSync {
 	db.exec(MIGRATION_0005);
 	db.exec(MIGRATION_0006);
 	db.exec(MIGRATION_0007);
+	db.exec(MIGRATION_0008);
 	return db;
 }
 
@@ -46,6 +48,8 @@ describe('D1 Schema v1 & Local Seed', () => {
 			'coach_students',
 			'collection_items',
 			'connection_requests',
+			'daily_puzzle_cache',
+			'daily_puzzle_solves',
 			'external_ratings_cache',
 			'favorited_games',
 			'friendships',
@@ -54,6 +58,7 @@ describe('D1 Schema v1 & Local Seed', () => {
 			'saved_studies',
 			'sessions',
 			'study_folders',
+			'user_streaks',
 			'users'
 		]);
 	});

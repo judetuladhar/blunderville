@@ -1,35 +1,62 @@
-# Blunderville v2
+# Blunderville
 
-Instructive chess coaching and study platform built with SvelteKit 2, Svelte 5 Runes, Tailwind CSS v4, Cloudflare Workers with Static Assets, Cloudflare D1, and Cloudflare Durable Objects (`ClassroomSessionDO`).
+Blunderville is a multiplayer chess coaching and study platform built for coaches and students. It combines prepared multi-chapter lesson boards, live Durable Object classrooms with zero-friction 6-character join codes, and a personal analysis workspace with saved PGN collections and Lichess telemetry.
 
-## Key Capabilities
-- **Vandal-Proof Interactive `/demo` Sandbox:** Explore Coach vs. Student controls, anti-spoiler notation pruning, Free-Edit, Cloud Engine eval, and Masters Database without logging in or writing to D1.
-- **Live Multiplayer Classrooms (`/rooms/[code]`):** WebSocket Hibernation-backed `ClassroomSessionDO` with real-time moves, arrows, chapter switching, Sync / Sync & Freeze, per-student tool/visibility overrides, kick/lock controls, chat moderation, and persistent Lesson Notepad.
-- **Coach Prep Studio (`/prep`) & Host Launchpad (`/host`):** Multi-chapter lesson builder with PGN/FEN import, NAGs, collapsible labeled comments, private coach notes, 1-click safety presets, and direct student invites.
-- **Analysis & Saved Studies (`/analysis`):** Personal study collections (`study_folders` and `saved_studies`), Cloud Stockfish evaluation, Masters Explorer, and 1-click cloning from ended classrooms.
-- **Closed-Pyramid Roster, Friends & Homework:** Admin -> Coach -> Student provisioning, Guardian/Kid Mode safety locks, self-service Recovery Keys, `/friends` directory with scannable SVG QR connect codes, `/profile` Chess.com & Lichess rating telemetry, and `/homework` library & assignments.
+Live deployment: https://blunderville.jude-tuladhar.workers.dev
 
-## Local Development
+Interactive sandbox (no login required): https://blunderville.jude-tuladhar.workers.dev/demo
+
+## Why server-side anti-spoiler projection exists
+
+When a coach loads a prepared tactical puzzle or annotated game into a live lesson, the full variation tree lives on the server inside the room's Durable Object. Sending that full tree to student browsers and hiding future moves with CSS would let anyone inspect the WebSocket payload and read the solution.
+
+Instead, `ClassroomSessionDO` runs `projectStateForActor` on every outbound frame and SSR snapshot. Depending on the room's `studentMoveVisibility` setting (`full`, `played_only`, or `hidden`) and per-student overrides, the server prunes unplayed future nodes and strips private coach notes before the JSON ever leaves Cloudflare's edge.
+
+## Architecture and stack
+
+Blunderville runs as a single unified Cloudflare Worker using SvelteKit 2, Svelte 5 runes, strict TypeScript, Tailwind CSS v4, and `chess.js`.
+
+- Persistent relational data (users, friendships, coach-student rosters, prepared chapters, saved PGN collections, homework, and daily streaks) lives in Cloudflare D1 (`migrations/0001` through `0008`).
+- Live classroom state, WebSocket presence, move synchronization, per-student permission locks, and chat run inside `ClassroomSessionDO` using Cloudflare's WebSocket Hibernation API and SQLite-backed Durable Object storage.
+- Authentication uses Web Crypto `PBKDF2-SHA256` password hashes, `SHA-256` D1 session tokens, and HMAC-signed guest room cookies.
+- Board analysis supports Cloud Stockfish evaluation, a local browser Stockfish fallback, Lichess Masters and Online opening explorer queries, and custom board/piece preferences.
+
+## Local development
+
+Install dependencies and copy the example environment variables:
 
 ```bash
 npm install
 cp .dev.vars.example .dev.vars
-npm run db:migrate:local
-npm run db:seed:local
-npm run dev
 ```
 
-To preview the full Cloudflare Worker + Durable Object WebSocket runtime locally:
+Apply all D1 migrations locally and seed the development accounts (`coach_alex`, `student_alex`, `student_maya`, `admin`):
+
 ```bash
+npm run db:migrate:local
+npm run db:seed:local
+```
+
+Run the Vite dev server (fast UI iteration) or the full Cloudflare Worker + Durable Object preview:
+
+```bash
+npm run dev
 npm run preview
 ```
 
-## Verification Commands
+## Verification and deployment
+
+Run type-checking, Vitest unit/integration suites, and the production build:
+
 ```bash
 npm run check
 npm run test
 npm run build
 ```
 
-## Production Deployment
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for Cloudflare D1 provisioning, `AUTH_SECRET` setup, remote migrations, and `wrangler deploy` instructions.
+To deploy to Cloudflare Workers after applying remote D1 migrations:
+
+```bash
+npm run db:migrate:remote
+npm run deploy
+```
