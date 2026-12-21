@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEMO_DASHBOARD_PROFILES } from '$lib/demo/demoDashboardData';
+import { generateSmileyGrid } from '$lib/utils/smileyGrid';
 import {
 	DEMO_PARTICIPANTS,
 	computeDemoPermissions,
@@ -52,6 +53,22 @@ describe('demoLesson sandbox domain', () => {
 		expect(DEMO_DASHBOARD_PROFILES.adi.user.displayName).toBe('Adi');
 		expect(DEMO_DASHBOARD_PROFILES.adi.streak.currentStreak).toBe(14);
 		expect(DEMO_DASHBOARD_PROFILES.adi.freezeNote).toContain('Freeze used yesterday');
+	});
+
+	it('generates deterministic bounded smiley backdrop coordinates and angles', () => {
+		const gridA = generateSmileyGrid(6, 8);
+		const gridB = generateSmileyGrid(6, 8);
+		expect(gridA).toEqual(gridB);
+		expect(gridA.length).toBe(48);
+
+		for (const p of gridA) {
+			expect(p.rotateDeg).toBeGreaterThanOrEqual(-24);
+			expect(p.rotateDeg).toBeLessThanOrEqual(24);
+			expect(p.leftPct).toBeGreaterThanOrEqual(3);
+			expect(p.leftPct).toBeLessThanOrEqual(97);
+			expect(p.topPct).toBeGreaterThanOrEqual(4);
+			expect(p.topPct).toBeLessThanOrEqual(96);
+		}
 	});
 
 	it('enforces Coach vs Student permissions including globalFreeze and tool toggles', () => {

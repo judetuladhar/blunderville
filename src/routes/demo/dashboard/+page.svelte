@@ -4,7 +4,6 @@
 	import AnalysisBentoCard from '$lib/components/dashboard/AnalysisBentoCard.svelte';
 	import CenterClassroomCard from '$lib/components/dashboard/CenterClassroomCard.svelte';
 	import DailyPuzzleBentoCard from '$lib/components/dashboard/DailyPuzzleBentoCard.svelte';
-	import DashboardFooterSection from '$lib/components/dashboard/DashboardFooterSection.svelte';
 	import DerpyMonumentBishop from '$lib/components/dashboard/DerpyMonumentBishop.svelte';
 	import FriendsBentoCard from '$lib/components/dashboard/FriendsBentoCard.svelte';
 	import HomeworkBentoCard from '$lib/components/dashboard/HomeworkBentoCard.svelte';
@@ -185,7 +184,5 @@
 				/>
 			</div>
 		</div>
-
-		<DashboardFooterSection fromParam="demo-dashboard" />
 	</main>
 </div>
