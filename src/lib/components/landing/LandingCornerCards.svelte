@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowRight, BookOpen, Check, Code2, Copy, HelpCircle, Mail } from '@lucide/svelte';
+	import { ArrowRight, BookOpen, Check, Code2, Copy, HelpCircle, Mail, Play } from '@lucide/svelte';
 	import { CONTACT_EMAIL } from '$lib/config/site';
 
 	let copied = $state(false);
@@ -16,31 +16,43 @@
 </script>
 
 <div class="flex w-full flex-col items-stretch gap-3 lg:items-end">
-	<a
-		href="/about"
-		class="bv-bento-card flex w-full flex-col justify-between rounded-lg border p-4 shadow-sm lg:w-[460px]"
+	<section
+		aria-label="About Blunderville"
+		class="flex w-full flex-col justify-between rounded-lg border p-4 shadow-sm lg:w-[460px]"
 		style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 	>
 		<div class="space-y-1.5">
 			<div class="flex items-center gap-2">
 				<BookOpen class="h-4 w-4 shrink-0" style="color: var(--accent-brand);" aria-hidden="true" />
 				<h2 class="text-sm font-bold" style="color: var(--text-primary);">
-					About &amp; What's New in Blunderville
+					About Blunderville
 				</h2>
 			</div>
 			<p class="text-xs leading-relaxed" style="color: var(--text-muted);">
-				Anti-spoiler classrooms, zero-friction guest join codes, and Lichess-inspired board
-				ergonomics built for coaches, students, and parents.
+				Run live chess lessons from prepped PGNs, sidelines, and private notes while students only
+				see moves as you play them on the board. Includes coach-controlled engine and opening tools,
+				homework tracking, and student accounts that never require student emails.
 			</p>
 		</div>
-		<span
-			class="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold"
-			style="color: var(--accent-action);"
-		>
-			<span>Read the story</span>
-			<ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
-		</span>
-	</a>
+		<div class="mt-3 flex flex-wrap items-center justify-end gap-2">
+			<a
+				href="/demo"
+				class="bv-btn inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold text-[#FFFDF8]"
+				style="background-color: var(--accent-action);"
+			>
+				<Play class="h-3.5 w-3.5" aria-hidden="true" />
+				<span>Try Interactive Demo</span>
+			</a>
+			<a
+				href="/about"
+				class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium"
+				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+			>
+				<span>Read more</span>
+				<ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
+			</a>
+		</div>
+	</section>
 
 	<a
 		href="/how-it-works"
@@ -55,15 +67,16 @@
 				</h2>
 			</div>
 			<p class="text-xs leading-relaxed" style="color: var(--text-muted);">
-				Cloudflare Workers, SQLite Durable Objects, server-side move masking, and Stockfish
-				evaluation.
+				For engineers and recruiters: how live classroom permissions and move-tree masking work under
+				the hood, the architectural trade-offs we hit, and how the codebase was verified and
+				shipped.
 			</p>
 		</div>
 		<span
 			class="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold"
 			style="color: var(--accent-brand);"
 		>
-			<span>Explore the architecture</span>
+			<span>See how it works</span>
 			<ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
 		</span>
 	</a>
