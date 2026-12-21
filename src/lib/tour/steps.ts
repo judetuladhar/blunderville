@@ -223,8 +223,20 @@ const DEMO_STEPS: TourStep[] = [
 	}
 ];
 
+const DEMO_DASHBOARD_STEPS: TourStep[] = [
+	{
+		id: 'demo-dash-toggle',
+		selector: '[data-tour="demo-dash-toggle"]',
+		title: 'Switch Persona Preview',
+		body: 'Toggle between Coach Emily and Student Adi to see how streaks, freeze protection, rosters, invites, and homework differ by role.',
+		placement: 'bottom'
+	},
+	...DASHBOARD_STEPS
+];
+
 export function getTourStepsForPath(pathname: string): TourStep[] {
 	if (pathname === '/dashboard') return DASHBOARD_STEPS;
+	if (pathname === '/demo/dashboard') return DEMO_DASHBOARD_STEPS;
 	if (pathname === '/analysis') return ANALYSIS_STEPS;
 	if (pathname === '/friends') return FRIENDS_STEPS;
 	if (pathname === '/homework') return HOMEWORK_STEPS;

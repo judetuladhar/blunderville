@@ -5,6 +5,7 @@
 		ChessNode,
 		EvalGlyph,
 		MoveGlyph,
+		MoveTreeCondenseMode,
 		MoveTreeState,
 		NicheGlyph
 	} from '$lib/chess/types';
@@ -28,6 +29,7 @@
 		coachNotes = '',
 		permissions,
 		roomEnded,
+		initialCondenseMode = 'open',
 		showBoardBadges = $bindable(true),
 		onSelectNode,
 		onSetGlyphsOrComment,
@@ -44,6 +46,7 @@
 		coachNotes?: string;
 		permissions: EffectiveParticipantPermissions;
 		roomEnded: boolean;
+		initialCondenseMode?: MoveTreeCondenseMode;
 		showBoardBadges: boolean;
 		onSelectNode: (nodeId: string) => void;
 		onSetGlyphsOrComment: (
@@ -133,6 +136,7 @@
 					tree={moveTree}
 					editable={false}
 					hideFutureMoves={false}
+					{initialCondenseMode}
 					{onSelectNode}
 				/>
 			{/if}

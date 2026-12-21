@@ -138,6 +138,9 @@
 
 	function updateCurrentTree(next: MoveTreeState, markDirty = true): void {
 		showEntryPrompt = false;
+		if (markDirty && next.headers?.orientation) {
+			orientation = next.headers.orientation === 'black' ? 'b' : 'w';
+		}
 		if (!activeStudy || !activeChapter) {
 			scratchpadTree = next;
 			if (markDirty) scheduleRecentSave(next);

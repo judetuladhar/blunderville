@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEMO_DASHBOARD_PROFILES } from '$lib/demo/demoDashboardData';
 import {
 	DEMO_PARTICIPANTS,
 	computeDemoPermissions,
@@ -10,7 +11,7 @@ import { applySecurityHeaders } from '../../hooks.server';
 import { resolveAuthSecret } from '$lib/server/auth/guest';
 
 describe('demoLesson sandbox domain', () => {
-	it('builds Opera Game (1858) and Wrong-Bishop Fortress chapters with named participants', () => {
+	it('builds Opera Game (1858) starting at 7. Qb3 with [%cal] arrows and Wrong-Bishop Fortress chapter', () => {
 		expect(DEMO_PARTICIPANTS.map((p) => p.displayName)).toEqual([
 			'Coach Emily',
 			'Adi',
@@ -23,8 +24,34 @@ describe('demoLesson sandbox domain', () => {
 		expect(chapters[0].moveTree.headers?.white).toBe('Paul Morphy');
 		expect(Object.keys(chapters[0].moveTree.nodes).length).toBeGreaterThan(20);
 		expect(chapters[0].coachNotes.length).toBeGreaterThan(10);
+
+		const initialNode = chapters[0].moveTree.nodes[chapters[0].coachCursorNodeId];
+		expect(initialNode?.san).toBe('Qb3');
+		expect(initialNode?.annotations?.arrows).toEqual([
+			{ from: 'b3', to: 'b7', color: 'red' },
+			{ from: 'b3', to: 'f7', color: 'red' }
+		]);
+
+		// Verify 10. Bd3 Nbd7 $15 sideline is parsed cleanly
+		const hasNbd7Eval = Object.values(chapters[0].moveTree.nodes).some(
+			(n) => n.san === 'Nbd7' && n.evalGlyph === '⩱'
+		);
+		expect(hasNbd7Eval).toBe(true);
+
 		expect(chapters[1].title).toContain('Wrong-Bishop');
-		expect(chapters[1].startingFen).toBe('8/6k1/7K/7P/8/7B/8/8 w - - 0 1');
+		expect(chapters[1].startingFen).toBe('7k/8/8/8/8/8/7P/5B1K w - - 0 1');
+		expect(chapters[1].moveTree.nodes[chapters[1].moveTree.rootId]?.commentLabel).toBe(
+			'Wrong-Bishop Fortress'
+		);
+	});
+
+	it('provides Coach Emily and Student Adi demo dashboard fixtures', () => {
+		expect(DEMO_DASHBOARD_PROFILES.emily.user.displayName).toBe('Coach Emily');
+		expect(DEMO_DASHBOARD_PROFILES.emily.streak.currentStreak).toBe(64);
+		expect(DEMO_DASHBOARD_PROFILES.emily.streak.streakFreezes).toBe(3);
+		expect(DEMO_DASHBOARD_PROFILES.adi.user.displayName).toBe('Adi');
+		expect(DEMO_DASHBOARD_PROFILES.adi.streak.currentStreak).toBe(14);
+		expect(DEMO_DASHBOARD_PROFILES.adi.freezeNote).toContain('Freeze used yesterday');
 	});
 
 	it('enforces Coach vs Student permissions including globalFreeze and tool toggles', () => {
@@ -58,7 +85,7 @@ describe('demoLesson sandbox domain', () => {
 		const hiddenTree = projectDemoTreeForView(fortress, 'student', 'hidden');
 		expect(Object.keys(hiddenTree.nodes).length).toBe(1);
 		expect(hiddenTree.rootId).toBe(fortress.moveTree.rootId);
-		expect(hiddenTree.nodes[hiddenTree.rootId]?.annotations?.arrows.length).toBeGreaterThan(0);
+		expect(hiddenTree.nodes[hiddenTree.rootId]?.commentLabel).toBe('Wrong-Bishop Fortress');
 
 		const coachTree = projectDemoTreeForView(italian, 'coach', 'hidden');
 		expect(Object.keys(coachTree.nodes).length).toBe(fullCount);

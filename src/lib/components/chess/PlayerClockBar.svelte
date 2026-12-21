@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Clock } from '@lucide/svelte';
+	import { formatClockDisplay, formatTimeControl } from '$lib/chess/pgn';
 	import type { Color, PgnHeaders } from '$lib/chess/types';
 
 	let {
@@ -26,12 +27,14 @@
 		colorForSide === 'w' ? headers?.whiteElo : headers?.blackElo
 	);
 	let clock = $derived(colorForSide === 'w' ? whiteClock : blackClock);
+	let formattedClock = $derived(clock ? formatClockDisplay(clock) : undefined);
 	let eventLine = $derived.by(() => {
 		if (side !== 'top') return '';
-		const parts = [headers?.event, headers?.timeControl].filter(Boolean);
+		const tc = headers?.timeControl ? formatTimeControl(headers.timeControl) : undefined;
+		const parts = [headers?.event, tc, headers?.eco, headers?.termination].filter(Boolean);
 		return parts.join(' · ');
 	});
-	let visible = $derived(Boolean(playerName || playerElo || clock || eventLine));
+	let visible = $derived(Boolean(playerName || playerElo || formattedClock || eventLine));
 </script>
 
 {#if visible}
@@ -57,13 +60,13 @@
 			{/if}
 		</div>
 
-		{#if clock}
+		{#if formattedClock}
 			<span
 				class="inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold"
 				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
 			>
 				<Clock class="h-3 w-3" aria-hidden="true" />
-				<span>{clock}</span>
+				<span>{formattedClock}</span>
 			</span>
 		{/if}
 	</div>

@@ -1,13 +1,4 @@
-import {
-	createMoveTree,
-	playMoveOnTree,
-	pruneMoveTreeAfterActive,
-	selectNode,
-	setNodeAnnotations,
-	setNodeComment,
-	setNodeCommentLabel,
-	setNodeGlyph
-} from '$lib/chess/moveTree';
+import { createMoveTree, pruneMoveTreeAfterActive, selectNode } from '$lib/chess/moveTree';
 import { importPgn } from '$lib/chess/pgn';
 import { STARTING_FEN, type MoveTreeState } from '$lib/chess/types';
 import {
@@ -44,53 +35,32 @@ export function createInitialDemoSettings(): ClassroomSettings {
 
 function buildOperaGameChapter(): DemoChapter {
 	const operaPgn = [
-		'[Event "Paris Opera"]',
-		'[Site "Paris FRA"]',
-		'[Date "1858"]',
+		'[Event "Backup Blunderville PGNs: Paul Morphy - Duke of Brunswick & Count Isouard"]',
 		'[White "Paul Morphy"]',
 		'[Black "Duke of Brunswick & Count Isouard"]',
-		'[Result "1-0"]',
+		'[Date "2026.12.21"]',
+		'[Result "*"]',
+		'[Variant "Standard"]',
+		'[ECO "C41"]',
+		'[Opening "Philidor Defense"]',
+		'[StudyName "Backup Blunderville PGNs"]',
+		'[ChapterName "Paul Morphy - Duke of Brunswick & Count Isouard"]',
+		'[ChapterURL "https://lichess.org/study/gbuuS4Xh/Gya0sDzH"]',
+		'[Annotator "https://lichess.org/@/Pazzamerek"]',
+		'[UTCDate "2026.12.21"]',
+		'[UTCTime "23:06:29"]',
+		'[Orientation "white"]',
 		'',
-		'1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5! (10. Bb3 a5 {Solid, but Morphy chooses the immediate sacrifice.}) 10... cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+!! Nxb8 17. Rd8# 1-0'
+		'1. e4 e5 2. Nf3 d6 3. d4 Bg4?! {[Early Pin] Black pins the knight, but ceding the bishop pair after dxe5 costs crucial development time.} 4. dxe5 Bxf3 { [%cal Rf3d1,Rd6e5] } 5. Qxf3 dxe5 6. Bc4 { [%cal Rf3f7,Yc4f7] } 6... Nf6 7. Qb3 { [%cal Rb3b7,Rb3f7] [Double Attack] Morphy hits both b7 and f7 at once. Switch View As to Student to see future moves hidden!} 7... Qe7 { [%cal Ge7b4] } 8. Nc3 (8. Qxb7 Qb4+ 9. Qxb4 Bxb4+) 8... c6 9. Bg5 b5 10. Nxb5!! {[Opera Sacrifice] White sacrifices a full knight to tear open the dark squares before Black can castle.} (10. Bd3 Nbd7 $15) 10... cxb5 11. Bxb5+ Nbd7 12. O-O-O { [%cal Gd1d7,Gb5e8] [Full Mobilization] Every White piece now aims at the pinned d7-knight and uncastled king.} 12... Rd8 13. Rxd7!! { [%csl Gd1][%cal Gh1d1] [Exchange Sac] Removing a defender and immediately reloading the d-file with Rd1.} 13... Rxd7 14. Rd1 Qe6 { [%cal Ge6b3] } 15. Bxd7+ Nxd7 16. Qb8+!! {[Deflection] Deflecting the last defender away from d8.} Nxb8 17. Rd8# {[Checkmate] Opera House back-rank checkmate.} *'
 	].join('\n');
 
 	let tree = importPgn(operaPgn);
 
-	// Walk mainline to 10. Nxb5 (ply 19) to attach arrows, comment, and coach cursor
+	// Position initial cursor at 7. Qb3 (ply 13, san === 'Qb3')
 	let cursorId = tree.rootId;
-	let step = 0;
-	while (step < 19 && tree.nodes[cursorId]?.childrenIds[0]) {
+	while (tree.nodes[cursorId]?.childrenIds[0]) {
 		cursorId = tree.nodes[cursorId].childrenIds[0];
-		step += 1;
-	}
-
-	tree = setNodeAnnotations(tree, cursorId, {
-		arrows: [
-			{ from: 'b5', to: 'd7', color: 'green' },
-			{ from: 'c4', to: 'b5', color: 'blue' }
-		],
-		highlights: [{ square: 'b5', color: 'yellow' }]
-	});
-	tree = setNodeCommentLabel(tree, cursorId, 'Opera Sacrifice');
-	tree = setNodeComment(
-		tree,
-		cursorId,
-		'Morphy sacrifices a full knight to open lines against the uncastled king. Switch View As to Student to see future moves hidden!'
-	);
-
-	// Annotate 16. Qb8+!!
-	let qb8Id = cursorId;
-	while (tree.nodes[qb8Id]?.childrenIds[0]) {
-		const nextId = tree.nodes[qb8Id].childrenIds[0];
-		qb8Id = nextId;
-		if (tree.nodes[qb8Id]?.san === 'Qb8+') {
-			tree = setNodeGlyph(tree, qb8Id, '!!');
-			tree = setNodeCommentLabel(tree, qb8Id, 'Deflection');
-			tree = setNodeComment(tree, qb8Id, 'Deflecting the knight so Rd8# delivers mate.');
-			tree = setNodeAnnotations(tree, qb8Id, {
-				arrows: [{ from: 'd1', to: 'd8', color: 'red' }],
-				highlights: [{ square: 'd8', color: 'red' }]
-			});
+		if (tree.nodes[cursorId]?.san === 'Qb3') {
 			break;
 		}
 	}
@@ -103,35 +73,26 @@ function buildOperaGameChapter(): DemoChapter {
 		startingFen: STARTING_FEN,
 		moveTree: tree,
 		coachNotes:
-			'Ask Adi why 10. Nxb5! works before revealing 11. Bxb5+ and the back-rank finish. Use Student Access to lock or unlock Engine and Database.',
+			'Paused at 7. Qb3! Ask Adi how Black can defend both b7 and f7, and why 8. Qxb7 allows 8... Qb4+! Use Student Access to lock or unlock Engine and Database.',
 		coachCursorNodeId: cursorId
 	};
 }
 
 function buildWrongBishopFortressChapter(): DemoChapter {
-	const startingFen = '8/6k1/7K/7P/8/7B/8/8 w - - 0 1';
-	let tree = createMoveTree(startingFen);
+	const startingFen = '7k/8/8/8/8/8/7P/5B1K w - - 0 1';
+	const fortressPgn = [
+		'[Event "Wrong Bishop & h-Pawn Fortress"]',
+		'[White "White"]',
+		'[Black "Black"]',
+		'[SetUp "1"]',
+		`[FEN "${startingFen}"]`,
+		'[Result "*"]',
+		'',
+		'{ [Wrong-Bishop Fortress] Black can shuffle around the h8 corner until a draw is declared. Try to win as white to see it for yourself! Toggle Free-Edit to stack extra White h-pawns or light-squared bishops and watch Stockfish still hold 0.00. } *'
+	].join('\n');
+
+	const tree = importPgn(fortressPgn);
 	const rootId = tree.rootId;
-
-	tree = setNodeCommentLabel(tree, rootId, 'Wrong-Bishop Fortress');
-	tree = setNodeComment(
-		tree,
-		rootId,
-		'White has a light-squared bishop (Bh3) and an h-pawn, but h8 is a dark square! Black simply stays in the corner (Kg8/Kh8) for a 0.00 draw. Try opening Free-Edit and stacking extra White h-pawns or light-squared bishops: Stockfish still evaluates 0.00!'
-	);
-	tree = setNodeAnnotations(tree, rootId, {
-		arrows: [{ from: 'h5', to: 'h8', color: 'yellow' }],
-		highlights: [
-			{ square: 'h8', color: 'red' },
-			{ square: 'h3', color: 'blue' }
-		]
-	});
-
-	const kh8 = playMoveOnTree(tree, 'h6', 'g5');
-	if (kh8) {
-		tree = setNodeComment(kh8.tree, kh8.node.id, 'White tries to make progress, but Black holds g8/h8.');
-	}
-	tree = selectNode(tree, rootId);
 
 	return {
 		id: 'demo_chap_fortress',

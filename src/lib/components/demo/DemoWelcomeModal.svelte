@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { BookOpen, Compass, Play } from '@lucide/svelte';
+	import { BookOpen, Compass, LayoutDashboard, Play } from '@lucide/svelte';
 
 	let {
 		open,
@@ -65,7 +65,16 @@
 				</button>
 
 				<a
-					href="/about"
+					href="/demo/dashboard"
+					class="bv-btn flex w-full items-center justify-center gap-2 rounded-md border px-4 py-2 text-xs font-semibold"
+					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent-brand);"
+				>
+					<LayoutDashboard class="h-3.5 w-3.5" aria-hidden="true" />
+					<span>View Demo Dashboard</span>
+				</a>
+
+				<a
+					href="/about?from=demo"
 					class="bv-btn flex w-full items-center justify-center gap-2 rounded-md border px-4 py-2 text-xs font-medium"
 					style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-muted);"
 				>

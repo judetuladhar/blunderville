@@ -1,6 +1,19 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { ArrowLeft, Play } from '@lucide/svelte';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
+
+	let from = $derived(page.url.searchParams.get('from'));
+	let backHref = $derived(
+		from === 'demo' ? '/demo' : from === 'demo-dashboard' ? '/demo/dashboard' : '/'
+	);
+	let backLabel = $derived(
+		from === 'demo'
+			? 'Back to Demo Classroom'
+			: from === 'demo-dashboard'
+				? 'Back to Demo Dashboard'
+				: 'Back'
+	);
 </script>
 
 <svelte:head>
@@ -10,12 +23,12 @@
 <div class="min-h-screen px-4 py-6 sm:px-6">
 	<header class="mx-auto flex max-w-4xl items-center justify-between gap-3">
 		<a
-			href="/"
+			href={backHref}
 			class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium"
 			style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
 		>
 			<ArrowLeft class="h-4 w-4" aria-hidden="true" />
-			<span>Back</span>
+			<span>{backLabel}</span>
 		</a>
 		<ThemeToggle />
 	</header>
