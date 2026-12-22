@@ -4,12 +4,12 @@
 	import AnalysisBentoCard from '$lib/components/dashboard/AnalysisBentoCard.svelte';
 	import CenterClassroomCard from '$lib/components/dashboard/CenterClassroomCard.svelte';
 	import DailyPuzzleBentoCard from '$lib/components/dashboard/DailyPuzzleBentoCard.svelte';
-	import DerpyMonumentBishop from '$lib/components/dashboard/DerpyMonumentBishop.svelte';
+	import DashboardGreetingBanner from '$lib/components/dashboard/DashboardGreetingBanner.svelte';
+	import DashboardStatsRow from '$lib/components/dashboard/DashboardStatsRow.svelte';
 	import FriendsBentoCard from '$lib/components/dashboard/FriendsBentoCard.svelte';
 	import HomeworkBentoCard from '$lib/components/dashboard/HomeworkBentoCard.svelte';
 	import InviteBanner from '$lib/components/dashboard/InviteBanner.svelte';
 	import ProfileBentoCard from '$lib/components/dashboard/ProfileBentoCard.svelte';
-	import StreaksBentoCard from '$lib/components/dashboard/StreaksBentoCard.svelte';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
 	import TourHelpButton from '$lib/components/ui/TourHelpButton.svelte';
 	import {
@@ -21,6 +21,22 @@
 	let previewNotice = $state('');
 
 	let fixture = $derived(DEMO_DASHBOARD_PROFILES[persona]);
+	let classroomCount = $derived(
+		fixture.activeRole === 'coach' ? fixture.coachClassrooms.length : fixture.studentHistory.length
+	);
+	let liveRoomsCount = $derived(
+		fixture.activeRole === 'coach'
+			? fixture.coachClassrooms.filter((c) => c.status === 'live').length
+			: fixture.studentHistory.filter((c) => c.status === 'live').length
+	);
+	let homeworkCount = $derived(
+		fixture.activeRole === 'coach'
+			? fixture.coachHomeworkSummary.assignedCount
+			: fixture.studentHomework.totalActiveCount
+	);
+	let connectionCount = $derived(
+		fixture.activeRole === 'coach' ? fixture.friends.managedStudentCount : fixture.friends.totalCount
+	);
 
 	const ALLOWED_PREFIXES = ['/demo', '/about', '/how-it-works', '/qa'];
 
@@ -79,11 +95,11 @@
 			</a>
 
 			<span
-				class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide"
+				class="inline-flex items-center gap-1.5 text-xs font-bold"
 				style="color: var(--text-muted);"
 			>
 				<span class="h-2 w-2 rounded-full" style="background-color: var(--accent-action);"></span>
-				<span>DEMO DASHBOARD (READ-ONLY PREVIEW)</span>
+				<span>Demo dashboard (read-only preview)</span>
 			</span>
 		</div>
 
@@ -138,23 +154,36 @@
 
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 	<main
-		class="mx-auto mt-5 max-w-6xl"
+		class="mx-auto mt-5 max-w-6xl space-y-4"
 		onclick={handlePreviewClick}
 		onsubmit={handlePreviewSubmit}
 	>
 		{#if fixture.invites.length > 0}
-			<div class="mx-auto mb-4 max-w-3xl">
-				<InviteBanner invites={fixture.invites} />
-			</div>
+			<InviteBanner invites={fixture.invites} />
 		{/if}
 
-		<div class="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-start">
-			<div class="space-y-4">
-				<ProfileBentoCard user={fixture.user} />
-				<StreaksBentoCard streak={fixture.streak} freezeNote={fixture.freezeNote ?? ''} />
-				<FriendsBentoCard friends={fixture.friends} isCoach={fixture.user.roles.isCoach} />
-			</div>
+		<DashboardGreetingBanner
+			displayName={fixture.user.displayName}
+			activeRole={fixture.activeRole}
+			{classroomCount}
+			{homeworkCount}
+			{connectionCount}
+			onJoinClassroomClick={() => {
+				previewNotice = 'Read-only preview: enter OPERA1 or click Demo Classroom to join.';
+			}}
+		/>
 
+		<DashboardStatsRow
+			streak={fixture.streak}
+			freezeNote={fixture.freezeNote ?? ''}
+			activeRole={fixture.activeRole}
+			{homeworkCount}
+			{liveRoomsCount}
+			{connectionCount}
+			workspaceSnapshot={fixture.workspaceSnapshot}
+		/>
+
+		<div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:items-start">
 			<div class="space-y-4">
 				<CenterClassroomCard
 					user={fixture.user}
@@ -167,17 +196,22 @@
 							'Read-only preview: full classroom history modal is available in signed-in accounts.';
 					}}
 				/>
-				<DerpyMonumentBishop />
+
+				<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+					<HomeworkBentoCard
+						mode={fixture.activeRole}
+						assignments={fixture.studentHomework.items}
+						totalActiveCount={fixture.studentHomework.totalActiveCount}
+						coachSummary={fixture.coachHomeworkSummary}
+					/>
+					<AnalysisBentoCard />
+				</div>
+
+				<FriendsBentoCard friends={fixture.friends} isCoach={fixture.user.roles.isCoach} />
 			</div>
 
 			<div class="space-y-4">
-				<AnalysisBentoCard />
-				<HomeworkBentoCard
-					mode={fixture.activeRole}
-					assignments={fixture.studentHomework.items}
-					totalActiveCount={fixture.studentHomework.totalActiveCount}
-					coachSummary={fixture.coachHomeworkSummary}
-				/>
+				<ProfileBentoCard user={fixture.user} />
 				<DailyPuzzleBentoCard
 					initialSolved={fixture.streak.solvedToday}
 					readOnlyDemo={true}

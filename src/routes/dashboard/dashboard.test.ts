@@ -8,6 +8,7 @@ import { authenticateUser } from '$lib/server/auth/provisioning';
 import {
 	getCoachClassrooms,
 	getCoachHomeworkSummary,
+	getDashboardWorkspaceSnapshot,
 	getFriendsSummary,
 	getPendingInvites,
 	getStudentClassroomHistory,
@@ -220,6 +221,41 @@ describe('Dashboard Bento queries, actions, homework links & roster', () => {
 		expect(createCoachRes).toMatchObject({
 			section: 'coach',
 			success: 'Created coach @coach_beta.'
+		});
+	});
+
+	it('returns savedStudiesCount and cached ratingHighlight from getDashboardWorkspaceSnapshot', async () => {
+		const { platform, sqlite } = createTestEnv();
+		const student = (await authenticateUser(platform.env.DB, 'student_alex', 'blunderville-dev-123'))!;
+
+		sqlite
+			.prepare(
+				`INSERT INTO saved_studies (id, user_id, folder_id, source_classroom_id, title, description, chapters_json, created_at, updated_at)
+				 VALUES ('std_snap_1', ?, NULL, NULL, 'Snap Test', '', '[]', '2026-12-22T00:00:00.000Z', '2026-12-22T00:00:00.000Z')`
+			)
+			.run(student.id);
+
+		sqlite
+			.prepare(
+				`INSERT INTO external_ratings_cache (user_id, platform, handle, current_ratings_json, history_json, fetched_at)
+				 VALUES (?, 'lichess', 'alex_li', ?, '[]', '2026-12-22T00:00:00.000Z')`
+			)
+			.run(
+				student.id,
+				JSON.stringify([
+					{ control: 'rapid', label: 'Rapid', rating: 1580 },
+					{ control: 'puzzle', label: 'Puzzle', rating: 1845 }
+				])
+			);
+
+		const snap = await getDashboardWorkspaceSnapshot(platform.env.DB, student);
+		expect(snap.savedStudiesCount).toBe(1);
+		expect(snap.ratingHighlight).toEqual({
+			platform: 'Lichess',
+			label: 'Puzzle',
+			rating: 1845,
+			secondaryLabel: 'Rapid',
+			secondaryRating: 1580
 		});
 	});
 });

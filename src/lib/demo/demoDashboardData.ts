@@ -2,6 +2,7 @@ import type {
 	ClassroomHistoryItem,
 	CoachClassroomSummary,
 	CoachHomeworkSummary,
+	DashboardWorkspaceSnapshot,
 	FriendsSummary,
 	PendingInvite
 } from '$lib/server/dashboard/queries';
@@ -25,6 +26,7 @@ export interface DemoDashboardFixture {
 		totalActiveCount: number;
 	};
 	coachHomeworkSummary: CoachHomeworkSummary;
+	workspaceSnapshot: DashboardWorkspaceSnapshot;
 }
 
 const NOW_ISO = '2026-12-21T18:00:00.000Z';
@@ -175,6 +177,16 @@ export const DEMO_DASHBOARD_PROFILES: Record<DemoDashboardPersona, DemoDashboard
 			managedStudentCount: 4,
 			assignedCount: 9,
 			libraryCount: 14
+		},
+		workspaceSnapshot: {
+			savedStudiesCount: 14,
+			ratingHighlight: {
+				platform: 'Lichess / ChessTempo',
+				label: 'Puzzle',
+				rating: 2480,
+				secondaryLabel: 'Rapid',
+				secondaryRating: 2240
+			}
 		}
 	},
 	adi: {
@@ -298,6 +310,14 @@ export const DEMO_DASHBOARD_PROFILES: Record<DemoDashboardPersona, DemoDashboard
 				}
 			]
 		},
-		coachHomeworkSummary: { managedStudentCount: 0, assignedCount: 0, libraryCount: 0 }
+		coachHomeworkSummary: { managedStudentCount: 0, assignedCount: 0, libraryCount: 0 },
+		workspaceSnapshot: {
+			savedStudiesCount: 6,
+			ratingHighlight: {
+				platform: 'Lichess',
+				label: 'Rapid',
+				rating: 1465
+			}
+		}
 	}
 };
