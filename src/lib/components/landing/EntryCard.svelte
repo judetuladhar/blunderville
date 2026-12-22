@@ -139,8 +139,7 @@
 			<button
 				type="submit"
 				disabled={submitting}
-				class="bv-btn w-full rounded-md px-4 py-2.5 text-sm font-semibold text-[#FFFDF8] cursor-pointer disabled:opacity-70"
-				style="background-color: var(--accent-action);"
+				class="bv-btn w-full rounded-md bg-[#5B2C83] px-4 py-2.5 text-sm font-semibold text-[#FFFDF8] transition-colors hover:bg-[#6B3599] cursor-pointer disabled:opacity-70"
 			>
 				{submitting ? 'Logging in...' : 'Log In'}
 			</button>
@@ -242,8 +241,7 @@
 			<button
 				type="submit"
 				disabled={submitting}
-				class="bv-btn w-full rounded-md px-4 py-2.5 text-sm font-semibold text-[#FFFDF8] cursor-pointer disabled:opacity-70"
-				style="background-color: var(--accent-action);"
+				class="bv-btn w-full rounded-md bg-[#5B2C83] px-4 py-2.5 text-sm font-semibold text-[#FFFDF8] transition-colors hover:bg-[#6B3599] cursor-pointer disabled:opacity-70"
 			>
 				{submitting ? 'Resetting...' : 'Reset Password'}
 			</button>
@@ -312,8 +310,7 @@
 			<button
 				type="submit"
 				disabled={submitting}
-				class="bv-btn w-full rounded-md px-4 py-2.5 text-sm font-semibold text-[#FFFDF8] cursor-pointer disabled:opacity-70"
-				style="background-color: var(--accent-action);"
+				class="bv-btn w-full rounded-md bg-[#5B2C83] px-4 py-2.5 text-sm font-semibold text-[#FFFDF8] transition-colors hover:bg-[#6B3599] cursor-pointer disabled:opacity-70"
 			>
 				{submitting ? 'Joining...' : 'Join Classroom'}
 			</button>
