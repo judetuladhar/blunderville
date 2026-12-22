@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { playMoveOnTree, selectNode, stepToEnd } from '$lib/chess/moveTree';
 import { DEMO_DASHBOARD_PROFILES } from '$lib/demo/demoDashboardData';
 import {
 	DEMO_PARTICIPANTS,
+	applyOperaFinishIfMatched,
 	computeDemoPermissions,
 	createInitialDemoChapters,
 	createInitialDemoSettings,
@@ -22,21 +24,39 @@ describe('demoLesson sandbox domain', () => {
 		expect(chapters.length).toBe(2);
 		expect(chapters[0].title).toContain('Opera Game');
 		expect(chapters[0].moveTree.headers?.white).toBe('Paul Morphy');
+		expect(chapters[0].moveTree.headers?.event).toBe('Paris Opera House');
+		expect(JSON.stringify(chapters[0].moveTree.headers)).not.toContain('Backup Blunderville PGNs');
 		expect(Object.keys(chapters[0].moveTree.nodes).length).toBeGreaterThan(20);
 		expect(chapters[0].coachNotes.length).toBeGreaterThan(10);
 
 		const initialNode = chapters[0].moveTree.nodes[chapters[0].coachCursorNodeId];
 		expect(initialNode?.san).toBe('Qb3');
+		expect(initialNode?.commentLabel).toBe('Double Attack');
 		expect(initialNode?.annotations?.arrows).toEqual([
 			{ from: 'b3', to: 'b7', color: 'red' },
 			{ from: 'b3', to: 'f7', color: 'red' }
 		]);
 
-		// Verify 10. Bd3 Nbd7 $15 sideline is parsed cleanly
-		const hasNbd7Eval = Object.values(chapters[0].moveTree.nodes).some(
-			(n) => n.san === 'Nbd7' && n.evalGlyph === '⩱'
-		);
-		expect(hasNbd7Eval).toBe(true);
+		const nodes = Object.values(chapters[0].moveTree.nodes);
+		expect(nodes.some((n) => n.san === 'Bg4' && n.commentLabel === 'First Mistake')).toBe(true);
+		expect(nodes.some((n) => n.san === 'Nxe5' && n.evalGlyph === '±')).toBe(true);
+		expect(nodes.some((n) => n.san === 'Nbd7' && n.evalGlyph === '⩱')).toBe(true);
+		expect(nodes.some((n) => n.commentLabel === 'Full Mobilization')).toBe(false);
+
+		const endTree = stepToEnd(chapters[0].moveTree);
+		const endNode = endTree.nodes[endTree.activeNodeId];
+		expect(endNode?.san).toBe('Nxd7');
+		expect(endNode?.commentLabel).toBe('White to Move and Win');
+
+		const playedQb8 = playMoveOnTree(selectNode(chapters[0].moveTree, endNode.id), 'b3', 'b8');
+		expect(playedQb8).not.toBeNull();
+		const finished = applyOperaFinishIfMatched(playedQb8!.tree, playedQb8!.node.id);
+		expect(finished.tree.nodes[playedQb8!.node.id]?.glyph).toBe('!!');
+		expect(finished.tree.nodes[playedQb8!.node.id]?.commentLabel).toBeUndefined();
+		expect(finished.tree.nodes[finished.activeNodeId]?.san).toBe('Nxb8');
+
+		const mate = playMoveOnTree(selectNode(finished.tree, finished.activeNodeId), 'd1', 'd8');
+		expect(mate?.node.san).toBe('Rd8#');
 
 		expect(chapters[1].title).toContain('Wrong-Bishop');
 		expect(chapters[1].startingFen).toBe('7k/8/8/8/8/8/7P/5B1K w - - 0 1');

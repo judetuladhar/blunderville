@@ -54,16 +54,6 @@
 					<span>Start Guided Demo</span>
 				</button>
 
-				<button
-					type="button"
-					onclick={onExplore}
-					class="bv-btn flex w-full items-center justify-center gap-2 rounded-md border px-4 py-2 text-xs font-semibold cursor-pointer"
-					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
-				>
-					<Compass class="h-3.5 w-3.5" aria-hidden="true" />
-					<span>Explore on My Own</span>
-				</button>
-
 				<a
 					href="/demo/dashboard"
 					class="bv-btn flex w-full items-center justify-center gap-2 rounded-md border px-4 py-2 text-xs font-semibold"
@@ -81,6 +71,16 @@
 					<BookOpen class="h-3.5 w-3.5" aria-hidden="true" />
 					<span>About Blunderville</span>
 				</a>
+
+				<button
+					type="button"
+					onclick={onExplore}
+					class="bv-btn flex w-full items-center justify-center gap-2 rounded-md border px-4 py-2 text-xs font-semibold cursor-pointer"
+					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+				>
+					<Compass class="h-3.5 w-3.5" aria-hidden="true" />
+					<span>Explore on My Own</span>
+				</button>
 			</div>
 		</div>
 	</div>

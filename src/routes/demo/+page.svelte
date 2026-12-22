@@ -9,11 +9,6 @@
 		playMoveOnTree,
 		selectNode,
 		setNodeAnnotations,
-		setNodeComment,
-		setNodeCommentLabel,
-		setNodeEvalGlyph,
-		setNodeGlyph,
-		setNodeNicheGlyph,
 		stepBackward,
 		stepForwardMainline,
 		stepToEnd,
@@ -34,6 +29,8 @@
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
 	import TourHelpButton from '$lib/components/ui/TourHelpButton.svelte';
 	import {
+		applyDemoGlyphPatch,
+		applyOperaFinishIfMatched,
 		computeDemoPermissions,
 		createInitialDemoChapters,
 		createInitialDemoSettings,
@@ -53,6 +50,7 @@
 	let orientation = $state<Color>('w');
 	let studentViewNodeId = $state(initialChapters[0].coachCursorNodeId);
 	let evalData = $state<EvalResponse | null>(null);
+	let evalFen = $state('');
 	let showEvalArrows = $state(false);
 	let showBoardBadges = $state(true);
 	let welcomeOpen = $state(true);
@@ -73,7 +71,10 @@
 	let activeNode = $derived(getActiveNode(displayedTree));
 	let lastMove = $derived(getLastMoveSquares(displayedTree));
 	let engineArrows = $derived(
-		showEvalArrows && evalData?.status === 'ok' && (viewAs === 'coach' || perms.canUseEngine)
+		showEvalArrows &&
+			evalData?.status === 'ok' &&
+			evalFen === activeNode.fen &&
+			(viewAs === 'coach' || perms.canUseEngine)
 			? evalData.lines.slice(0, 2).map((l, idx) => ({
 					from: l.pv[0].slice(0, 2),
 					to: l.pv[0].slice(2, 4),
@@ -111,7 +112,10 @@
 		const res = playMoveOnTree(displayedTree, from, to, promo);
 		if (!res) return;
 		if (viewAs === 'coach') {
-			updateActiveChapterTree(res.tree, true);
+			const next = activeChapter.id === 'demo_chap_opera'
+				? applyOperaFinishIfMatched(res.tree, res.node.id).tree
+				: res.tree;
+			updateActiveChapterTree(next, true);
 			return;
 		}
 		const fullRes = playMoveOnTree(
@@ -121,8 +125,11 @@
 			promo
 		);
 		if (fullRes) {
-			updateActiveChapterTree(fullRes.tree, false);
-			studentViewNodeId = fullRes.node.id;
+			const finished = activeChapter.id === 'demo_chap_opera'
+				? applyOperaFinishIfMatched(fullRes.tree, fullRes.node.id)
+				: { tree: fullRes.tree, activeNodeId: fullRes.node.id };
+			updateActiveChapterTree(finished.tree, false);
+			studentViewNodeId = finished.activeNodeId;
 		}
 	}
 
@@ -146,23 +153,11 @@
 
 	function handleSetGlyphsOrComment(
 		nodeId: string,
-		patch: {
-			glyph?: Parameters<typeof setNodeGlyph>[2] | null;
-			evalGlyph?: Parameters<typeof setNodeEvalGlyph>[2] | null;
-			nicheGlyph?: Parameters<typeof setNodeNicheGlyph>[2] | null;
-			comment?: string | null;
-			commentLabel?: string | null;
-		}
+		patch: Parameters<typeof applyDemoGlyphPatch>[2]
 	): void {
 		if (viewAs === 'student' && !perms.canAnnotate) return;
-		let next = activeChapter.moveTree;
-		if (!next.nodes[nodeId]) return;
-		if (patch.glyph !== undefined) next = setNodeGlyph(next, nodeId, patch.glyph ?? undefined);
-		if (patch.evalGlyph !== undefined) next = setNodeEvalGlyph(next, nodeId, patch.evalGlyph ?? undefined);
-		if (patch.nicheGlyph !== undefined) next = setNodeNicheGlyph(next, nodeId, patch.nicheGlyph ?? undefined);
-		if (patch.comment !== undefined) next = setNodeComment(next, nodeId, patch.comment ?? '');
-		if (patch.commentLabel !== undefined) next = setNodeCommentLabel(next, nodeId, patch.commentLabel ?? '');
-		updateActiveChapterTree(next, viewAs === 'coach');
+		if (!activeChapter.moveTree.nodes[nodeId]) return;
+		updateActiveChapterTree(applyDemoGlyphPatch(activeChapter.moveTree, nodeId, patch), viewAs === 'coach');
 	}
 
 	function resetDemo(): void {
@@ -284,7 +279,7 @@
 				{lastMove}
 				annotations={activeNode.annotations ?? EMPTY_ANNOTATIONS}
 				{engineArrows}
-				topEvalLine={evalData?.status === 'ok' && (viewAs === 'coach' || perms.canUseEngine) ? (evalData.lines[0] ?? null) : null}
+				topEvalLine={evalData?.status === 'ok' && evalFen === activeNode.fen && (viewAs === 'coach' || perms.canUseEngine) ? (evalData.lines[0] ?? null) : null}
 				activeGlyph={showBoardBadges ? (activeNode.glyph ?? null) : null}
 				lastMoveUci={activeNode.uci}
 				pgnHeaders={displayedTree.headers}
@@ -320,7 +315,7 @@
 				bind:showBoardBadges
 				onSelectNode={selectNodeInDemo}
 				onSetGlyphsOrComment={handleSetGlyphsOrComment}
-				onEvalUpdate={(dataOut, show) => { evalData = dataOut; showEvalArrows = show; }}
+				onEvalUpdate={(dataOut, show) => { evalData = dataOut; evalFen = activeNode.fen; showEvalArrows = show; }}
 				onPlayUci={(uci) => handlePlayMove(uci.slice(0, 2), uci.slice(2, 4), (uci[4] as PromotionPiece | undefined) ?? undefined)}
 			/>
 		</div>

@@ -183,16 +183,7 @@
 			{tour.currentStep.body}
 		</p>
 
-		<div class="mt-4 flex items-center justify-between gap-2">
-			<button
-				type="button"
-				onclick={() => tour.close()}
-				class="rounded-md px-2 py-1 text-xs font-medium hover:underline cursor-pointer"
-				style="color: var(--text-muted);"
-			>
-				Skip
-			</button>
-
+		<div class="mt-4 flex items-center justify-end gap-2">
 			<div class="flex items-center gap-1.5">
 				<button
 					type="button"

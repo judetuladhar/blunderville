@@ -18,18 +18,18 @@
 <div class="flex w-full flex-col items-stretch gap-3.5 lg:items-end">
 	<section
 		aria-label="About Blunderville"
-		class="bv-card-lift flex min-h-[144px] w-full items-center gap-5 rounded-lg border p-5 shadow-sm sm:p-6 lg:w-[480px] xl:w-[560px]"
-		style="background-color: var(--bg-card); border-color: var(--border-subtle);"
+		class="bv-card-lift flex min-h-[144px] w-full items-center gap-5 rounded-lg border p-5 shadow-sm hover:shadow-md sm:p-6 lg:w-[480px] xl:w-[560px]"
+		style="background-color: #3B1764; border-color: #4E2380;"
 	>
 		<div class="flex w-14 shrink-0 items-center justify-center" aria-hidden="true">
-			<BookOpen class="h-10 w-10" strokeWidth={2.25} style="color: var(--accent-brand);" />
+			<BookOpen class="h-10 w-10" strokeWidth={2.25} style="color: #FFFDF8;" />
 		</div>
 		<div class="flex min-w-0 flex-1 flex-col justify-between gap-3">
 			<div class="space-y-1.5">
-				<h2 class="text-base font-bold" style="color: var(--text-primary);">
+				<h2 class="text-base font-bold" style="color: #FFFDF8;">
 					About Blunderville
 				</h2>
-				<p class="text-xs leading-relaxed" style="color: var(--text-muted);">
+				<p class="text-xs leading-relaxed" style="color: rgba(255, 253, 248, 0.86);">
 					Run live chess lessons from prepped PGNs, sidelines, and private notes while students only
 					see moves as you play them on the board. Includes coach-controlled engine and opening tools,
 					homework tracking, and student accounts that never require student emails.
@@ -39,7 +39,7 @@
 				<a
 					href="/demo"
 					class="bv-btn inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold text-[#FFFDF8]"
-					style="background-color: var(--accent-action);"
+					style="background-color: #2E7D5B;"
 				>
 					<Play class="h-3.5 w-3.5" aria-hidden="true" />
 					<span>Try Interactive Demo</span>
@@ -47,7 +47,7 @@
 				<a
 					href="/about"
 					class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium"
-					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+					style="background-color: rgba(255, 253, 248, 0.14); border-color: rgba(255, 253, 248, 0.32); color: #FFFDF8;"
 				>
 					<span>Read more</span>
 					<ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
@@ -58,10 +58,11 @@
 
 	<a
 		href="/how-it-works"
-		class="bv-bento-card bv-card-lift flex min-h-[124px] w-full items-center gap-5 rounded-lg border p-5 shadow-sm sm:p-6 lg:w-[400px] xl:w-[470px]"
+		class="bv-card-lift flex min-h-[124px] w-full items-center gap-5 rounded-lg border p-5 shadow-sm hover:shadow-md sm:p-6 lg:w-[400px] xl:w-[470px]"
+		style="background-color: #6D28D9; border-color: #7C3AED;"
 	>
 		<div class="flex w-14 shrink-0 items-center justify-center" aria-hidden="true">
-			<svg viewBox="0 0 44 36" class="h-9 w-11" style="color: var(--accent-action);">
+			<svg viewBox="0 0 44 36" class="h-9 w-11" style="color: #FFFDF8;">
 				<path
 					d="M14 9 L5 18 L14 27 M30 9 L39 18 L30 27 M25 6 L19 30"
 					fill="none"
@@ -74,10 +75,10 @@
 		</div>
 		<div class="flex min-w-0 flex-1 flex-col justify-between gap-2.5">
 			<div class="space-y-1.5">
-				<h2 class="text-base font-bold" style="color: var(--text-primary);">
+				<h2 class="text-base font-bold" style="color: #FFFDF8;">
 					How Blunderville Works
 				</h2>
-				<p class="text-xs leading-relaxed" style="color: var(--text-muted);">
+				<p class="text-xs leading-relaxed" style="color: rgba(255, 253, 248, 0.88);">
 					For engineers and recruiters: how live classroom permissions and move-tree masking work
 					under the hood, the architectural trade-offs we hit, and how the codebase was verified
 					and shipped.
@@ -85,7 +86,7 @@
 			</div>
 			<span
 				class="inline-flex items-center gap-1 text-xs font-semibold"
-				style="color: var(--accent-brand);"
+				style="color: #FFFDF8;"
 			>
 				<span>See how it works</span>
 				<ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
@@ -94,21 +95,21 @@
 	</a>
 
 	<div
-		class="bv-card-lift flex min-h-[108px] w-full items-center gap-5 rounded-lg border p-5 text-xs shadow-sm sm:p-6 lg:w-[320px] xl:w-[380px]"
-		style="background-color: var(--bg-card); border-color: var(--border-subtle);"
+		class="bv-card-lift flex min-h-[108px] w-full items-center gap-5 rounded-lg border p-5 text-xs shadow-sm hover:shadow-md sm:p-6 lg:w-[320px] xl:w-[380px]"
+		style="background-color: #E6DCFF; border-color: #C9B8FA;"
 	>
 		<div class="flex w-14 shrink-0 items-center justify-center" aria-hidden="true">
 			<span
 				class="text-4xl font-bold leading-none select-none"
-				style="font-family: 'Fredoka', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; color: var(--accent-brand);"
+				style="font-family: 'Fredoka', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; color: #2E1065;"
 			>
 				?
 			</span>
 		</div>
 		<div class="flex min-w-0 flex-1 flex-col gap-2.5">
 			<div class="space-y-0.5">
-				<p class="text-base font-bold" style="color: var(--text-primary);">Contact &amp; Q&amp;A</p>
-				<p style="color: var(--text-muted);">
+				<p class="text-base font-bold" style="color: #171124;">Contact &amp; Q&amp;A</p>
+				<p style="color: #3B2D57;">
 					Coaching, onboarding, or recruiting questions?
 				</p>
 			</div>
@@ -117,19 +118,19 @@
 				<a
 					href={`mailto:${CONTACT_EMAIL}`}
 					class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-1 font-medium"
-					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+					style="background-color: #F4EEFF; border-color: #C4B5FD; color: #171124;"
 				>
-					<Mail class="h-3 w-3" style="color: var(--accent-brand);" aria-hidden="true" />
+					<Mail class="h-3 w-3" style="color: #4C1D95;" aria-hidden="true" />
 					<span class="truncate">{CONTACT_EMAIL}</span>
 				</a>
 				<button
 					type="button"
 					onclick={copyEmail}
 					class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-1 font-medium cursor-pointer"
-					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+					style="background-color: #F4EEFF; border-color: #C4B5FD; color: #171124;"
 				>
 					{#if copied}
-						<Check class="h-3 w-3" style="color: var(--accent-action);" aria-hidden="true" />
+						<Check class="h-3 w-3" style="color: #15803D;" aria-hidden="true" />
 						<span>Copied</span>
 					{:else}
 						<Copy class="h-3 w-3" aria-hidden="true" />
@@ -139,7 +140,7 @@
 				<a
 					href="/qa"
 					class="bv-btn inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold text-[#FFFDF8]"
-					style="background-color: var(--accent-action);"
+					style="background-color: #3B1764;"
 				>
 					<HelpCircle class="h-3 w-3" aria-hidden="true" />
 					<span>Q&amp;A</span>
