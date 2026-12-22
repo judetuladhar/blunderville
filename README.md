@@ -1,4 +1,5 @@
 # Blunderville
+<img width="1470" height="796" alt="Screenshot 2026-12-22 at 6 16 25 AM" src="https://github.com/user-attachments/assets/eec5ed36-45f4-48e3-9b03-37193e772350" />
 
 Blunderville is a multiplayer chess coaching and study workspace inspired by Lichess Studies and built for live lessons. It pairs prepared multi-chapter PGN boards with Durable Object classrooms, zero-friction 6-character guest join codes, personal PGN collections, and verified Lichess and Chess.com profile telemetry.
 
