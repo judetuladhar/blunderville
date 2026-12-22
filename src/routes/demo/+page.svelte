@@ -24,7 +24,6 @@
 	import ClassroomBoardColumn from '$lib/components/classroom/ClassroomBoardColumn.svelte';
 	import ClassroomRightSidebar from '$lib/components/classroom/ClassroomRightSidebar.svelte';
 	import DemoLeftSidebar from '$lib/components/demo/DemoLeftSidebar.svelte';
-	import DemoWelcomeModal from '$lib/components/demo/DemoWelcomeModal.svelte';
 	import PreferencesPopover from '$lib/components/ui/PreferencesPopover.svelte';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
 	import TourHelpButton from '$lib/components/ui/TourHelpButton.svelte';
@@ -267,9 +266,19 @@
 				activeChapterId={activeChapter.id}
 				participants={DEMO_PARTICIPANTS}
 				{globalFreeze}
+				{welcomeOpen}
 				onSelectChapter={(chap) => {
 					activeChapterId = chap.id;
 					studentViewNodeId = chap.coachCursorNodeId;
+				}}
+				onStartGuided={() => {
+					welcomeOpen = false;
+					showTourCallout = false;
+					tour.start('/demo');
+				}}
+				onDismissWelcome={() => {
+					welcomeOpen = false;
+					showTourCallout = true;
 				}}
 			/>
 
@@ -321,16 +330,3 @@
 		</div>
 	</div>
 </div>
-
-<DemoWelcomeModal
-	open={welcomeOpen}
-	onStartGuided={() => {
-		welcomeOpen = false;
-		showTourCallout = false;
-		tour.start('/demo');
-	}}
-	onExplore={() => {
-		welcomeOpen = false;
-		showTourCallout = true;
-	}}
-/>

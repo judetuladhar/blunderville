@@ -67,6 +67,8 @@ describe('demoLesson sandbox domain', () => {
 
 	it('provides Coach Emily and Student Adi demo dashboard fixtures', () => {
 		expect(DEMO_DASHBOARD_PROFILES.emily.user.displayName).toBe('Coach Emily');
+		expect(DEMO_DASHBOARD_PROFILES.emily.user.chesstempoRatings.puzzle).toBe(2480);
+		expect(DEMO_DASHBOARD_PROFILES.emily.user.cachedElo).toBe(2240);
 		expect(DEMO_DASHBOARD_PROFILES.emily.streak.currentStreak).toBe(64);
 		expect(DEMO_DASHBOARD_PROFILES.emily.streak.streakFreezes).toBe(3);
 		expect(DEMO_DASHBOARD_PROFILES.adi.user.displayName).toBe('Adi');
