@@ -45,8 +45,8 @@
 	style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 >
 	<div>
-		<h2 class="text-sm font-bold uppercase tracking-wide" style="color: var(--text-muted);">
-			1. Room Details &amp; Invites
+		<h2 class="text-sm font-bold" style="color: var(--text-muted);">
+			1. Room details &amp; invites
 		</h2>
 	</div>
 

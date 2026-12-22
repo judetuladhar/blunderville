@@ -128,9 +128,9 @@
 				<pre
 					class="overflow-x-auto rounded-md border p-2.5 font-mono text-[11px] leading-snug"
 					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
-				><span style="color: var(--accent-brand); font-weight: 600;">function</span> <span style="color: var(--accent-action); font-weight: 600;">visibleTree</span>(<span style="color: var(--text-primary);">tree</span>, <span style="color: var(--text-primary);">role</span>, <span style="color: var(--text-primary);">ply</span>) &#123;
-  <span style="color: var(--accent-brand); font-weight: 600;">if</span> (role === <span style="color: var(--accent-action);">'coach'</span>) <span style="color: var(--accent-brand); font-weight: 600;">return</span> tree;
-  <span style="color: var(--accent-brand); font-weight: 600;">return</span> <span style="color: var(--accent-action);">pruneAfterCursor</span>(tree, ply);
+				><span class="font-semibold text-[#5B2C83] dark:text-[#D8B4FE]">function</span> <span class="font-semibold text-[#145A3E] dark:text-[#6EE7B7]">visibleTree</span>(tree, role, ply) &#123;
+  <span class="font-semibold text-[#5B2C83] dark:text-[#D8B4FE]">if</span> (role === <span class="text-[#145A3E] dark:text-[#6EE7B7]">'coach'</span>) <span class="font-semibold text-[#5B2C83] dark:text-[#D8B4FE]">return</span> tree;
+  <span class="font-semibold text-[#5B2C83] dark:text-[#D8B4FE]">return</span> <span class="font-semibold text-[#145A3E] dark:text-[#6EE7B7]">pruneAfterCursor</span>(tree, ply);
 &#125;</pre>
 				<a
 					href="/how-it-works"

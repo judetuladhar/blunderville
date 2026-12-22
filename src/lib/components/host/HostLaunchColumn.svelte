@@ -29,16 +29,16 @@
 	style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 >
 	<div class="space-y-4">
-		<h2 class="text-sm font-bold uppercase tracking-wide" style="color: var(--text-muted);">
-			3. Join Code &amp; Launch
+		<h2 class="text-sm font-bold" style="color: var(--text-muted);">
+			3. Join code &amp; launch
 		</h2>
 
 		<div
 			class="rounded-md border p-4 text-center"
 			style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
 		>
-			<p class="text-xs font-semibold uppercase tracking-wide" style="color: var(--text-muted);">
-				6-Character Room Code
+			<p class="text-xs font-semibold" style="color: var(--text-muted);">
+				6-character room code
 			</p>
 			<p
 				class="mt-1.5 font-mono text-3xl font-extrabold tracking-[0.22em]"
@@ -96,10 +96,9 @@
 	<button
 		type="submit"
 		disabled={submitting || rerolling}
-		class="bv-btn flex w-full items-center justify-center gap-2 rounded-md px-4 py-3 text-sm font-bold text-[#FFFDF8] shadow-sm cursor-pointer disabled:opacity-60"
-		style="background-color: var(--accent-action);"
+		class="bv-btn flex w-full items-center justify-center gap-2 rounded-md bg-[#185A3F] px-4 py-3 text-sm font-bold text-[#FFFDF8] shadow-sm hover:bg-[#1F6E4E] cursor-pointer disabled:opacity-60"
 	>
 		<Play class="h-4 w-4" aria-hidden="true" />
-		<span>{submitting ? 'Launching Classroom...' : 'Host Classroom'}</span>
+		<span>{submitting ? 'Launching Classroom...' : 'Host Live Classroom'}</span>
 	</button>
 </section>

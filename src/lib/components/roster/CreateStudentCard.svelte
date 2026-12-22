@@ -145,8 +145,7 @@
 
 		<button
 			type="submit"
-			class="bv-btn rounded-md px-4 py-2 text-sm font-semibold text-[#FFFDF8] cursor-pointer"
-			style="background-color: var(--accent-action);"
+			class="bv-btn rounded-md bg-[#185A3F] px-4 py-2 text-sm font-semibold text-[#FFFDF8] hover:bg-[#1F6E4E] cursor-pointer"
 		>
 			Create Student
 		</button>

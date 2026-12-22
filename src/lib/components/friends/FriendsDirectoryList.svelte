@@ -69,11 +69,17 @@
 					style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
 				>
 					<div class="flex min-w-0 items-center gap-3">
-						<span
-							class="h-2.5 w-2.5 shrink-0 rounded-full"
-							style={`background-color: ${entry.online ? 'var(--accent-action)' : 'var(--text-muted)'};`}
-							aria-label={entry.online ? 'Online' : 'Offline'}
-						></span>
+						<div
+							class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-sm font-bold text-[#FFFDF8]"
+							style="background-color: var(--accent-brand); font-family: 'Fredoka', sans-serif;"
+							aria-hidden="true"
+						>
+							{(entry.displayName || entry.username || 'B').trim().charAt(0).toUpperCase()}
+							<span
+								class="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2"
+								style={`border-color: var(--bg-elevated); background-color: ${entry.online ? 'var(--accent-action)' : 'var(--text-muted)'};`}
+							></span>
+						</div>
 						<div class="min-w-0">
 							<div class="flex flex-wrap items-center gap-2">
 								<a

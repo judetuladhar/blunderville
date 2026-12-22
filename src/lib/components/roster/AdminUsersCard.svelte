@@ -78,8 +78,7 @@
 			</label>
 			<button
 				type="submit"
-				class="bv-btn rounded-md px-3 py-1.5 text-sm font-semibold text-[#FFFDF8] cursor-pointer"
-				style="background-color: var(--accent-brand);"
+				class="bv-btn rounded-md bg-[#185A3F] px-3 py-1.5 text-sm font-semibold text-[#FFFDF8] hover:bg-[#1F6E4E] cursor-pointer"
 			>
 				Create Coach
 			</button>

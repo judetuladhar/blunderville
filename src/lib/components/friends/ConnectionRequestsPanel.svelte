@@ -137,7 +137,7 @@
 										style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
 									/>
 								{/if}
-								<button type="submit" class="bv-btn inline-flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-[#FFFDF8] cursor-pointer" style="background-color: var(--accent-action);">
+								<button type="submit" class="bv-btn inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-[#185A3F] px-2 py-1 text-[11px] font-semibold text-[#FFFDF8] hover:bg-[#1F6E4E] cursor-pointer">
 									<Check class="h-3 w-3" aria-hidden="true" /><span>Accept</span>
 								</button>
 							</form>
@@ -155,7 +155,7 @@
 
 		{#if outgoingRequests.length > 0}
 			<div class="space-y-2 border-t pt-3" style="border-color: var(--border-subtle);">
-				<div class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide" style="color: var(--text-muted);">
+				<div class="flex items-center gap-1.5 text-xs font-bold" style="color: var(--text-muted);">
 					<Send class="h-3 w-3" aria-hidden="true" />
 					<span>Sent ({outgoingRequests.length})</span>
 				</div>
