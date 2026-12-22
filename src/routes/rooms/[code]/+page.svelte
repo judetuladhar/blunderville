@@ -31,6 +31,7 @@
 	let orientation = $state<Color>('w');
 	let showBoardBadges = $state(true);
 	let evalData = $state<EvalResponse | null>(null);
+	let evalFen = $state('');
 	let showEvalArrows = $state(true);
 	let cloning = $state(false);
 	let clonedStudyId = $state<string | null>(null);
@@ -95,7 +96,7 @@
 	);
 
 	let engineArrows = $derived.by<EngineArrow[]>(() => {
-		if (!showEvalArrows || !evalData || evalData.status !== 'ok') return [];
+		if (!showEvalArrows || !evalData || evalData.status !== 'ok' || evalFen !== activeNode.fen) return [];
 		if (!isCoach && !perms.canUseEngine) return [];
 		const firstUci = evalData.lines[0]?.pv[0];
 		if (!firstUci || firstUci.length < 4) return [];
@@ -290,7 +291,7 @@
 				{lastMove}
 				annotations={activeNode.annotations ?? EMPTY_ANNOTATIONS}
 				{engineArrows}
-				topEvalLine={evalData?.status === 'ok' && (isCoach || perms.canUseEngine) ? (evalData.lines[0] ?? null) : null}
+				topEvalLine={evalData?.status === 'ok' && evalFen === activeNode.fen && (isCoach || perms.canUseEngine) ? (evalData.lines[0] ?? null) : null}
 				activeGlyph={showBoardBadges ? (activeNode.glyph ?? null) : null}
 				lastMoveUci={activeNode.uci}
 				readOnly={roomEnded || (!isCoach && !perms.canMove && !perms.canFreeEdit)}
@@ -326,6 +327,7 @@
 				onSetGlyphsOrComment={(nodeId, patch) => socket.setGlyphsOrComment(activeChapter.id, nodeId, patch)}
 				onEvalUpdate={(dataOut, show) => {
 					evalData = dataOut;
+					evalFen = activeNode.fen;
 					showEvalArrows = show;
 				}}
 				onPlayUci={(uci) => {

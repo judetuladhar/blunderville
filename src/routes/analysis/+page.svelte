@@ -63,6 +63,7 @@
 	let saveMessage = $state('');
 	let errorMessage = $state<string | null>(null);
 	let evalData = $state<EvalResponse | null>(null);
+	let evalFen = $state('');
 	let showEvalArrows = $state(true);
 	let initializedUser = $state('');
 	let showEntryPrompt = $state(false);
@@ -98,7 +99,7 @@
 	let activeAnnotations = $derived(activeNode.annotations ?? EMPTY_ANNOTATIONS);
 
 	let engineArrows = $derived.by<EngineArrow[]>(() => {
-		if (!showEvalArrows || !evalData || evalData.status !== 'ok') return [];
+		if (!showEvalArrows || !evalData || evalData.status !== 'ok' || evalFen !== activeNode.fen) return [];
 		const firstUci = evalData.lines[0]?.pv[0];
 		if (!firstUci || firstUci.length < 4) return [];
 		return [{ from: firstUci.slice(0, 2), to: firstUci.slice(2, 4) }];
@@ -281,7 +282,7 @@
 				{lastMove}
 				annotations={activeAnnotations}
 				{engineArrows}
-				topEvalLine={evalData?.status === 'ok' ? (evalData.lines[0] ?? null) : null}
+				topEvalLine={evalData?.status === 'ok' && evalFen === activeNode.fen ? (evalData.lines[0] ?? null) : null}
 				activeGlyph={showBoardBadges ? (activeNode.glyph ?? null) : null}
 				lastMoveUci={activeNode.uci}
 				pgnHeaders={currentTree.headers}
@@ -325,6 +326,7 @@
 				onSetComment={(c) => updateCurrentTree(setNodeComment(currentTree, activeNode.id, c))}
 				onEvalUpdate={(dataOut, show) => {
 					evalData = dataOut;
+					evalFen = activeNode.fen;
 					showEvalArrows = show;
 				}}
 				onPlayUci={(uci) => {

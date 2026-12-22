@@ -1,6 +1,22 @@
-import { createMoveTree, pruneMoveTreeAfterActive, selectNode } from '$lib/chess/moveTree';
+import {
+	createMoveTree,
+	playMoveOnTree,
+	pruneMoveTreeAfterActive,
+	selectNode,
+	setNodeComment,
+	setNodeCommentLabel,
+	setNodeEvalGlyph,
+	setNodeGlyph,
+	setNodeNicheGlyph
+} from '$lib/chess/moveTree';
 import { importPgn } from '$lib/chess/pgn';
-import { STARTING_FEN, type MoveTreeState } from '$lib/chess/types';
+import {
+	STARTING_FEN,
+	type EvalGlyph,
+	type MoveGlyph,
+	type MoveTreeState,
+	type NicheGlyph
+} from '$lib/chess/types';
 import {
 	DEFAULT_CLASSROOM_SETTINGS,
 	type ClassroomSettings,
@@ -35,23 +51,17 @@ export function createInitialDemoSettings(): ClassroomSettings {
 
 function buildOperaGameChapter(): DemoChapter {
 	const operaPgn = [
-		'[Event "Backup Blunderville PGNs: Paul Morphy - Duke of Brunswick & Count Isouard"]',
+		'[Event "Paris Opera House"]',
+		'[Site "Paris"]',
+		'[Date "1858.11.02"]',
 		'[White "Paul Morphy"]',
 		'[Black "Duke of Brunswick & Count Isouard"]',
-		'[Date "2026.12.21"]',
 		'[Result "*"]',
-		'[Variant "Standard"]',
 		'[ECO "C41"]',
 		'[Opening "Philidor Defense"]',
-		'[StudyName "Backup Blunderville PGNs"]',
-		'[ChapterName "Paul Morphy - Duke of Brunswick & Count Isouard"]',
-		'[ChapterURL "https://lichess.org/study/gbuuS4Xh/Gya0sDzH"]',
-		'[Annotator "https://lichess.org/@/Pazzamerek"]',
-		'[UTCDate "2026.12.21"]',
-		'[UTCTime "23:06:29"]',
 		'[Orientation "white"]',
 		'',
-		'1. e4 e5 2. Nf3 d6 3. d4 Bg4?! {[Early Pin] Black pins the knight, but ceding the bishop pair after dxe5 costs crucial development time.} 4. dxe5 Bxf3 { [%cal Rf3d1,Rd6e5] } 5. Qxf3 dxe5 6. Bc4 { [%cal Rf3f7,Yc4f7] } 6... Nf6 7. Qb3 { [%cal Rb3b7,Rb3f7] [Double Attack] Morphy hits both b7 and f7 at once. Switch View As to Student to see future moves hidden!} 7... Qe7 { [%cal Ge7b4] } 8. Nc3 (8. Qxb7 Qb4+ 9. Qxb4 Bxb4+) 8... c6 9. Bg5 b5 10. Nxb5!! {[Opera Sacrifice] White sacrifices a full knight to tear open the dark squares before Black can castle.} (10. Bd3 Nbd7 $15) 10... cxb5 11. Bxb5+ Nbd7 12. O-O-O { [%cal Gd1d7,Gb5e8] [Full Mobilization] Every White piece now aims at the pinned d7-knight and uncastled king.} 12... Rd8 13. Rxd7!! { [%csl Gd1][%cal Gh1d1] [Exchange Sac] Removing a defender and immediately reloading the d-file with Rd1.} 13... Rxd7 14. Rd1 Qe6 { [%cal Ge6b3] } 15. Bxd7+ Nxd7 16. Qb8+!! {[Deflection] Deflecting the last defender away from d8.} Nxb8 17. Rd8# {[Checkmate] Opera House back-rank checkmate.} *'
+		'1. e4 e5 2. Nf3 d6 3. d4 Bg4?! {[First Mistake] Black pins the knight, but this allows white to take a lead in development through a forced continuation.} 4. dxe5 Bxf3 { [%cal Rf3d1,Rd6e5] } (4... dxe5 5. Qxd8+ Kxd8 6. Nxe5 $16) 5. Qxf3 dxe5 6. Bc4 { [%cal Rf3f7,Yc4f7] } 6... Nf6 7. Qb3 { [%cal Rb3b7,Rb3f7] [Double Attack] Morphy hits both b7 and f7 at once. Switch View As to Student to see future moves hidden! (for the Coach to ask whether black should defend b7 or f7) } 7... Qe7 { [%cal Ge7b4] } 8. Nc3 (8. Qxb7 Qb4+ 9. Qxb4 Bxb4+) 8... c6 9. Bg5 b5 10. Nxb5!! {[Opera Sacrifice] White sacrifices a full knight to tear open the dark squares before Black can castle.} (10. Bd3 Nbd7 $15) 10... cxb5 11. Bxb5+ Nbd7 12. O-O-O { [%cal Gd1d7,Gb5e8] } 12... Rd8 13. Rxd7!! { [%csl Gd1][%cal Gh1d1] [Exchange Sac] Removing a defender and immediately reloading the d-file with Rd1.} 13... Rxd7 14. Rd1 Qe6 { [%cal Ge6b3] } 15. Bxd7+ Nxd7 {[White to Move and Win] Find Morphy\'s famous queen sacrifice to force mate!} *'
 	].join('\n');
 
 	let tree = importPgn(operaPgn);
@@ -73,9 +83,38 @@ function buildOperaGameChapter(): DemoChapter {
 		startingFen: STARTING_FEN,
 		moveTree: tree,
 		coachNotes:
-			'Paused at 7. Qb3! Ask Adi how Black can defend both b7 and f7, and why 8. Qxb7 allows 8... Qb4+! Use Student Access to lock or unlock Engine and Database.',
+			'Paused at 7. Qb3! Ask Adi whether Black should defend b7 or f7, and why 8. Qxb7 allows 8... Qb4+! Advance to 15... Nxd7 so Adi can find 16. Qb8+!',
 		coachCursorNodeId: cursorId
 	};
+}
+
+export function applyOperaFinishIfMatched(
+	tree: MoveTreeState,
+	playedNodeId: string
+): { tree: MoveTreeState; activeNodeId: string } {
+	const playedNode = tree.nodes[playedNodeId];
+	if (!playedNode || playedNode.san !== 'Qb8+') {
+		return { tree, activeNodeId: playedNodeId };
+	}
+
+	let next = setNodeGlyph(tree, playedNodeId, '!!');
+	next = setNodeComment(
+		next,
+		playedNodeId,
+		'Brilliant queen sacrifice! Black is forced to capture on b8.'
+	);
+
+	const reply = playMoveOnTree(selectNode(next, playedNodeId), 'd7', 'b8');
+	if (!reply) {
+		return { tree: next, activeNodeId: playedNodeId };
+	}
+
+	next = setNodeComment(
+		reply.tree,
+		reply.node.id,
+		'Black had to capture the queen. Finish the game with 17. Rd8#!'
+	);
+	return { tree: next, activeNodeId: reply.node.id };
 }
 
 function buildWrongBishopFortressChapter(): DemoChapter {
@@ -103,6 +142,27 @@ function buildWrongBishopFortressChapter(): DemoChapter {
 			'Enable Free Movement in Student Access or toggle Free-Edit to stack multiple h-pawns and light-squared bishops. Notice dragging two Kings adjacent triggers the Engine Unevaluable safeguard.',
 		coachCursorNodeId: rootId
 	};
+}
+
+export function applyDemoGlyphPatch(
+	tree: MoveTreeState,
+	nodeId: string,
+	patch: {
+		glyph?: MoveGlyph | null;
+		evalGlyph?: EvalGlyph | null;
+		nicheGlyph?: NicheGlyph | null;
+		comment?: string | null;
+		commentLabel?: string | null;
+	}
+): MoveTreeState {
+	let next = tree;
+	if (!next.nodes[nodeId]) return next;
+	if (patch.glyph !== undefined) next = setNodeGlyph(next, nodeId, patch.glyph ?? undefined);
+	if (patch.evalGlyph !== undefined) next = setNodeEvalGlyph(next, nodeId, patch.evalGlyph ?? undefined);
+	if (patch.nicheGlyph !== undefined) next = setNodeNicheGlyph(next, nodeId, patch.nicheGlyph ?? undefined);
+	if (patch.comment !== undefined) next = setNodeComment(next, nodeId, patch.comment ?? '');
+	if (patch.commentLabel !== undefined) next = setNodeCommentLabel(next, nodeId, patch.commentLabel ?? '');
+	return next;
 }
 
 export function createInitialDemoChapters(): DemoChapter[] {

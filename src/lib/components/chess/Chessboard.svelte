@@ -102,6 +102,8 @@
 		const currFen = fen;
 		const currLastMove = lastMove;
 		selectedSquare = null;
+		arrowStart = null;
+		arrowHover = null;
 		if (preferences.moveAnimation === 'glide' && !freeEditMode && currLastMove) {
 			const moveKey = `${currLastMove.from}${currLastMove.to}`;
 			if (skipNextGlideKey === moveKey) {
@@ -141,10 +143,12 @@
 		}
 		if (event.button !== 0) return;
 
-		if (allowArrows && (annotations.arrows.length > 0 || annotations.highlights.length > 0)) {
-			onAnnotationsChange?.(EMPTY_ANNOTATIONS);
+		if (readOnly) {
+			if (allowArrows && (annotations.arrows.length > 0 || annotations.highlights.length > 0)) {
+				onAnnotationsChange?.(EMPTY_ANNOTATIONS);
+			}
+			return;
 		}
-		if (readOnly) return;
 
 		if (freeEditMode && freeEditBrush) {
 			onFreeEditSquareClick?.(sq);
@@ -167,6 +171,9 @@
 			boardEl?.setPointerCapture(event.pointerId);
 		} else {
 			selectedSquare = null;
+			if (allowArrows && (annotations.arrows.length > 0 || annotations.highlights.length > 0)) {
+				onAnnotationsChange?.(EMPTY_ANNOTATIONS);
+			}
 		}
 	}
 

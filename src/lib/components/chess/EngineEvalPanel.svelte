@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { Cpu, Eye, EyeOff, Lock } from '@lucide/svelte';
 	import { fetchPositionEval, type EvalLine, type EvalResponse } from '$lib/chess/evalClient';
 	import { computeWdlFromScore, evaluateLocalPosition } from '$lib/chess/localStockfish';
@@ -60,7 +61,9 @@
 
 		const controller = new AbortController();
 		loading = true;
+		result = null;
 		engineSource = 'cloud';
+		onBestLineChange?.(null, false);
 
 		const timer = setTimeout(() => {
 			void (async () => {
@@ -121,6 +124,10 @@
 
 	$effect(() => {
 		onBestLineChange?.(locked || !validation.valid ? null : result, showArrows);
+	});
+
+	onDestroy(() => {
+		onBestLineChange?.(null, false);
 	});
 </script>
 
