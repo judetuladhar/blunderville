@@ -27,3 +27,4 @@
 ## Stage 6: Workspace Redesign & UX Polish
 - [x] **6.1 UXPilot Workspace Redesign (`/collections`, `/profile`, `/analysis`):** Multi-game PGN drag-and-drop import + board preview summaries on `/collections`, side-by-side platform rating tables & 2-column `/profile`, single-line `/analysis` top bar + `⋯` board menu, pitchless acoustic wood move sounds, Oxford commas & landing polish, and GitHub PR workflow.
 - [x] **6.2 Dashboard & Secondary Views Polish:** UXPilot refinements for `/dashboard`, `/demo`, and secondary coaching surfaces.
+- [x] **6.3 Unified Streaks Card, BrandSmiley Banner & `/demo/dashboard` Error-Proofing:** `<BrandSmiley />` greeting badge, unified Activity + Puzzle streak card, `onsubmitcapture` form guard, and idempotent live demo puzzle streak state.
