@@ -25,7 +25,7 @@ const DASHBOARD_STEPS: TourStep[] = [
 		id: 'dash-ratings',
 		selector: '[data-tour="dash-ratings"]',
 		title: 'Ratings & Workspace Snapshot',
-		body: 'Check your highlighted Chess.com, Lichess, or ChessTempo rating alongside your connections, active homework, and saved PGN count.',
+		body: 'Check your highlighted Lichess or Chess.com rating alongside your connections, active homework, and saved PGN count.',
 		placement: 'bottom'
 	},
 	{

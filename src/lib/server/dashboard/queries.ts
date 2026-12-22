@@ -539,26 +539,6 @@ export async function getDashboardWorkspaceSnapshot(
 		}
 	}
 
-	if (!ratingHighlight) {
-		const ct = user.chesstempoRatings;
-		const pairs: Array<[string, number | undefined]> = [
-			['Puzzle', ct.puzzle],
-			['Rapid', ct.rapid],
-			['Blitz', ct.blitz],
-			['Bullet', ct.bullet]
-		];
-		const valid = pairs.filter((p): p is [string, number] => typeof p[1] === 'number' && p[1] > 0);
-		if (valid.length > 0) {
-			ratingHighlight = {
-				platform: 'ChessTempo',
-				label: valid[0][0],
-				rating: valid[0][1],
-				secondaryLabel: valid[1]?.[0],
-				secondaryRating: valid[1]?.[1]
-			};
-		}
-	}
-
 	return {
 		savedStudiesCount: studyCountRow?.cnt ?? 0,
 		ratingHighlight

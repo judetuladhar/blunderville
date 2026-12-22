@@ -40,8 +40,8 @@ const COACH_EMILY_USER: User = {
 	parentEmail: null,
 	chesscomUsername: 'coach_emily_demo',
 	lichessUsername: 'emily_chess_demo',
-	chesstempoUsername: 'emily_tactics_demo',
-	chesstempoRatings: { rapid: 2240, blitz: 2190, puzzle: 2480 },
+	chesstempoUsername: null,
+	chesstempoRatings: {},
 	bio: 'FIDE-inspired club coach teaching tactical motifs, endgames, and tournament review.',
 	selfReportedElo: 2240,
 	cachedElo: 2240,
@@ -181,7 +181,7 @@ export const DEMO_DASHBOARD_PROFILES: Record<DemoDashboardPersona, DemoDashboard
 		workspaceSnapshot: {
 			savedStudiesCount: 14,
 			ratingHighlight: {
-				platform: 'Lichess / ChessTempo',
+				platform: 'Lichess',
 				label: 'Puzzle',
 				rating: 2480,
 				secondaryLabel: 'Rapid',

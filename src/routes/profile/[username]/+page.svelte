@@ -71,8 +71,6 @@
 			username={data.profile.username}
 			chesscomUsername={data.profile.chesscomUsername}
 			lichessUsername={data.profile.lichessUsername}
-			chesstempoUsername={data.profile.chesstempoUsername}
-			chesstempoRatings={data.profile.chesstempoRatings}
 			initialTelemetry={data.profile.telemetry}
 			canRefresh={data.canRefresh}
 			canPersistLichessCache={data.canPersistLichessCache}

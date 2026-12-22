@@ -134,45 +134,6 @@
 				</div>
 			</div>
 
-			<div class="space-y-2 rounded-md border p-3" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
-				<div class="space-y-1">
-					<label for="prof-chesstempo" class="block font-semibold" style="color: var(--text-primary);">
-						ChessTempo Username
-					</label>
-					<input
-						id="prof-chesstempo"
-						name="chesstempoUsername"
-						type="text"
-						value={user.chesstempoUsername ?? ''}
-						placeholder="Optional ChessTempo handle"
-						class="w-full rounded-md border px-3 py-1.5 text-sm"
-						style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
-					/>
-				</div>
-				<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-					{#each [
-						['chesstempoRapid', 'Rapid', user.chesstempoRatings?.rapid],
-						['chesstempoBlitz', 'Blitz', user.chesstempoRatings?.blitz],
-						['chesstempoBullet', 'Bullet', user.chesstempoRatings?.bullet],
-						['chesstempoPuzzle', 'Puzzle', user.chesstempoRatings?.puzzle]
-					] as [name, label, val] (name)}
-						<label class="space-y-1">
-							<span class="block text-[11px] font-medium" style="color: var(--text-muted);">{label}</span>
-							<input
-								name={name as string}
-								type="number"
-								min="100"
-								max="4000"
-								value={val ?? ''}
-								placeholder="--"
-								class="w-full rounded-md border px-2 py-1 text-xs"
-								style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
-							/>
-						</label>
-					{/each}
-				</div>
-			</div>
-
 			<div class="space-y-1">
 				<label for="prof-self-elo" class="block font-semibold" style="color: var(--text-primary);">
 					Optional OTB / Self-Reported Rating
