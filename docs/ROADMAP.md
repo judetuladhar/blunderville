@@ -29,3 +29,4 @@
 - [x] **6.2 Dashboard & Secondary Views Polish:** UXPilot refinements for `/dashboard`, `/demo`, and secondary coaching surfaces.
 - [x] **6.3 Unified Streaks Card, BrandSmiley Banner & `/demo/dashboard` Error-Proofing:** `<BrandSmiley />` greeting badge, unified Activity + Puzzle streak card, `onsubmitcapture` form guard, and idempotent live demo puzzle streak state.
 - [x] **6.4 Classroom Lifecycle, Rebuilt Tour, Edge Timezone & Profile Fix:** Anti-spoiler `ended` student cloning + `Save Copy to Collections`, deletable draft/ended classrooms & recent history, 9-step Dashboard tour, `platform?.cf?.timezone` greeting, Kid-Mode save fix, and `/profile` vs `/profile/[username]` separation.
+- [x] **6.5 Verified-Only Ratings & Public Docs Polish:** Removed ChessTempo across UI/handlers/copy (API-verified Lichess and Chess.com only), credited Lichess Studies and full Stage 6 features on `/about`, and added GitHub source links + updated dossier on `/how-it-works`.

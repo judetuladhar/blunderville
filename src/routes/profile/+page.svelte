@@ -36,6 +36,9 @@
 	});
 
 	let initialChar = $derived((data.user.displayName || data.user.username || 'B').trim().charAt(0).toUpperCase());
+	let linkedPlatformsCount = $derived(
+		(data.user.lichessUsername ? 1 : 0) + (data.user.chesscomUsername ? 1 : 0)
+	);
 </script>
 
 <div class="min-h-screen px-4 py-6 sm:px-6">
@@ -170,6 +173,10 @@
 								<span class="h-2 w-2 rounded-full" style={`background-color: ${data.user.kidModeEnabled ? 'var(--accent-action)' : 'var(--text-muted)'};`}></span>
 								<span>{data.user.kidModeEnabled ? 'Enabled' : 'Off'}</span>
 							</dd>
+						</div>
+						<div class="flex items-center justify-between gap-2 border-b pb-2" style="border-color: var(--border-subtle);">
+							<dt style="color: var(--text-muted);">Linked platforms</dt>
+							<dd class="font-mono font-semibold" style="color: var(--text-primary);">{linkedPlatformsCount} / 2</dd>
 						</div>
 						<div class="flex items-center justify-between gap-2">
 							<dt style="color: var(--text-muted);">Primary role</dt>

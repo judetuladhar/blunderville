@@ -1,34 +1,23 @@
 <script lang="ts">
-	import { ExternalLink, RefreshCw, TrendingUp } from '@lucide/svelte';
+	import { RefreshCw, TrendingUp } from '@lucide/svelte';
 	import { normalizeLichessTelemetry } from '$lib/chess/lichessNormalize';
 	import PlatformRatingCard from '$lib/components/profile/PlatformRatingCard.svelte';
-	import type { ChessTempoRatings } from '$lib/types/db';
-	import {
-		buildChessTempoProfileUrl,
-		type ExternalRatingsSnapshot,
-		type TimeControlKey
-	} from '$lib/types/profile';
+	import type { ExternalRatingsSnapshot } from '$lib/types/profile';
 
 	let {
 		username,
 		chesscomUsername,
 		lichessUsername,
-		chesstempoUsername = null,
-		chesstempoRatings = {},
 		initialTelemetry,
 		canRefresh = false,
-		canPersistLichessCache = false,
-		onOpenEdit
+		canPersistLichessCache = false
 	}: {
 		username: string;
 		chesscomUsername: string | null;
 		lichessUsername: string | null;
-		chesstempoUsername?: string | null;
-		chesstempoRatings?: ChessTempoRatings;
 		initialTelemetry: ExternalRatingsSnapshot;
 		canRefresh?: boolean;
 		canPersistLichessCache?: boolean;
-		onOpenEdit?: () => void;
 	} = $props();
 
 	let telemetry = $state<ExternalRatingsSnapshot>({ lichess: null, chesscom: null, peakElo: null });
@@ -36,13 +25,6 @@
 	let refreshError = $state<string | null>(null);
 	let syncedKey = $state('');
 	let corsAttemptedHandle = $state('');
-
-	const SLOT_ORDER: Array<{ key: TimeControlKey; label: string }> = [
-		{ key: 'rapid', label: 'Rapid' },
-		{ key: 'blitz', label: 'Blitz' },
-		{ key: 'bullet', label: 'Bullet' },
-		{ key: 'puzzle', label: 'Puzzle' }
-	];
 
 	async function fetchLichessFromBrowser(handle: string): Promise<void> {
 		const clean = handle.trim().toLowerCase();
@@ -178,49 +160,5 @@
 	<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
 		<PlatformRatingCard platform="lichess" title="Lichess" handle={lichessUsername} telemetry={telemetry.lichess} />
 		<PlatformRatingCard platform="chesscom" title="Chess.com" handle={chesscomUsername} telemetry={telemetry.chesscom} />
-	</div>
-
-	<div
-		class="flex flex-wrap items-center justify-between gap-3 rounded-md border px-4 py-3 text-xs"
-		style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
-	>
-		<div class="min-w-0 space-y-0.5">
-			<div class="flex items-center gap-2">
-				<span class="font-bold" style="color: var(--text-primary);">ChessTempo</span>
-				<span style="color: var(--text-muted);">{chesstempoUsername ? `@${chesstempoUsername}` : 'Not linked'}</span>
-			</div>
-			{#if chesstempoUsername || Object.keys(chesstempoRatings).length > 0}
-				<div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono" style="color: var(--text-primary);">
-					{#each SLOT_ORDER as slot (slot.key)}
-						<span>
-							<span class="font-sans text-[11px]" style="color: var(--text-muted);">{slot.label}:</span>
-							<strong>{chesstempoRatings[slot.key] ?? '--'}</strong>
-						</span>
-					{/each}
-				</div>
-			{/if}
-		</div>
-
-		{#if chesstempoUsername}
-			<a
-				href={buildChessTempoProfileUrl(chesstempoUsername)}
-				target="_blank"
-				rel="noopener noreferrer"
-				class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1 font-medium"
-				style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
-			>
-				<span>ChessTempo</span>
-				<ExternalLink class="h-3 w-3" aria-hidden="true" />
-			</a>
-		{:else if onOpenEdit}
-			<button
-				type="button"
-				onclick={onOpenEdit}
-				class="bv-btn rounded-md border px-2.5 py-1 font-medium cursor-pointer"
-				style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
-			>
-				Link in settings
-			</button>
-		{/if}
 	</div>
 </section>

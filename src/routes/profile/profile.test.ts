@@ -327,7 +327,7 @@ describe('Player Profiles, External Telemetry & Coach Reset Consent (Milestone 3
 		expect(chesscom.ratings[1]?.best).toBe(1410);
 	});
 
-	it('saves ChessTempo handle/ratings and validates Lichess client cache bounds', async () => {
+	it('validates Lichess client cache bounds and saves external handles', async () => {
 		const { db } = createTestDb();
 		const student = (await authenticateUser(db, 'student_alex', 'blunderville-dev-123'))!;
 
@@ -337,14 +337,10 @@ describe('Player Profiles, External Telemetry & Coach Reset Consent (Milestone 3
 				bio: '',
 				chesscomUsername: '',
 				lichessUsername: 'alex_lichess',
-				chesstempoUsername: 'alex_ct',
-				chesstempoRapid: '1450',
-				chesstempoPuzzle: '1820',
 				selfReportedElo: ''
 			})
 		).resolves.toMatchObject({
-			chesstempoUsername: 'alex_ct',
-			chesstempoRatings: { rapid: 1450, puzzle: 1820 }
+			lichessUsername: 'alex_lichess'
 		});
 
 		const updatedUser = (await authenticateUser(db, 'student_alex', 'blunderville-dev-123'))!;

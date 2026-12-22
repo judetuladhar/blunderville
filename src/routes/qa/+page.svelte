@@ -35,7 +35,7 @@
 		},
 		{
 			q: 'Which external rating platforms are supported?',
-			a: 'Profiles support Chess.com, Lichess (with automatic browser-CORS sync fallback and settled all-time peaks), and ChessTempo Rapid, Blitz, Bullet, and Puzzle ratings.'
+			a: 'Profiles support API-verified Lichess (with automatic browser-CORS sync fallback and settled all-time peaks) and Chess.com Rapid, Blitz, Bullet, and Puzzle ratings.'
 		},
 		{
 			q: 'How do Activity and Daily Puzzle streaks and freezes work?',

@@ -35,11 +35,6 @@ export const actions: Actions = {
 				bio: String(formData.get('bio') ?? ''),
 				chesscomUsername: String(formData.get('chesscomUsername') ?? ''),
 				lichessUsername: String(formData.get('lichessUsername') ?? ''),
-				chesstempoUsername: String(formData.get('chesstempoUsername') ?? ''),
-				chesstempoRapid: String(formData.get('chesstempoRapid') ?? ''),
-				chesstempoBlitz: String(formData.get('chesstempoBlitz') ?? ''),
-				chesstempoBullet: String(formData.get('chesstempoBullet') ?? ''),
-				chesstempoPuzzle: String(formData.get('chesstempoPuzzle') ?? ''),
 				selfReportedElo: String(formData.get('selfReportedElo') ?? ''),
 				guardianPassword: String(formData.get('guardianPassword') ?? '')
 			});

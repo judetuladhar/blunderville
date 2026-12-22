@@ -87,7 +87,7 @@
 					</li>
 					<li class="flex items-start gap-2">
 						<Check class="mt-0.5 h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
-						<span>Link Chess.com, Lichess, and ChessTempo ratings</span>
+						<span>Link verified Lichess and Chess.com ratings</span>
 					</li>
 					<li class="flex items-start gap-2">
 						<Check class="mt-0.5 h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />

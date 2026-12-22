@@ -43,98 +43,88 @@
 				About Blunderville
 			</h1>
 			<p class="mt-2 text-sm leading-relaxed" style="color: var(--text-muted);">
-				Blunderville is a focused chess coaching and study platform built for real lessons: fast
-				guest join codes, distraction-free analysis, and classrooms where coaches stay in control
-				of what students can see and try.
+				Blunderville is a focused chess coaching and study workspace built for live lessons: fast
+				6-character room codes, spoiler-free PGN walkthroughs, and server-controlled board tools.
 			</p>
 			<div class="mt-4">
 				<a
 					href="/demo"
-					class="bv-btn inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-semibold text-[#FFFDF8]"
-					style="background-color: var(--accent-action);"
+					class="bv-btn inline-flex items-center gap-1.5 rounded-md bg-[#185A3F] px-3.5 py-2 text-xs font-semibold text-[#FFFDF8] hover:bg-[#1F6E4E]"
 				>
 					<Play class="h-3.5 w-3.5" aria-hidden="true" />
-					<span>Try Interactive Demo</span>
+					<span>Try interactive demo</span>
 				</a>
 			</div>
 		</section>
 
 		<section
-			class="rounded-lg border p-6 shadow-sm space-y-3"
+			class="space-y-3 rounded-lg border p-6 shadow-sm"
 			style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 		>
 			<h2 class="text-base font-bold" style="color: var(--text-primary);">
-				How Blunderville's Features Were Thought Of
+				Inspired by Lichess Studies
 			</h2>
 			<p class="text-sm leading-relaxed" style="color: var(--text-muted);">
-				Coaching online usually forces a trade-off between sharing a chaotic screen call or pasting
-				a study link where students immediately click ahead to the answer. Blunderville was designed
-				around actual lesson flow: prepare chapters ahead of time in Prep Studio, launch a 6-character
-				room code, and guide students move by move without losing them to spoilers or browser tabs.
+				Lichess Studies is outstanding for collaborative PGN analysis, and much of Blunderville's
+				board ergonomics (right-click arrows, left-click arrow clearing, corner board resizing,
+				authentic wood move audio, and open-source cburnett, merida, and alpha piece sets) comes
+				directly from Lichess.
+			</p>
+			<p class="text-sm leading-relaxed" style="color: var(--text-muted);">
+				In live 1-on-1 and group coaching, however, coaches hit three recurring friction points:
+				preventing students from clicking ahead into prepared sidelines without juggling separate
+				chapters, toggling or freezing board tools (Engine, Opening Database, Annotate, Free-Edit,
+				and Freeze) from the server in real time, and onboarding younger students safely without
+				requiring an email address or exposing them to public DMs.
 			</p>
 		</section>
 
 		<section
-			class="rounded-lg border p-6 shadow-sm space-y-3"
+			class="space-y-3 rounded-lg border p-6 shadow-sm"
 			style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 		>
 			<h2 class="text-base font-bold" style="color: var(--text-primary);">
-				Inspired by Lichess
-			</h2>
-			<p class="text-sm leading-relaxed" style="color: var(--text-muted);">
-				Much of Blunderville's board ergonomics come straight from Lichess: right-click arrows and
-				square highlights, left-click arrow clearing, corner board resizing, clean typographic
-				status dots instead of noisy badges, and authentic open-source cburnett, merida, and alpha
-				piece sets.
-			</p>
-		</section>
-
-		<section
-			class="rounded-lg border p-6 shadow-sm space-y-3"
-			style="background-color: var(--bg-card); border-color: var(--border-subtle);"
-		>
-			<h2 class="text-base font-bold" style="color: var(--text-primary);">
-				What Makes Blunderville Unique
+				What Blunderville ships today
 			</h2>
 			<ul class="list-disc space-y-2 pl-5 text-sm leading-relaxed" style="color: var(--text-muted);">
 				<li>
-					<strong style="color: var(--text-primary);">Anti-Spoiler Played-Only Projection:</strong>
-					Prepared lesson lines are pruned on the server beyond the coach's current cursor so students
-					cannot jump ahead to tactical answers before the coach reveals them.
+					<strong style="color: var(--text-primary);">Anti-spoiler lesson projection:</strong>
+					Prepared lines are pruned on the server beyond the coach's cursor in Played-Only or Hidden
+					mode, and finished rooms support 1-click Save Copy to Collections.
 				</li>
 				<li>
-					<strong style="color: var(--text-primary);">Server-Enforced Tool Locks:</strong>
-					Coaches can toggle Movement, Free Movement, Annotation, Engine, and Masters Database per room
-					or per student, hiding locked tabs cleanly.
+					<strong style="color: var(--text-primary);">Server-enforced student access:</strong>
+					Coaches toggle Movement, Free-Edit, Annotate, Engine, and Opening Database per room or per
+					student, or lock the room with Sync &amp; Freeze.
 				</li>
 				<li>
-					<strong style="color: var(--text-primary);">Zero-Shift Floating Free-Edit Tray:</strong>
-					Setting up drills or endgame puzzles floats spare pieces beside the board without shrinking
-					or shifting the board layout.
+					<strong style="color: var(--text-primary);">Collections, PGN batch import, and exports:</strong>
+					Drop multi-game PGN files into Collections, explore lines with Cloud Eval or local
+					Stockfish, and export PGN or Markdown lesson bundles.
 				</li>
 				<li>
-					<strong style="color: var(--text-primary);">Closed-Pyramid Accounts & Kid Mode:</strong>
-					Coaches provision and manage student accounts with Guardian locks and one-time Recovery Keys,
-					while guests can join any public room with a 6-character code.
+					<strong style="color: var(--text-primary);">Profiles, daily puzzles, and Kid Mode:</strong>
+					Link API-verified Lichess and Chess.com ratings, solve daily puzzles with streak freezes,
+					and protect student accounts with zero-email rosters, Guardian Locks, and Recovery Keys.
 				</li>
 			</ul>
 		</section>
 
 		<section
-			class="rounded-lg border p-6 shadow-sm space-y-3"
+			class="space-y-3 rounded-lg border p-6 shadow-sm"
 			style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 		>
 			<h2 class="text-base font-bold" style="color: var(--text-primary);">
-				Still Ahead & Current Limitations
+				Current scope and contact
 			</h2>
 			<ul class="list-disc space-y-2 pl-5 text-sm leading-relaxed" style="color: var(--text-muted);">
 				<li>
-					Engine evaluation uses Lichess Cloud Eval with a single-threaded browser Stockfish fallback
+					Engine analysis uses Lichess Cloud Eval with a single-threaded browser Stockfish fallback
 					rather than a heavy multi-threaded server engine cluster.
 				</li>
 				<li>
 					Live classrooms focus on the shared board, notation, and text chat, so coaches pair
-					Blunderville with their preferred voice or video call (Zoom, Meet, or Discord).
+					Blunderville with Zoom, Google Meet, or Discord for voice and video.
 				</li>
 				<li>
 					Feedback is welcome anytime at
