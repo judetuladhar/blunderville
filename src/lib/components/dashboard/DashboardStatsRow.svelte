@@ -22,41 +22,73 @@
 	} = $props();
 </script>
 
-<section class="grid grid-cols-1 gap-4 lg:grid-cols-3" aria-label="Activity and workspace stats">
+<section class="grid grid-cols-1 gap-4 lg:grid-cols-[1.35fr_1fr]" aria-label="Activity and workspace stats">
 	<article
 		class="flex flex-col justify-between space-y-3 rounded-lg border p-4 shadow-sm"
 		style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 	>
-		<div class="flex items-start justify-between gap-2">
-			<div class="flex items-center gap-2">
-				<Flame class="h-4 w-4" style="color: var(--accent-brand);" aria-hidden="true" />
-				<h3 class="text-sm font-semibold" style="color: var(--text-primary);">Activity streak</h3>
-			</div>
-			<span
-				class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium"
-				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);"
-				title="Streak freezes protect your daily streak when you miss a day"
-			>
-				<Snowflake class="h-3 w-3" style="color: var(--accent-brand);" aria-hidden="true" />
-				<span>{streak.streakFreezes}/3 freezes</span>
-			</span>
-		</div>
+		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+			<div class="space-y-2">
+				<div class="flex items-center justify-between gap-2">
+					<div class="flex items-center gap-2">
+						<Flame class="h-4 w-4" style="color: var(--accent-brand);" aria-hidden="true" />
+						<h3 class="text-sm font-semibold" style="color: var(--text-primary);">Activity streak</h3>
+					</div>
+					<span
+						class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium"
+						style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);"
+						title="Streak freezes protect your daily streak when you miss a day"
+					>
+						<Snowflake class="h-3 w-3" style="color: var(--accent-brand);" aria-hidden="true" />
+						<span>{streak.streakFreezes}/3 freezes</span>
+					</span>
+				</div>
 
-		<div class="flex items-baseline justify-between gap-2">
-			<div>
-				<span class="font-mono text-2xl font-bold" style="color: var(--text-primary);">
-					{streak.currentStreak}
-				</span>
-				<span class="ml-1 text-xs" style="color: var(--text-muted);">
-					{streak.currentStreak === 1 ? 'day' : 'days'}
-				</span>
-			</div>
-			<span class="text-xs" style="color: var(--text-muted);">Best: {streak.longestStreak}</span>
-		</div>
+				<div class="flex items-baseline justify-between gap-2">
+					<div>
+						<span class="font-mono text-2xl font-bold" style="color: var(--text-primary);">
+							{streak.currentStreak}
+						</span>
+						<span class="ml-1 text-xs" style="color: var(--text-muted);">
+							{streak.currentStreak === 1 ? 'day' : 'days'}
+						</span>
+					</div>
+					<span class="text-xs" style="color: var(--text-muted);">Best: {streak.longestStreak}</span>
+				</div>
 
-		{#if freezeNote}
-			<p class="text-[11px] font-medium" style="color: var(--accent-brand);">{freezeNote}</p>
-		{/if}
+				{#if freezeNote}
+					<p class="text-[11px] font-medium" style="color: var(--accent-brand);">{freezeNote}</p>
+				{/if}
+			</div>
+
+			<div class="space-y-2 sm:border-l sm:pl-4" style="border-color: var(--border-subtle);">
+				<div class="flex items-center justify-between gap-2">
+					<div class="flex items-center gap-2">
+						<Puzzle class="h-4 w-4" style="color: var(--accent-action);" aria-hidden="true" />
+						<h3 class="text-sm font-semibold" style="color: var(--text-primary);">Puzzle streak</h3>
+					</div>
+					<span class="inline-flex items-center gap-1.5 text-[11px] font-medium" style="color: var(--text-muted);">
+						<span
+							class="h-2 w-2 rounded-full"
+							style={`background-color: ${streak.solvedToday ? 'var(--accent-action)' : '#d97706'};`}
+						></span>
+						<span>{streak.solvedToday ? 'Solved today' : 'Unsolved today'}</span>
+					</span>
+				</div>
+
+				<div class="flex items-baseline justify-between gap-2">
+					<div>
+						<span class="font-mono text-2xl font-bold" style="color: var(--text-primary);">
+							{streak.puzzleStreak}
+						</span>
+						<span class="ml-1 text-xs" style="color: var(--text-muted);">
+							{streak.puzzleStreak === 1 ? 'day' : 'days'}
+						</span>
+					</div>
+					<span class="text-xs" style="color: var(--text-muted);">Best: {streak.longestPuzzleStreak}</span>
+				</div>
+			</div>
+		</div>
 
 		<div class="grid grid-cols-3 gap-1.5 border-t pt-2.5 text-[11px]" style="border-color: var(--border-subtle);">
 			<div class="rounded-md border px-2 py-1" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
@@ -72,49 +104,12 @@
 				</span>
 			</div>
 			<div class="rounded-md border px-2 py-1" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
-				<span class="block" style="color: var(--text-muted);">Puzzle</span>
+				<span class="block" style="color: var(--text-muted);">Daily puzzle</span>
 				<span class="font-semibold" style={streak.solvedToday ? 'color: var(--accent-action);' : 'color: var(--text-primary);'}>
-					{streak.solvedToday ? 'Solved' : 'Unsolved'}
+					{streak.solvedToday ? 'Solved today' : 'Unsolved'}
 				</span>
 			</div>
 		</div>
-	</article>
-
-	<article
-		class="flex flex-col justify-between space-y-3 rounded-lg border p-4 shadow-sm"
-		style="background-color: var(--bg-card); border-color: var(--border-subtle);"
-	>
-		<div class="flex items-center justify-between gap-2">
-			<div class="flex items-center gap-2">
-				<Puzzle class="h-4 w-4" style="color: var(--accent-action);" aria-hidden="true" />
-				<h3 class="text-sm font-semibold" style="color: var(--text-primary);">Puzzle streak</h3>
-			</div>
-			<span class="inline-flex items-center gap-1.5 text-xs font-medium" style="color: var(--text-muted);">
-				<span
-					class="h-2 w-2 rounded-full"
-					style={`background-color: ${streak.solvedToday ? 'var(--accent-action)' : '#d97706'};`}
-				></span>
-				<span>{streak.solvedToday ? 'Solved today' : 'Unsolved today'}</span>
-			</span>
-		</div>
-
-		<div class="flex items-baseline justify-between gap-2">
-			<div>
-				<span class="font-mono text-2xl font-bold" style="color: var(--text-primary);">
-					{streak.puzzleStreak}
-				</span>
-				<span class="ml-1 text-xs" style="color: var(--text-muted);">
-					{streak.puzzleStreak === 1 ? 'day' : 'days'}
-				</span>
-			</div>
-			<span class="text-xs" style="color: var(--text-muted);">Best: {streak.longestPuzzleStreak}</span>
-		</div>
-
-		<p class="border-t pt-2.5 text-xs" style="border-color: var(--border-subtle); color: var(--text-muted);">
-			{streak.solvedToday
-				? 'Daily puzzle completed. Come back tomorrow to extend your streak.'
-				: 'Solve today’s daily puzzle below to lock in your puzzle streak.'}
-		</p>
 	</article>
 
 	<article

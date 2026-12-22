@@ -19,8 +19,29 @@
 
 	let persona = $state<DemoDashboardPersona>('emily');
 	let previewNotice = $state('');
+	let demoSolvedPersonas = $state<Record<DemoDashboardPersona, boolean>>({
+		emily: false,
+		adi: false
+	});
+	let dismissedInvites = $state<string[]>([]);
 
 	let fixture = $derived(DEMO_DASHBOARD_PROFILES[persona]);
+	let activeStreak = $derived.by(() => {
+		const base = fixture.streak;
+		if (!base.solvedToday && demoSolvedPersonas[persona]) {
+			const nextPuzzleStreak = base.puzzleStreak + 1;
+			return {
+				...base,
+				puzzleStreak: nextPuzzleStreak,
+				longestPuzzleStreak: Math.max(base.longestPuzzleStreak, nextPuzzleStreak),
+				solvedToday: true
+			};
+		}
+		return base;
+	});
+	let visibleInvites = $derived(
+		fixture.invites.filter((inv) => !dismissedInvites.includes(inv.classroomId))
+	);
 	let classroomCount = $derived(
 		fixture.activeRole === 'coach' ? fixture.coachClassrooms.length : fixture.studentHistory.length
 	);
@@ -48,7 +69,7 @@
 		const href = anchor.getAttribute('href');
 		if (!href || href.startsWith('mailto:')) return;
 
-		if (href.startsWith('/rooms/OPERA1')) {
+		if (href.startsWith('/rooms/OPERA1') || href.startsWith('/host?classroom=demo_room_opera')) {
 			event.preventDefault();
 			void goto('/demo');
 			return;
@@ -65,14 +86,37 @@
 	}
 
 	function handlePreviewSubmit(event: SubmitEvent): void {
+		event.preventDefault();
+		event.stopPropagation();
+
 		const form = event.target as HTMLFormElement | null;
 		const action = form?.getAttribute('action') ?? '';
+		const formData = form ? new FormData(form) : null;
+
 		if (action.includes('acceptInvite')) {
-			event.preventDefault();
 			void goto('/demo');
 			return;
 		}
-		event.preventDefault();
+
+		if (action.includes('dismissInvite')) {
+			const classroomId = String(formData?.get('classroomId') ?? '');
+			if (classroomId && !dismissedInvites.includes(classroomId)) {
+				dismissedInvites = [...dismissedInvites, classroomId];
+			}
+			return;
+		}
+
+		if (action.includes('joinCode')) {
+			const code = String(formData?.get('code') ?? '').trim().toUpperCase();
+			if (code === 'OPERA1') {
+				void goto('/demo');
+				return;
+			}
+			previewNotice =
+				'Read-only preview: enter OPERA1 or open the Demo Classroom to try the live board.';
+			return;
+		}
+
 		previewNotice =
 			'Read-only preview: form actions are disabled here so visitors never mutate database records.';
 	}
@@ -136,19 +180,27 @@
 	{#if previewNotice}
 		<div
 			role="status"
-			class="mx-auto mt-3 flex max-w-3xl items-center justify-between gap-3 rounded-lg border px-4 py-2 text-xs shadow-sm"
+			class="mx-auto mt-3 flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-2 text-xs shadow-sm"
 			style="background-color: var(--bg-card); border-color: var(--accent-brand); color: var(--text-primary);"
 		>
 			<span>{previewNotice}</span>
-			<button
-				type="button"
-				onclick={() => (previewNotice = '')}
-				aria-label="Dismiss preview notice"
-				class="rounded p-0.5 cursor-pointer"
-				style="color: var(--text-muted);"
-			>
-				<X class="h-3.5 w-3.5" aria-hidden="true" />
-			</button>
+			<div class="flex items-center gap-2">
+				<a
+					href="/demo"
+					class="bv-btn rounded-md bg-[#185A3F] px-2.5 py-1 font-semibold text-[#FFFDF8] hover:bg-[#1F6E4E]"
+				>
+					Open Demo Classroom
+				</a>
+				<button
+					type="button"
+					onclick={() => (previewNotice = '')}
+					aria-label="Dismiss preview notice"
+					class="rounded p-0.5 cursor-pointer"
+					style="color: var(--text-muted);"
+				>
+					<X class="h-3.5 w-3.5" aria-hidden="true" />
+				</button>
+			</div>
 		</div>
 	{/if}
 
@@ -156,10 +208,10 @@
 	<main
 		class="mx-auto mt-5 max-w-6xl space-y-4"
 		onclick={handlePreviewClick}
-		onsubmit={handlePreviewSubmit}
+		onsubmitcapture={handlePreviewSubmit}
 	>
-		{#if fixture.invites.length > 0}
-			<InviteBanner invites={fixture.invites} />
+		{#if visibleInvites.length > 0}
+			<InviteBanner invites={visibleInvites} />
 		{/if}
 
 		<DashboardGreetingBanner
@@ -169,12 +221,16 @@
 			{homeworkCount}
 			{connectionCount}
 			onJoinClassroomClick={() => {
-				previewNotice = 'Read-only preview: enter OPERA1 or click Demo Classroom to join.';
+				if (typeof document !== 'undefined') {
+					const el = document.getElementById('dash-join-code') as HTMLInputElement | null;
+					el?.focus();
+				}
+				previewNotice = 'Read-only preview: enter OPERA1 or click Open Demo Classroom to join.';
 			}}
 		/>
 
 		<DashboardStatsRow
-			streak={fixture.streak}
+			streak={activeStreak}
 			freezeNote={fixture.freezeNote ?? ''}
 			activeRole={fixture.activeRole}
 			{homeworkCount}
@@ -213,8 +269,11 @@
 			<div class="space-y-4">
 				<ProfileBentoCard user={fixture.user} />
 				<DailyPuzzleBentoCard
-					initialSolved={fixture.streak.solvedToday}
+					initialSolved={activeStreak.solvedToday}
 					readOnlyDemo={true}
+					onDemoSolved={() => {
+						demoSolvedPersonas = { ...demoSolvedPersonas, [persona]: true };
+					}}
 				/>
 			</div>
 		</div>

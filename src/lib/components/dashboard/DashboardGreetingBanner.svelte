@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { BookOpen, Microscope, PlusSquare, Users } from '@lucide/svelte';
-	import { themeStore } from '$lib/stores/theme.svelte';
+	import BrandSmiley from '$lib/components/brand/BrandSmiley.svelte';
 
 	let {
 		displayName,
@@ -17,8 +17,6 @@
 		connectionCount: number;
 		onJoinClassroomClick?: () => void;
 	} = $props();
-
-	let faceColor = $derived(themeStore.isDark ? '#FFFDF8' : '#1E1B18');
 
 	let greetingLabel = $derived.by(() => {
 		const hr = new Date().getHours();
@@ -41,24 +39,13 @@
 	style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 >
 	<div class="flex min-w-0 items-center gap-4">
-		<svg
-			viewBox="0 0 64 76"
-			class="h-14 w-12 shrink-0 select-none"
+		<div
+			class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border"
+			style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
 			aria-hidden="true"
 		>
-			<circle cx="32" cy="10" r="5" fill="color-mix(in srgb, var(--bg-elevated) 70%, var(--accent-brand) 30%)" stroke="var(--border-subtle)" stroke-width="1.5" />
-			<path
-				d="M32 16 C18 25, 14 42, 19 56 C22 62, 42 62, 45 56 C50 42, 46 25, 32 16 Z"
-				fill="color-mix(in srgb, var(--bg-elevated) 75%, var(--accent-brand) 25%)"
-				stroke="var(--border-subtle)"
-				stroke-width="1.5"
-			/>
-			<rect x="17" y="57" width="30" height="6" rx="3" fill="var(--bg-elevated)" stroke="var(--border-subtle)" stroke-width="1.5" />
-			<rect x="13" y="64" width="38" height="7" rx="3.5" fill="var(--bg-elevated)" stroke="var(--border-subtle)" stroke-width="1.5" />
-			<circle cx="26.5" cy="37" r="2.2" fill={faceColor} />
-			<circle cx="37.5" cy="37" r="2.2" fill={faceColor} />
-			<path d="M25.5 44 Q32 50 38.5 44" fill="none" stroke={faceColor} stroke-width="2.2" stroke-linecap="round" />
-		</svg>
+			<BrandSmiley class="h-7 w-10" />
+		</div>
 
 		<div class="min-w-0 space-y-1">
 			<p class="text-xs font-medium" style="color: var(--text-muted);">{dateLabel}</p>

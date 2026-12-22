@@ -9,11 +9,13 @@
 	let {
 		initialSolved = false,
 		readOnlyDemo = false,
-		onStreakUpdated
+		onStreakUpdated,
+		onDemoSolved
 	}: {
 		initialSolved?: boolean;
 		readOnlyDemo?: boolean;
 		onStreakUpdated?: (next: UserStreakState) => void;
+		onDemoSolved?: () => void;
 	} = $props();
 
 	let puzzle = $state<DailyPuzzleData | null>(null);
@@ -49,7 +51,7 @@
 					solvedToday?: boolean;
 				};
 				if (cancelled) return;
-				if (typeof payload.solvedToday === 'boolean') solvedToday = payload.solvedToday;
+				if (!readOnlyDemo && typeof payload.solvedToday === 'boolean') solvedToday = payload.solvedToday;
 				if (payload.puzzle) {
 					resetPuzzleState(payload.puzzle);
 					loading = false;
@@ -81,7 +83,10 @@
 
 	async function markSolved(puzzleId: string): Promise<void> {
 		solvedToday = true;
-		if (readOnlyDemo) return;
+		if (readOnlyDemo) {
+			onDemoSolved?.();
+			return;
+		}
 		try {
 			const res = await fetch('/api/chess/daily-puzzle', {
 				method: 'POST',
