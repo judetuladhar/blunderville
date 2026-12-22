@@ -48,6 +48,8 @@ export function classifyMoveSound(
 }
 
 let sharedCtx: AudioContext | null = null;
+const decodedBuffers: Partial<Record<'move' | 'capture', AudioBuffer>> = {};
+const bufferLoads: Partial<Record<'move' | 'capture', Promise<AudioBuffer | null>>> = {};
 
 function getAudioContext(): AudioContext | null {
 	if (typeof window === 'undefined') return null;
@@ -68,39 +70,79 @@ function getAudioContext(): AudioContext | null {
 	}
 }
 
-function triggerWoodTap(
+async function loadSoundBuffer(ctx: AudioContext, key: 'move' | 'capture'): Promise<AudioBuffer | null> {
+	if (decodedBuffers[key]) return decodedBuffers[key] ?? null;
+	if (bufferLoads[key]) return bufferLoads[key] ?? null;
+
+	const url = key === 'capture' ? '/sounds/capture.mp3' : '/sounds/move.mp3';
+	const promise = fetch(url)
+		.then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error('audio fetch failed'))))
+		.then((arr) => ctx.decodeAudioData(arr))
+		.then((buf) => {
+			decodedBuffers[key] = buf;
+			return buf;
+		})
+		.catch(() => null);
+
+	bufferLoads[key] = promise;
+	return promise;
+}
+
+function playBufferAt(
+	ctx: AudioContext,
+	buffer: AudioBuffer,
+	startOffsetSec: number,
+	gainLevel: number,
+	playbackRate = 1
+): void {
+	const t0 = ctx.currentTime + startOffsetSec;
+	const source = ctx.createBufferSource();
+	source.buffer = buffer;
+	source.playbackRate.setValueAtTime(playbackRate, t0);
+
+	const gain = ctx.createGain();
+	gain.gain.setValueAtTime(gainLevel, t0);
+
+	source.connect(gain);
+	gain.connect(ctx.destination);
+	source.start(t0);
+}
+
+function playFallbackWoodKnock(
 	ctx: AudioContext,
 	startOffsetSec: number,
-	centerHz: number,
-	qValue: number,
-	durationSec: number,
+	bodyHz: number,
+	tapHz: number,
 	gainPeak: number
 ): void {
 	const sampleRate = ctx.sampleRate || 44100;
+	const durationSec = 0.032;
 	const frameCount = Math.max(1, Math.floor(sampleRate * durationSec));
 	const buffer = ctx.createBuffer(1, frameCount, sampleRate);
 	const data = buffer.getChannelData(0);
-	const decayFrames = Math.max(1, frameCount * 0.22);
 
 	for (let i = 0; i < frameCount; i += 1) {
-		const env = Math.exp(-i / decayFrames);
-		data[i] = (Math.random() * 2 - 1) * env;
+		const t = i / sampleRate;
+		const mallet = t < 0.002 ? Math.sin((t / 0.002) * Math.PI) * 0.45 : 0;
+		const body = Math.sin(2 * Math.PI * bodyHz * t) * Math.exp(-t / 0.0075);
+		const tap = Math.sin(2 * Math.PI * tapHz * t) * Math.exp(-t / 0.0038) * 0.55;
+		data[i] = mallet + body + tap;
 	}
 
 	const t0 = ctx.currentTime + startOffsetSec;
 	const source = ctx.createBufferSource();
 	source.buffer = buffer;
 
-	const filter = ctx.createBiquadFilter();
-	filter.type = 'bandpass';
-	filter.frequency.setValueAtTime(centerHz, t0);
-	filter.Q.setValueAtTime(qValue, t0);
+	const lp = ctx.createBiquadFilter();
+	lp.type = 'lowpass';
+	lp.frequency.setValueAtTime(650, t0);
+	lp.Q.setValueAtTime(0.7, t0);
 
 	const gain = ctx.createGain();
 	gain.gain.setValueAtTime(gainPeak, t0);
 
-	source.connect(filter);
-	filter.connect(gain);
+	source.connect(lp);
+	lp.connect(gain);
 	gain.connect(ctx.destination);
 	source.start(t0);
 	source.stop(t0 + durationSec + 0.004);
@@ -111,18 +153,43 @@ export function playMoveSound(kind: MoveSoundKind): void {
 	if (!ctx) return;
 
 	try {
-		if (kind === 'move') {
-			triggerWoodTap(ctx, 0, 1050, 1.8, 0.028, 0.48);
-		} else if (kind === 'capture') {
-			triggerWoodTap(ctx, 0, 1380, 1.6, 0.026, 0.56);
-			triggerWoodTap(ctx, 0.016, 820, 1.9, 0.032, 0.36);
-		} else if (kind === 'castle') {
-			triggerWoodTap(ctx, 0, 1020, 1.8, 0.026, 0.45);
-			triggerWoodTap(ctx, 0.085, 1140, 1.8, 0.026, 0.48);
-		} else {
-			triggerWoodTap(ctx, 0, 1220, 1.7, 0.028, 0.52);
-			triggerWoodTap(ctx, 0.014, 2150, 2.2, 0.024, 0.3);
+		const key: 'move' | 'capture' = kind === 'capture' || kind === 'check' ? 'capture' : 'move';
+		const cached = decodedBuffers[key];
+		if (cached) {
+			if (kind === 'castle') {
+				playBufferAt(ctx, cached, 0, 0.85);
+				playBufferAt(ctx, cached, 0.072, 0.9);
+			} else if (kind === 'check') {
+				playBufferAt(ctx, cached, 0, 0.95, 1.08);
+			} else {
+				playBufferAt(ctx, cached, 0, 0.9);
+			}
+			return;
 		}
+
+		void loadSoundBuffer(ctx, key).then((loaded) => {
+			if (loaded) {
+				if (kind === 'castle') {
+					playBufferAt(ctx, loaded, 0, 0.85);
+					playBufferAt(ctx, loaded, 0.072, 0.9);
+				} else if (kind === 'check') {
+					playBufferAt(ctx, loaded, 0, 0.95, 1.08);
+				} else {
+					playBufferAt(ctx, loaded, 0, 0.9);
+				}
+				return;
+			}
+			if (kind === 'move') {
+				playFallbackWoodKnock(ctx, 0, 175, 440, 0.52);
+			} else if (kind === 'capture') {
+				playFallbackWoodKnock(ctx, 0, 195, 490, 0.62);
+			} else if (kind === 'castle') {
+				playFallbackWoodKnock(ctx, 0, 170, 425, 0.48);
+				playFallbackWoodKnock(ctx, 0.068, 185, 455, 0.52);
+			} else {
+				playFallbackWoodKnock(ctx, 0, 210, 520, 0.64);
+			}
+		});
 	} catch {
 		// Ignore browser audio policy errors
 	}

@@ -5,12 +5,12 @@
 	import CenterClassroomCard from '$lib/components/dashboard/CenterClassroomCard.svelte';
 	import ClassroomHistoryModal from '$lib/components/dashboard/ClassroomHistoryModal.svelte';
 	import DailyPuzzleBentoCard from '$lib/components/dashboard/DailyPuzzleBentoCard.svelte';
-	import DerpyMonumentBishop from '$lib/components/dashboard/DerpyMonumentBishop.svelte';
+	import DashboardGreetingBanner from '$lib/components/dashboard/DashboardGreetingBanner.svelte';
+	import DashboardStatsRow from '$lib/components/dashboard/DashboardStatsRow.svelte';
 	import FriendsBentoCard from '$lib/components/dashboard/FriendsBentoCard.svelte';
 	import HomeworkBentoCard from '$lib/components/dashboard/HomeworkBentoCard.svelte';
 	import InviteBanner from '$lib/components/dashboard/InviteBanner.svelte';
 	import ProfileBentoCard from '$lib/components/dashboard/ProfileBentoCard.svelte';
-	import StreaksBentoCard from '$lib/components/dashboard/StreaksBentoCard.svelte';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
 	import TourHelpButton from '$lib/components/ui/TourHelpButton.svelte';
 	import type { UserStreakState } from '$lib/types/streaks';
@@ -30,6 +30,22 @@
 	});
 
 	let activeStreak = $derived(streakState ?? data.streak);
+	let classroomCount = $derived(
+		activeRole === 'coach' ? data.coachClassrooms.length : data.studentHistory.length
+	);
+	let liveRoomsCount = $derived(
+		activeRole === 'coach'
+			? data.coachClassrooms.filter((c) => c.status === 'live').length
+			: data.studentHistory.filter((c) => c.status === 'live').length
+	);
+	let homeworkCount = $derived(
+		activeRole === 'coach'
+			? data.coachHomeworkSummary.assignedCount
+			: data.studentHomework.totalActiveCount
+	);
+	let connectionCount = $derived(
+		activeRole === 'coach' ? data.friends.managedStudentCount : data.friends.totalCount
+	);
 
 	$effect(() => {
 		if (!isDualRole) {
@@ -52,8 +68,17 @@
 			try {
 				window.localStorage.setItem(ROLE_STORAGE_KEY, nextRole);
 			} catch {
-				// Ignore storage errors in restricted environments
+				// Ignore storage errors
 			}
+		}
+	}
+
+	function focusJoinCodeInput(): void {
+		if (typeof document === 'undefined') return;
+		const el = document.getElementById('dash-join-code') as HTMLInputElement | null;
+		if (el) {
+			el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+			el.focus();
 		}
 	}
 </script>
@@ -61,12 +86,15 @@
 <div class="min-h-screen px-4 py-5 sm:px-6">
 	<header class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
 		<div class="flex flex-wrap items-center gap-3">
-			<h1 class="text-2xl font-bold tracking-tight" style="color: var(--text-primary);">
-				Hi, {data.user.displayName}
-			</h1>
+			<span
+				class="text-xl font-bold tracking-tight"
+				style="color: var(--accent-brand); font-family: 'Fredoka', sans-serif;"
+			>
+				blunderville
+			</span>
 			{#if data.user.roles.isAdmin}
 				<span
-					class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide"
+					class="inline-flex items-center gap-1.5 text-xs font-semibold"
 					style="color: var(--text-muted);"
 				>
 					<span class="h-2 w-2 rounded-full" style="background-color: var(--accent-brand);"></span>
@@ -112,7 +140,7 @@
 		</div>
 	</header>
 
-	<div class="mx-auto mt-4 max-w-3xl space-y-2">
+	<div class="mx-auto mt-4 max-w-6xl space-y-2">
 		<InviteBanner invites={data.invites} />
 
 		{#each data.connectionRequests as req (req.id)}
@@ -132,8 +160,7 @@
 						<input type="hidden" name="requestId" value={req.id} />
 						<button
 							type="submit"
-							class="bv-btn rounded-md px-3 py-1 text-xs font-semibold text-[#FFFDF8] cursor-pointer"
-							style="background-color: var(--accent-action);"
+							class="bv-btn rounded-md bg-[#185A3F] px-3 py-1 text-xs font-semibold text-[#FFFDF8] cursor-pointer"
 						>
 							Accept
 						</button>
@@ -154,14 +181,26 @@
 		{/each}
 	</div>
 
-	<main class="mx-auto mt-6 max-w-6xl">
-		<div class="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-start">
-			<div class="space-y-4">
-				<ProfileBentoCard user={data.user} />
-				<StreaksBentoCard streak={activeStreak} />
-				<FriendsBentoCard friends={data.friends} isCoach={data.user.roles.isCoach} />
-			</div>
+	<main class="mx-auto mt-5 max-w-6xl space-y-4">
+		<DashboardGreetingBanner
+			displayName={data.user.displayName}
+			{activeRole}
+			{classroomCount}
+			{homeworkCount}
+			{connectionCount}
+			onJoinClassroomClick={focusJoinCodeInput}
+		/>
 
+		<DashboardStatsRow
+			streak={activeStreak}
+			{activeRole}
+			{homeworkCount}
+			{liveRoomsCount}
+			{connectionCount}
+			workspaceSnapshot={data.workspaceSnapshot}
+		/>
+
+		<div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:items-start">
 			<div class="space-y-4">
 				<CenterClassroomCard
 					user={data.user}
@@ -173,17 +212,22 @@
 					joinCodeValue={form?.code ?? ''}
 					onOpenHistory={() => (historyOpen = true)}
 				/>
-				<DerpyMonumentBishop />
+
+				<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+					<HomeworkBentoCard
+						mode={activeRole}
+						assignments={data.studentHomework.items}
+						totalActiveCount={data.studentHomework.totalActiveCount}
+						coachSummary={data.coachHomeworkSummary}
+					/>
+					<AnalysisBentoCard />
+				</div>
+
+				<FriendsBentoCard friends={data.friends} isCoach={data.user.roles.isCoach} />
 			</div>
 
 			<div class="space-y-4">
-				<AnalysisBentoCard />
-				<HomeworkBentoCard
-					mode={activeRole}
-					assignments={data.studentHomework.items}
-					totalActiveCount={data.studentHomework.totalActiveCount}
-					coachSummary={data.coachHomeworkSummary}
-				/>
+				<ProfileBentoCard user={data.user} />
 				<DailyPuzzleBentoCard
 					initialSolved={activeStreak.solvedToday}
 					onStreakUpdated={(next) => (streakState = next)}

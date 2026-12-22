@@ -26,7 +26,7 @@
 
 		<main>
 			<section class="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 py-6 lg:grid-cols-[1.15fr_minmax(0,26rem)] lg:items-start lg:pt-8 lg:pb-4">
-				<div class="space-y-6 lg:pt-6">
+				<div class="space-y-6 lg:self-center">
 					<div class="space-y-4">
 						<h1
 							class="text-4xl font-bold tracking-tight sm:text-5xl"
@@ -66,7 +66,7 @@
 					</div>
 				</div>
 
-				<div class="mx-auto min-h-[430px] w-full max-w-[26rem] lg:mx-0">
+				<div class="mx-auto min-h-[436px] w-full max-w-[26rem] lg:mx-0">
 					<EntryCard {form} />
 				</div>
 			</section>

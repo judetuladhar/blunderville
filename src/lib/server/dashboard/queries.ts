@@ -474,6 +474,97 @@ export async function getPendingConnectionRequests(
 	}));
 }
 
+export interface DashboardRatingHighlight {
+	platform: string;
+	label: string;
+	rating: number;
+	secondaryLabel?: string;
+	secondaryRating?: number;
+}
+
+export interface DashboardWorkspaceSnapshot {
+	savedStudiesCount: number;
+	ratingHighlight: DashboardRatingHighlight | null;
+}
+
+export async function getDashboardWorkspaceSnapshot(
+	db: D1Database,
+	user: User
+): Promise<DashboardWorkspaceSnapshot> {
+	const [studyCountRow, cacheRows] = await Promise.all([
+		queryFirst<{ cnt: number }>(
+			db,
+			`SELECT COUNT(*) AS cnt FROM saved_studies WHERE user_id = ?`,
+			[user.id]
+		),
+		queryAll<{ platform: string; current_ratings_json: string }>(
+			db,
+			`SELECT platform, current_ratings_json FROM external_ratings_cache WHERE user_id = ?`,
+			[user.id]
+		)
+	]);
+
+	let ratingHighlight: DashboardRatingHighlight | null = null;
+	const priority = ['puzzle', 'rapid', 'blitz', 'bullet'];
+
+	for (const row of cacheRows) {
+		try {
+			const parsed = JSON.parse(row.current_ratings_json) as Array<{
+				control?: string;
+				label?: string;
+				rating?: number;
+			}>;
+			if (!Array.isArray(parsed) || parsed.length === 0) {
+				continue;
+			}
+			const sorted = [...parsed].sort(
+				(a, b) =>
+					(priority.indexOf(a.control ?? '') === -1 ? 99 : priority.indexOf(a.control ?? '')) -
+					(priority.indexOf(b.control ?? '') === -1 ? 99 : priority.indexOf(b.control ?? ''))
+			);
+			const top = sorted[0];
+			const second = sorted[1];
+			if (top?.rating && top.label) {
+				ratingHighlight = {
+					platform: row.platform === 'chesscom' ? 'Chess.com' : 'Lichess',
+					label: top.label,
+					rating: top.rating,
+					secondaryLabel: second?.label,
+					secondaryRating: second?.rating
+				};
+				break;
+			}
+		} catch {
+			// Ignore malformed cache JSON
+		}
+	}
+
+	if (!ratingHighlight) {
+		const ct = user.chesstempoRatings;
+		const pairs: Array<[string, number | undefined]> = [
+			['Puzzle', ct.puzzle],
+			['Rapid', ct.rapid],
+			['Blitz', ct.blitz],
+			['Bullet', ct.bullet]
+		];
+		const valid = pairs.filter((p): p is [string, number] => typeof p[1] === 'number' && p[1] > 0);
+		if (valid.length > 0) {
+			ratingHighlight = {
+				platform: 'ChessTempo',
+				label: valid[0][0],
+				rating: valid[0][1],
+				secondaryLabel: valid[1]?.[0],
+				secondaryRating: valid[1]?.[1]
+			};
+		}
+	}
+
+	return {
+		savedStudiesCount: studyCountRow?.cnt ?? 0,
+		ratingHighlight
+	};
+}
+
 export async function getAllUsersForAdmin(db: D1Database): Promise<AdminUserItem[]> {
 	interface Row {
 		id: string;

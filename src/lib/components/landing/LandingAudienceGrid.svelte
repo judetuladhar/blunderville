@@ -24,16 +24,16 @@
 					Prep once, teach anywhere. Bring your PGNs and run the class from a single board.
 				</p>
 				<ul class="space-y-1.5 text-xs" style="color: var(--text-primary);">
-					<li class="flex items-center gap-2">
-						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
+					<li class="flex items-start gap-2">
+						<Check class="mt-0.5 h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
 						<span>Chapters, sidelines, and private notes</span>
 					</li>
-					<li class="flex items-center gap-2">
-						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
+					<li class="flex items-start gap-2">
+						<Check class="mt-0.5 h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
 						<span>Grant or freeze student move access</span>
 					</li>
-					<li class="flex items-center gap-2">
-						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
+					<li class="flex items-start gap-2">
+						<Check class="mt-0.5 h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
 						<span>Assign &amp; track homework across students</span>
 					</li>
 				</ul>
@@ -73,28 +73,28 @@
 					Join with a code, follow along live, and keep practicing between lessons.
 				</p>
 				<ul class="space-y-1.5 text-xs" style="color: var(--text-primary);">
-					<li class="flex items-center gap-2">
-						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
+					<li class="flex items-start gap-2">
+						<Check class="mt-0.5 h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
 						<span>Homework &amp; pinned study links</span>
 					</li>
-					<li class="flex items-center gap-2">
-						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
+					<li class="flex items-start gap-2">
+						<Check class="mt-0.5 h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
 						<span>Daily puzzles with streak freezes</span>
 					</li>
-					<li class="flex items-center gap-2">
-						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
+					<li class="flex items-start gap-2">
+						<Check class="mt-0.5 h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
 						<span>Safe accounts without needing an email</span>
 					</li>
-					<li class="flex items-center gap-2">
-						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
+					<li class="flex items-start gap-2">
+						<Check class="mt-0.5 h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
 						<span>Link Chess.com, Lichess, and ChessTempo ratings</span>
 					</li>
-					<li class="flex items-center gap-2">
-						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
+					<li class="flex items-start gap-2">
+						<Check class="mt-0.5 h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
 						<span>Add friends &amp; practice on the Analysis Board</span>
 					</li>
-					<li class="flex items-center gap-2">
-						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
+					<li class="flex items-start gap-2">
+						<Check class="mt-0.5 h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
 						<span>Save games to Collections, customize boards, and export lesson notes</span>
 					</li>
 				</ul>

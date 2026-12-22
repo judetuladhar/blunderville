@@ -14,6 +14,7 @@
 	} = $props();
 
 	let boardMap = $derived(parseFenToBoard(fen));
+	const uid = $props.id();
 
 	function squareCenter(sq: string): { x: number; y: number } {
 		const f = FILES.indexOf(sq[0] as (typeof FILES)[number]);
@@ -49,14 +50,17 @@
 				{@const isLast = lastMove?.from === sq || lastMove?.to === sq}
 				{@const piece = boardMap[sq]}
 				<div
-					class="relative flex items-center justify-center"
+					class="relative flex min-h-0 min-w-0 aspect-square items-center justify-center overflow-hidden"
 					style={`background-color: ${isLight ? 'var(--board-light)' : 'var(--board-dark)'};`}
 				>
 					{#if isLast}
 						<span class="pointer-events-none absolute inset-0" style="background-color: rgba(205, 178, 52, 0.36);"></span>
 					{/if}
 					{#if piece}
-						<span class="relative z-10 h-[86%] w-[86%]">{@html getPieceSvg(piece, 'cburnett')}</span>
+						<span
+							class="relative z-10 block h-[88%] w-[88%]"
+							style={piece.color === 'b' ? 'filter: drop-shadow(0 0 0.75px rgba(255,255,255,0.32));' : undefined}
+						>{@html getPieceSvg(piece, 'cburnett')}</span>
 					{/if}
 				</div>
 			{/each}
@@ -66,7 +70,7 @@
 	{#if arrows.length > 0}
 		<svg viewBox="0 0 80 80" class="pointer-events-none absolute inset-0 z-20 h-full w-full">
 			<defs>
-				<marker id="mini-arrow-red" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.5" markerHeight="3.5" orient="auto-start-reverse">
+				<marker id={`${uid}-mini-arrow-red`} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.5" markerHeight="3.5" orient="auto-start-reverse">
 					<path d="M 0 1 L 10 5 L 0 9 z" fill="rgba(200, 62, 59, 0.88)" />
 				</marker>
 			</defs>
@@ -80,7 +84,7 @@
 					stroke="rgba(200, 62, 59, 0.88)"
 					stroke-width="1.85"
 					stroke-linecap="round"
-					marker-end="url(#mini-arrow-red)"
+					marker-end={`url(#${uid}-mini-arrow-red)`}
 				/>
 			{/each}
 		</svg>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { BookOpen, GraduationCap, KeyRound, Play, PlusSquare, Users } from '@lucide/svelte';
+	import { BookOpen, Check, Copy, GraduationCap, KeyRound, Play, PlusSquare, Users } from '@lucide/svelte';
 	import type {
 		ClassroomHistoryItem,
 		CoachClassroomSummary
@@ -28,6 +28,19 @@
 	} = $props();
 
 	let codeInput = $state('');
+	let copiedCode = $state<string | null>(null);
+
+	function copyRoomCode(event: MouseEvent, code: string): void {
+		event.preventDefault();
+		event.stopPropagation();
+		if (typeof navigator === 'undefined' || !navigator.clipboard) return;
+		void navigator.clipboard.writeText(code).then(() => {
+			copiedCode = code;
+			setTimeout(() => {
+				if (copiedCode === code) copiedCode = null;
+			}, 1500);
+		});
+	}
 
 	$effect(() => {
 		if (joinCodeValue) {
@@ -42,7 +55,7 @@
 
 <section
 	data-tour="dash-classrooms"
-	class="flex flex-col justify-between rounded-lg border p-5 shadow-sm lg:col-start-2 lg:row-span-2 lg:row-start-1"
+	class="flex flex-col justify-between rounded-lg border p-5 shadow-sm"
 	style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 	aria-label="Classrooms workspace"
 >
@@ -223,12 +236,21 @@
 										</p>
 									</div>
 									{#if room.joinCode}
-										<span
-											class="shrink-0 rounded-md border px-2 py-0.5 font-mono text-xs font-semibold"
+										<button
+											type="button"
+											onclick={(e) => copyRoomCode(e, room.joinCode!)}
+											title="Copy room code"
+											aria-label={`Copy room code ${room.joinCode}`}
+											class="inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-xs font-semibold cursor-pointer hover:opacity-85"
 											style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent-brand);"
 										>
-											{room.joinCode}
-										</span>
+											<span>{room.joinCode}</span>
+											{#if copiedCode === room.joinCode}
+												<Check class="h-3 w-3" style="color: var(--accent-action);" aria-hidden="true" />
+											{:else}
+												<Copy class="h-3 w-3 opacity-70" aria-hidden="true" />
+											{/if}
+										</button>
 									{/if}
 								</a>
 							</li>

@@ -6,6 +6,7 @@ import { respondToConnectionRequest } from '$lib/server/auth/provisioning';
 import {
 	getCoachClassrooms,
 	getCoachHomeworkSummary,
+	getDashboardWorkspaceSnapshot,
 	getFriendsSummary,
 	getPendingConnectionRequests,
 	getPendingInvites,
@@ -42,7 +43,8 @@ export const load: PageServerLoad = async ({ locals, platform }) => {
 		coachClassrooms,
 		studentHomework,
 		coachHomeworkSummary,
-		streak
+		streak,
+		workspaceSnapshot
 	] = await Promise.all([
 		getPendingInvites(db, user.id),
 		getPendingConnectionRequests(db, user.id),
@@ -53,7 +55,8 @@ export const load: PageServerLoad = async ({ locals, platform }) => {
 		user.roles.isCoach
 			? getCoachHomeworkSummary(db, user.id)
 			: Promise.resolve({ managedStudentCount: 0, assignedCount: 0 }),
-		recordDailyActivity(db, user.id)
+		recordDailyActivity(db, user.id),
+		getDashboardWorkspaceSnapshot(db, user)
 	]);
 
 	return {
@@ -65,7 +68,8 @@ export const load: PageServerLoad = async ({ locals, platform }) => {
 		coachClassrooms,
 		studentHomework,
 		coachHomeworkSummary,
-		streak
+		streak,
+		workspaceSnapshot
 	};
 };
 

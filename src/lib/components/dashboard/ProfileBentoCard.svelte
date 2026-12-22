@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { UserCircle } from '@lucide/svelte';
 	import type { User } from '$lib/types/db';
 
 	let { user }: { user: User } = $props();
+
+	let initialChar = $derived((user.displayName || user.username || 'B').trim().charAt(0).toUpperCase());
 </script>
 
 <a
@@ -10,37 +11,37 @@
 	class="bv-bento-card flex flex-col justify-between rounded-lg border p-5 shadow-sm"
 >
 	<div>
-		<div class="flex items-center gap-2.5">
-			<UserCircle class="h-5 w-5" style="color: var(--accent-brand);" aria-hidden="true" />
-			<h2 class="text-base font-semibold" style="color: var(--text-primary);">Profile</h2>
+		<div class="flex items-center gap-3">
+			<div
+				class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-lg font-bold text-[#FFFDF8]"
+				style="background-color: var(--accent-brand); font-family: 'Fredoka', sans-serif;"
+				aria-hidden="true"
+			>
+				{initialChar}
+			</div>
+			<div class="min-w-0">
+				<h2 class="truncate text-base font-bold" style="color: var(--text-primary);">{user.displayName}</h2>
+				<p class="truncate text-xs font-mono" style="color: var(--text-muted);">@{user.username}</p>
+			</div>
 		</div>
 
-		<p class="mt-3 text-lg font-bold" style="color: var(--text-primary);">{user.displayName}</p>
-		<p class="text-xs" style="color: var(--text-muted);">@{user.username}</p>
-
-		<div class="mt-3 flex flex-wrap gap-1.5">
+		<div class="mt-3 flex flex-wrap gap-2 text-xs font-semibold" style="color: var(--text-muted);">
 			{#if user.roles.isAdmin}
-				<span
-					class="rounded-md border px-2 py-0.5 text-xs font-medium"
-					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent-brand);"
-				>
-					Admin
+				<span class="inline-flex items-center gap-1.5">
+					<span class="h-2 w-2 rounded-full" style="background-color: var(--accent-brand);"></span>
+					<span>Admin</span>
 				</span>
 			{/if}
 			{#if user.roles.isCoach}
-				<span
-					class="rounded-md border px-2 py-0.5 text-xs font-medium"
-					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent-action);"
-				>
-					Coach
+				<span class="inline-flex items-center gap-1.5">
+					<span class="h-2 w-2 rounded-full" style="background-color: var(--accent-action);"></span>
+					<span>Coach</span>
 				</span>
 			{/if}
 			{#if user.roles.isStudent}
-				<span
-					class="rounded-md border px-2 py-0.5 text-xs font-medium"
-					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
-				>
-					Student
+				<span class="inline-flex items-center gap-1.5">
+					<span class="h-2 w-2 rounded-full" style="background-color: var(--text-primary);"></span>
+					<span>Student</span>
 				</span>
 			{/if}
 		</div>
@@ -65,7 +66,7 @@
 		{/if}
 		{#if !user.chesscomUsername && !user.lichessUsername}
 			<span class="text-xs" style="color: var(--text-muted);">
-				External chess handles not linked yet
+				Link Chess.com or Lichess on Profile
 			</span>
 		{/if}
 	</div>
