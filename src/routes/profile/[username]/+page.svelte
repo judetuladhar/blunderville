@@ -13,6 +13,8 @@
 		if (data.profile.roles.isStudent) list.push('Student');
 		return list;
 	});
+
+	let initialChar = $derived((data.profile.displayName || data.profile.username || 'B').trim().charAt(0).toUpperCase());
 </script>
 
 <div class="min-h-screen px-4 py-6 sm:px-6">
@@ -23,23 +25,32 @@
 			class="flex flex-wrap items-center justify-between gap-4 rounded-lg border p-5 shadow-sm"
 			style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 		>
-			<div class="space-y-1.5">
-				<div class="flex flex-wrap items-center gap-3">
-					<h2 class="text-xl font-bold" style="color: var(--text-primary);">
-						{data.profile.displayName}
-					</h2>
-					<div class="flex flex-wrap items-center gap-2.5 text-xs font-semibold" style="color: var(--text-muted);">
-						{#each roleLabels as role (role)}
-							<span class="inline-flex items-center gap-1.5">
-								<span class="h-2 w-2 rounded-full" style="background-color: var(--accent-brand);"></span>
-								<span>{role}</span>
-							</span>
-						{/each}
-					</div>
+			<div class="flex min-w-0 items-center gap-4">
+				<div
+					class="flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-xl font-bold text-[#FFFDF8]"
+					style="background-color: var(--accent-brand); font-family: 'Fredoka', sans-serif;"
+					aria-hidden="true"
+				>
+					{initialChar}
 				</div>
-				{#if data.profile.bio}
-					<p class="text-sm" style="color: var(--text-muted);">{data.profile.bio}</p>
-				{/if}
+				<div class="min-w-0 space-y-1">
+					<div class="flex flex-wrap items-center gap-3">
+						<h2 class="truncate text-xl font-bold" style="color: var(--text-primary);">
+							{data.profile.displayName}
+						</h2>
+						<div class="flex flex-wrap items-center gap-2.5 text-xs font-semibold" style="color: var(--text-muted);">
+							{#each roleLabels as role (role)}
+								<span class="inline-flex items-center gap-1.5">
+									<span class="h-2 w-2 rounded-full" style="background-color: var(--accent-brand);"></span>
+									<span>{role}</span>
+								</span>
+							{/each}
+						</div>
+					</div>
+					{#if data.profile.bio}
+						<p class="text-sm" style="color: var(--text-muted);">{data.profile.bio}</p>
+					{/if}
+				</div>
 			</div>
 
 			<div class="flex items-center gap-3">

@@ -237,23 +237,33 @@
 						type="button"
 						disabled={cloning}
 						onclick={onCloneToStudies}
-						class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-60"
-						style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+						class={status === 'ended' && !clonedStudyId
+							? 'bv-btn inline-flex items-center gap-1.5 rounded-md bg-[#185A3F] px-3 py-1.5 text-xs font-semibold text-[#FFFDF8] hover:bg-[#1F6E4E] cursor-pointer disabled:opacity-60'
+							: 'bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-60'}
+						style={status === 'ended' && !clonedStudyId
+							? undefined
+							: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}
 					>
 						{#if clonedStudyId}
 							<Check class="h-3.5 w-3.5" style="color: var(--accent-action);" aria-hidden="true" />
-							<span>Cloned</span>
+							<span>Saved</span>
 						{:else}
-							<span>{cloning ? 'Cloning...' : 'Clone to My Studies'}</span>
+							<span>{cloning ? 'Saving...' : 'Save Copy to Collections'}</span>
 						{/if}
 					</button>
 					{#if clonedStudyId}
 						<a
 							href={`/analysis?study=${clonedStudyId}`}
-							class="bv-btn inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold text-[#FFFDF8]"
-							style="background-color: var(--accent-action);"
+							class="bv-btn inline-flex items-center gap-1 rounded-md bg-[#185A3F] px-2.5 py-1.5 text-xs font-semibold text-[#FFFDF8] hover:bg-[#1F6E4E]"
 						>
 							<span>Open in Analysis</span>
+						</a>
+						<a
+							href="/collections"
+							class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-semibold"
+							style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+						>
+							<span>Collections</span>
 						</a>
 					{/if}
 				{/if}

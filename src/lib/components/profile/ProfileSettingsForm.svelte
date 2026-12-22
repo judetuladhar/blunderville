@@ -61,7 +61,14 @@
 			{/if}
 		</div>
 
-		<form method="POST" action="?/updateProfile" use:enhance class="space-y-3 text-xs">
+		<form
+			method="POST"
+			action="?/updateProfile"
+			use:enhance={() => async ({ update }) => {
+				await update({ reset: false });
+			}}
+			class="space-y-3 text-xs"
+		>
 			<input type="hidden" name="guardianPassword" value={guardianPassword} />
 			<div class="space-y-1">
 				<label for="prof-display-name" class="block font-semibold" style="color: var(--text-primary);">

@@ -8,6 +8,7 @@
 		classroomCount,
 		homeworkCount,
 		connectionCount,
+		timeZone = null,
 		onJoinClassroomClick
 	}: {
 		displayName: string;
@@ -15,37 +16,63 @@
 		classroomCount: number;
 		homeworkCount: number;
 		connectionCount: number;
+		timeZone?: string | null;
 		onJoinClassroomClick?: () => void;
 	} = $props();
 
+	let resolvedTz = $derived.by(() => {
+		if (timeZone) return timeZone;
+		if (typeof Intl !== 'undefined') {
+			return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+		}
+		return undefined;
+	});
+
 	let greetingLabel = $derived.by(() => {
-		const hr = new Date().getHours();
-		if (hr < 12) return 'Good morning';
-		if (hr < 17) return 'Good afternoon';
+		let hour = new Date().getHours();
+		if (resolvedTz) {
+			try {
+				const parts = new Intl.DateTimeFormat('en-US', {
+					timeZone: resolvedTz,
+					hour: 'numeric',
+					hour12: false
+				}).formatToParts(new Date());
+				const h = Number(parts.find((p) => p.type === 'hour')?.value);
+				if (Number.isFinite(h)) hour = h === 24 ? 0 : h;
+			} catch {
+				// Fallback to local hour
+			}
+		}
+		if (hour < 12) return 'Good morning';
+		if (hour < 17) return 'Good afternoon';
 		return 'Good evening';
 	});
 
-	let dateLabel = $derived(
-		new Date().toLocaleDateString('en-US', {
-			weekday: 'short',
-			month: 'short',
-			day: 'numeric'
-		})
-	);
+	let dateLabel = $derived.by(() => {
+		try {
+			return new Date().toLocaleDateString('en-US', {
+				timeZone: resolvedTz,
+				weekday: 'short',
+				month: 'short',
+				day: 'numeric'
+			});
+		} catch {
+			return new Date().toLocaleDateString('en-US', {
+				weekday: 'short',
+				month: 'short',
+				day: 'numeric'
+			});
+		}
+	});
 </script>
 
 <section
+	data-tour="dash-greeting"
 	class="flex flex-wrap items-center justify-between gap-4 rounded-lg border p-5 shadow-sm"
 	style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 >
 	<div class="flex min-w-0 items-center gap-4">
-		<div
-			class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border"
-			style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
-			aria-hidden="true"
-		>
-			<BrandSmiley class="h-7 w-10" />
-		</div>
+		<BrandSmiley class="h-9 w-12 shrink-0" />
 
 		<div class="min-w-0 space-y-1">
 			<p class="text-xs font-medium" style="color: var(--text-muted);">{dateLabel}</p>

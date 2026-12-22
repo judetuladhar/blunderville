@@ -29,6 +29,9 @@ export const load: PageServerLoad = async ({ locals, platform }) => {
 		throw redirect(302, '/');
 	}
 
+	const cf = (platform as { cf?: { timezone?: string } } | undefined)?.cf;
+	const timeZone = typeof cf?.timezone === 'string' && cf.timezone ? cf.timezone : null;
+
 	const db = getDb(platform);
 	const user = { ...locals.user };
 	if (!user.connectCode) {
@@ -69,7 +72,8 @@ export const load: PageServerLoad = async ({ locals, platform }) => {
 		studentHomework,
 		coachHomeworkSummary,
 		streak,
-		workspaceSnapshot
+		workspaceSnapshot,
+		timeZone
 	};
 };
 
@@ -212,5 +216,67 @@ export const actions: Actions = {
 			}
 			throw err;
 		}
+	},
+
+	deleteClassroom: async ({ request, locals, platform }) => {
+		if (!locals.user) {
+			throw redirect(302, '/');
+		}
+		const formData = await request.formData();
+		const classroomId = String(formData.get('classroomId') ?? '').trim();
+		if (!classroomId) {
+			return fail(400, { classroomActionError: 'Missing classroom ID.' });
+		}
+
+		const db = getDb(platform);
+		const room = await queryFirst<{ id: string; coach_id: string; status: string }>(
+			db,
+			`SELECT id, coach_id, status FROM classrooms WHERE id = ?`,
+			[classroomId]
+		);
+		if (!room) {
+			return fail(404, { classroomActionError: 'Classroom not found.' });
+		}
+		if (room.coach_id !== locals.user.id && !locals.user.roles.isAdmin) {
+			return fail(403, { classroomActionError: 'Only the classroom coach can delete it.' });
+		}
+		if (room.status === 'live') {
+			return fail(409, {
+				classroomActionError: 'End the live session before deleting this classroom.'
+			});
+		}
+
+		await execute(db, `DELETE FROM classrooms WHERE id = ?`, [classroomId]);
+		return { deletedClassroomId: classroomId };
+	},
+
+	removeHistory: async ({ request, locals, platform }) => {
+		if (!locals.user) {
+			throw redirect(302, '/');
+		}
+		const formData = await request.formData();
+		const classroomId = String(formData.get('classroomId') ?? '').trim();
+		if (!classroomId) {
+			return fail(400, { classroomActionError: 'Missing classroom ID.' });
+		}
+
+		const db = getDb(platform);
+		const room = await queryFirst<{ status: string }>(
+			db,
+			`SELECT status FROM classrooms WHERE id = ?`,
+			[classroomId]
+		);
+		if (room && room.status === 'live') {
+			return fail(409, {
+				classroomActionError: 'Cannot remove an active live classroom from recent history.'
+			});
+		}
+
+		await execute(
+			db,
+			`DELETE FROM classroom_participants_history WHERE classroom_id = ? AND user_id = ?`,
+			[classroomId, locals.user.id]
+		);
+		return { removedHistoryId: classroomId };
 	}
 };

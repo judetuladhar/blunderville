@@ -8,24 +8,31 @@ export interface TourStep {
 
 const DASHBOARD_STEPS: TourStep[] = [
 	{
+		id: 'dash-greeting',
+		selector: '[data-tour="dash-greeting"]',
+		title: 'Greeting & Quick Actions',
+		body: 'See your live classroom, homework, and connection summary along with 1-click actions to host, prepare, or join a classroom.',
+		placement: 'bottom'
+	},
+	{
+		id: 'dash-streaks',
+		selector: '[data-tour="dash-streaks"]',
+		title: 'Activity & Puzzle Streaks',
+		body: 'Track your daily activity streak, streak freezes, puzzle streak, and today’s status across homework, live lessons, and the daily puzzle.',
+		placement: 'bottom'
+	},
+	{
+		id: 'dash-ratings',
+		selector: '[data-tour="dash-ratings"]',
+		title: 'Ratings & Workspace Snapshot',
+		body: 'Check your highlighted Chess.com, Lichess, or ChessTempo rating alongside your connections, active homework, and saved PGN count.',
+		placement: 'bottom'
+	},
+	{
 		id: 'dash-classrooms',
 		selector: '[data-tour="dash-classrooms"]',
-		title: 'Your Classrooms Hub',
-		body: 'Host a live room, prepare multi-chapter lessons in Prep Studio, or enter a 6-character classroom code to join immediately.',
-		placement: 'auto'
-	},
-	{
-		id: 'dash-analysis',
-		selector: '[data-tour="dash-analysis"]',
-		title: 'Analysis & Saved PGNs',
-		body: 'Open an interactive board with cloud engine evaluation, the Masters database, and your personal PGN study collections.',
-		placement: 'auto'
-	},
-	{
-		id: 'dash-friends',
-		selector: '[data-tour="dash-friends"]',
-		title: 'Friends & Connections',
-		body: 'View online friends, manage coach-student links, share your Connect Code or QR, and send direct classroom invites.',
+		title: 'Prepared, Live & Recent Classrooms',
+		body: 'Host or re-host prepared rooms, copy 6-character join codes, enter live rooms, or remove finished classrooms from your list.',
 		placement: 'auto'
 	},
 	{
@@ -36,10 +43,31 @@ const DASHBOARD_STEPS: TourStep[] = [
 		placement: 'auto'
 	},
 	{
+		id: 'dash-analysis',
+		selector: '[data-tour="dash-analysis"]',
+		title: 'Analysis Board & Collections',
+		body: 'Open an interactive board with cloud Stockfish evaluation, the Masters database, and your personal PGN study collections.',
+		placement: 'auto'
+	},
+	{
+		id: 'dash-friends',
+		selector: '[data-tour="dash-friends"]',
+		title: 'Friends & Connections',
+		body: 'View online friends, manage coach-student links, share your Connect Code or QR, and send direct classroom invites.',
+		placement: 'auto'
+	},
+	{
+		id: 'dash-daily-puzzle',
+		selector: '[data-tour="dash-daily-puzzle"]',
+		title: 'Daily Tactical Puzzle',
+		body: 'Solve today’s Lichess daily puzzle right on your dashboard to extend your puzzle streak, or open it in Analysis.',
+		placement: 'left'
+	},
+	{
 		id: 'header-prefs',
 		selector: '[data-tour="header-prefs"]',
 		title: 'Theme & Board Preferences',
-		body: 'Switch between Crinkled Cream Paper and Moonlit Paper dark mode, or customize your board theme, piece set, and size.',
+		body: 'Switch between Crinkled Cream Paper and Moonlit Paper dark mode, or replay this guided tour anytime.',
 		placement: 'bottom'
 	}
 ];

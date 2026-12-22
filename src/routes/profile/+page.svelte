@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { ExternalLink, Lock, Settings } from '@lucide/svelte';
+	import { ExternalLink, Lock } from '@lucide/svelte';
 	import PageShellHeader from '$lib/components/layout/PageShellHeader.svelte';
 	import CoachConsentCard from '$lib/components/profile/CoachConsentCard.svelte';
-	import ExternalTelemetryPanel from '$lib/components/profile/ExternalTelemetryPanel.svelte';
 	import GuardianSafetyCard from '$lib/components/profile/GuardianSafetyCard.svelte';
 	import ProfileSettingsForm from '$lib/components/profile/ProfileSettingsForm.svelte';
 	import BoardPreferencesPanel from '$lib/components/ui/BoardPreferencesPanel.svelte';
@@ -11,33 +10,20 @@
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
-	let editOpen = $state(false);
 	let guardianDraft = $state('');
+	let pendingGuardianPw = $state('');
 	let verifiedGuardianPw = $state('');
 	let guardianUnlocked = $state(false);
 
 	$effect(() => {
-		if (
-			form?.profileMessage ||
-			form?.profileError ||
-			form?.passwordMessage ||
-			form?.passwordError ||
-			form?.consentMessage ||
-			form?.issuedRecoveryKey ||
-			form?.safetyMessage ||
-			form?.safetyError ||
-			form?.guardianError
-		) {
-			editOpen = true;
-		}
-		if (form?.guardianUnlocked && guardianDraft) {
-			verifiedGuardianPw = guardianDraft;
+		if (form?.guardianUnlocked && (pendingGuardianPw || guardianDraft)) {
+			verifiedGuardianPw = pendingGuardianPw || guardianDraft;
 			guardianUnlocked = true;
-			editOpen = true;
 		}
 		if (!data.user.kidModeEnabled) {
 			guardianUnlocked = false;
 			verifiedGuardianPw = '';
+			pendingGuardianPw = '';
 		}
 	});
 
@@ -53,7 +39,7 @@
 </script>
 
 <div class="min-h-screen px-4 py-6 sm:px-6">
-	<PageShellHeader title="My Profile" subtitle={`@${data.user.username}`} />
+	<PageShellHeader title="Profile &amp; Settings" subtitle={`@${data.user.username}`} />
 
 	<main class="mx-auto mt-6 max-w-5xl space-y-5">
 		<section
@@ -89,97 +75,81 @@
 				</div>
 			</div>
 
-			<div class="flex flex-wrap items-center gap-2">
-				<a
-					href={`/profile/${encodeURIComponent(data.user.username)}`}
-					class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold"
-					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
-				>
-					<span>Public profile</span>
-					<ExternalLink class="h-3 w-3" aria-hidden="true" />
-				</a>
-				<button
-					type="button"
-					onclick={() => (editOpen = !editOpen)}
-					aria-expanded={editOpen}
-					class="bv-btn inline-flex items-center gap-1.5 rounded-md bg-[#185A3F] px-3.5 py-1.5 text-xs font-semibold text-[#FFFDF8] hover:bg-[#1F6E4E] cursor-pointer"
-				>
-					<Settings class="h-3.5 w-3.5" aria-hidden="true" />
-					<span>{editOpen ? 'Close settings' : 'Edit profile'}</span>
-				</button>
-			</div>
+			<a
+				href={`/profile/${encodeURIComponent(data.user.username)}`}
+				class="bv-btn inline-flex items-center gap-1.5 rounded-md bg-[#185A3F] px-3.5 py-2 text-xs font-semibold text-[#FFFDF8] hover:bg-[#1F6E4E]"
+			>
+				<span>View public profile</span>
+				<ExternalLink class="h-3.5 w-3.5" aria-hidden="true" />
+			</a>
 		</section>
 
 		<div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.5fr_1fr]">
 			<div class="space-y-5">
-				<ExternalTelemetryPanel
-					username={data.user.username}
-					chesscomUsername={data.user.chesscomUsername}
-					lichessUsername={data.user.lichessUsername}
-					chesstempoUsername={data.user.chesstempoUsername}
-					chesstempoRatings={data.user.chesstempoRatings}
-					initialTelemetry={data.telemetry}
-					canRefresh={true}
-					canPersistLichessCache={true}
-					onOpenEdit={() => (editOpen = true)}
-				/>
-
-				{#if editOpen}
-					{#if data.user.kidModeEnabled && !guardianUnlocked}
-						<section
-							class="space-y-3 rounded-lg border p-5 shadow-sm"
-							style="background-color: var(--bg-card); border-color: var(--border-subtle);"
-						>
-							<div class="flex items-center gap-2">
-								<Lock class="h-4 w-4" style="color: var(--accent-brand);" aria-hidden="true" />
-								<h2 class="text-base font-bold" style="color: var(--text-primary);">
-									Kid Mode Active: Adult / Guardian Unlock Required
-								</h2>
-							</div>
-							<p class="text-xs" style="color: var(--text-muted);">
-								Enter the Adult / Guardian password to edit profile handles, password, or safety settings.
-							</p>
-							<form method="POST" action="?/verifyGuardian" use:enhance class="flex flex-wrap items-center gap-2">
-								<input
-									name="guardianPassword"
-									type="password"
-									required
-									bind:value={guardianDraft}
-									placeholder="Adult / Guardian password"
-									class="min-w-[220px] rounded-md border px-3 py-1.5 text-sm"
-									style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
-								/>
-								<button
-									type="submit"
-									class="bv-btn rounded-md bg-[#185A3F] px-4 py-1.5 text-xs font-semibold text-[#FFFDF8] hover:bg-[#1F6E4E] cursor-pointer"
-								>
-									Unlock Settings
-								</button>
-							</form>
-							{#if form?.guardianError}
-								<p role="alert" class="text-xs font-medium text-red-700">{form.guardianError}</p>
-							{/if}
-						</section>
-					{:else}
-						<ProfileSettingsForm
-							user={data.user}
-							guardianPassword={verifiedGuardianPw}
-							profileMessage={form?.profileMessage ?? null}
-							profileError={form?.profileError ?? null}
-							passwordMessage={form?.passwordMessage ?? null}
-							passwordError={form?.passwordError ?? null}
-						/>
-
-						<section
-							class="space-y-4 rounded-lg border p-5 shadow-sm"
-							style="background-color: var(--bg-card); border-color: var(--border-subtle);"
-						>
+				{#if data.user.kidModeEnabled && !guardianUnlocked}
+					<section
+						class="space-y-3 rounded-lg border p-5 shadow-sm"
+						style="background-color: var(--bg-card); border-color: var(--border-subtle);"
+					>
+						<div class="flex items-center gap-2">
+							<Lock class="h-4 w-4" style="color: var(--accent-brand);" aria-hidden="true" />
 							<h2 class="text-base font-bold" style="color: var(--text-primary);">
-								Board &amp; appearance preferences
+								Kid Mode Active: Adult / Guardian Unlock Required
 							</h2>
-							<BoardPreferencesPanel />
-						</section>
-					{/if}
+						</div>
+						<p class="text-xs" style="color: var(--text-muted);">
+							Enter the Adult / Guardian password to edit profile handles, password, or safety settings.
+						</p>
+						<form
+							method="POST"
+							action="?/verifyGuardian"
+							use:enhance={() => {
+								pendingGuardianPw = guardianDraft;
+								return async ({ update }) => {
+									await update({ reset: false });
+								};
+							}}
+							class="flex flex-wrap items-center gap-2"
+						>
+							<input
+								name="guardianPassword"
+								type="password"
+								required
+								bind:value={guardianDraft}
+								placeholder="Adult / Guardian password"
+								class="min-w-[220px] rounded-md border px-3 py-1.5 text-sm"
+								style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+							/>
+							<button
+								type="submit"
+								class="bv-btn rounded-md bg-[#185A3F] px-4 py-1.5 text-xs font-semibold text-[#FFFDF8] hover:bg-[#1F6E4E] cursor-pointer"
+							>
+								Unlock Settings
+							</button>
+						</form>
+						{#if form?.guardianError}
+							<p role="alert" class="text-xs font-medium text-red-700">{form.guardianError}</p>
+						{/if}
+					</section>
+				{:else}
+					<ProfileSettingsForm
+						user={data.user}
+						guardianPassword={verifiedGuardianPw}
+						profileMessage={form?.profileMessage ?? null}
+						profileError={form?.profileError ?? null}
+						passwordMessage={form?.passwordMessage ?? null}
+						passwordError={form?.passwordError ?? null}
+					/>
+
+					<section
+						class="space-y-4 rounded-lg border p-5 shadow-sm"
+						style="background-color: var(--bg-card); border-color: var(--border-subtle);"
+					>
+						<h2 class="text-base font-bold" style="color: var(--text-primary);">
+							Board &amp; appearance preferences
+						</h2>
+						<BoardPreferencesPanel />
+					</section>
 				{/if}
 			</div>
 

@@ -24,6 +24,7 @@
 
 <section class="grid grid-cols-1 gap-4 lg:grid-cols-[1.35fr_1fr]" aria-label="Activity and workspace stats">
 	<article
+		data-tour="dash-streaks"
 		class="flex flex-col justify-between space-y-3 rounded-lg border p-4 shadow-sm"
 		style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 	>
@@ -113,6 +114,7 @@
 	</article>
 
 	<article
+		data-tour="dash-ratings"
 		class="flex flex-col justify-between space-y-3 rounded-lg border p-4 shadow-sm"
 		style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 	>

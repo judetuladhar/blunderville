@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { actions as dashboardActions } from './+page.server';
 import { actions as rosterActions } from '../roster/+page.server';
 import { authenticateUser } from '$lib/server/auth/provisioning';
+import { importPgn } from '$lib/chess/pgn';
+import { serializeChapterState } from '$lib/chess/chapter';
 import {
 	getCoachClassrooms,
 	getCoachHomeworkSummary,
@@ -15,6 +17,8 @@ import {
 	getStudentHomework,
 	isUserOnline
 } from '$lib/server/dashboard/queries';
+import { cloneClassroomToStudy } from '$lib/server/rooms/notesAndClone';
+import type { ClassroomRow } from '$lib/types/db';
 import { sanitizeHomeworkHref } from '$lib/utils/links';
 
 const MIGRATION_0001 = readFileSync('migrations/0001_initial_schema.sql', 'utf8');
@@ -257,5 +261,105 @@ describe('Dashboard Bento queries, actions, homework links & roster', () => {
 			secondaryLabel: 'Rapid',
 			secondaryRating: 1580
 		});
+	});
+
+	it('blocks deleting live classrooms, deletes ended coach rooms, and removes student history safely', async () => {
+		const { platform, sqlite } = createTestEnv();
+		const coach = (await authenticateUser(platform.env.DB, 'coach_jude', 'blunderville-dev-123'))!;
+		const student = (await authenticateUser(platform.env.DB, 'student_alex', 'blunderville-dev-123'))!;
+
+		// Live room cannot be deleted (409)
+		sqlite.prepare(`UPDATE classrooms SET status = 'live' WHERE id = 'cls_sicilian_basics'`).run();
+		const liveDel = await dashboardActions.deleteClassroom({
+			request: makeFormRequest({ classroomId: 'cls_sicilian_basics' }),
+			locals: { user: coach, sessionId: 's_coach', guest: null },
+			platform
+		} as unknown as Parameters<typeof dashboardActions.deleteClassroom>[0]);
+		expect(liveDel).toMatchObject({ status: 409 });
+
+		// End the room and record student history
+		sqlite.prepare(`UPDATE classrooms SET status = 'ended' WHERE id = 'cls_sicilian_basics'`).run();
+		sqlite
+			.prepare(
+				`INSERT OR IGNORE INTO classroom_participants_history (classroom_id, user_id, role_in_room, first_joined_at, last_joined_at)
+				 VALUES ('cls_sicilian_basics', ?, 'student', '2026-12-22T00:00:00.000Z', '2026-12-22T00:00:00.000Z')`
+			)
+			.run(student.id);
+
+		// Student removes from recent history -> coach classroom stays intact
+		const remHist = await dashboardActions.removeHistory({
+			request: makeFormRequest({ classroomId: 'cls_sicilian_basics' }),
+			locals: { user: student, sessionId: 's_stu', guest: null },
+			platform
+		} as unknown as Parameters<typeof dashboardActions.removeHistory>[0]);
+		expect(remHist).toEqual({ removedHistoryId: 'cls_sicilian_basics' });
+		expect(
+			sqlite.prepare(`SELECT id FROM classrooms WHERE id = 'cls_sicilian_basics'`).get()
+		).toBeDefined();
+
+		// Coach deletes ended classroom
+		const coachDel = await dashboardActions.deleteClassroom({
+			request: makeFormRequest({ classroomId: 'cls_sicilian_basics' }),
+			locals: { user: coach, sessionId: 's_coach', guest: null },
+			platform
+		} as unknown as Parameters<typeof dashboardActions.deleteClassroom>[0]);
+		expect(coachDel).toEqual({ deletedClassroomId: 'cls_sicilian_basics' });
+		expect(
+			sqlite.prepare(`SELECT id FROM classrooms WHERE id = 'cls_sicilian_basics'`).get()
+		).toBeUndefined();
+	});
+
+	it('masks played_only moves when cloning a live classroom and strips coachNotes when ended', async () => {
+		const { platform, sqlite } = createTestEnv();
+		const student = (await authenticateUser(platform.env.DB, 'student_alex', 'blunderville-dev-123'))!;
+
+		const tree = importPgn('1. e4 e5 2. Nf3 Nc6 3. Bb5 *');
+		const e4Id = tree.nodes[tree.rootId].childrenIds[0];
+		const ser = serializeChapterState({ ...tree, activeNodeId: e4Id });
+
+		sqlite
+			.prepare(
+				`UPDATE classroom_chapters SET starting_fen = ?, move_tree_json = ?, active_node_id = ?, coach_notes = 'Secret' WHERE id = 'chap_najdorf_1'`
+			)
+			.run(ser.startingFen, ser.moveTreeJson, e4Id);
+		sqlite
+			.prepare(
+				`UPDATE classrooms SET status = 'live', settings_json = '{"studentMoveVisibility":"played_only"}' WHERE id = 'cls_sicilian_basics'`
+			)
+			.run();
+
+		const liveClassroom = sqlite
+			.prepare(`SELECT * FROM classrooms WHERE id = 'cls_sicilian_basics'`)
+			.get() as unknown as ClassroomRow;
+
+		const { studyId: liveStudyId } = await cloneClassroomToStudy(platform.env.DB, liveClassroom, student.id, 'student');
+		const liveRow = sqlite
+			.prepare(`SELECT chapters_json FROM saved_studies WHERE id = ?`)
+			.get(liveStudyId) as { chapters_json: string };
+		const liveChapters = JSON.parse(liveRow.chapters_json) as Array<{
+			coachNotes?: string;
+			moveTree: { nodes: Record<string, { san?: string }> };
+		}>;
+
+		expect(liveChapters[0].coachNotes).toBeUndefined();
+		const liveSans = Object.values(liveChapters[0].moveTree.nodes).map((n) => n.san).filter(Boolean);
+		expect(liveSans).not.toContain('Bb5');
+
+		sqlite.prepare(`UPDATE classrooms SET status = 'ended' WHERE id = 'cls_sicilian_basics'`).run();
+		const endedClassroom = sqlite
+			.prepare(`SELECT * FROM classrooms WHERE id = 'cls_sicilian_basics'`)
+			.get() as unknown as ClassroomRow;
+
+		const { studyId: endedStudyId } = await cloneClassroomToStudy(platform.env.DB, endedClassroom, student.id, 'student');
+		const endedRow = sqlite
+			.prepare(`SELECT chapters_json FROM saved_studies WHERE id = ?`)
+			.get(endedStudyId) as { chapters_json: string };
+		const endedChapters = JSON.parse(endedRow.chapters_json) as Array<{
+			coachNotes?: string;
+			moveTree: { nodes: Record<string, { san?: string }> };
+		}>;
+		expect(endedChapters[0].coachNotes).toBeUndefined();
+		const endedSans = Object.values(endedChapters[0].moveTree.nodes).map((n) => n.san).filter(Boolean);
+		expect(endedSans).toContain('Bb5');
 	});
 });
