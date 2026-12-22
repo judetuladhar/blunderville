@@ -51,6 +51,8 @@
 		whiteClock,
 		blackClock,
 		readOnly,
+		canMove = true,
+		frozen = false,
 		allowArrows = true,
 		canFreeEdit = false,
 		isCoach,
@@ -78,6 +80,8 @@
 		whiteClock?: string;
 		blackClock?: string;
 		readOnly: boolean;
+		canMove?: boolean;
+		frozen?: boolean;
 		allowArrows?: boolean;
 		canFreeEdit?: boolean;
 		isCoach: boolean;
@@ -99,10 +103,22 @@
 	let pendingPromo = $state<{ from: string; to: string; color: Color } | null>(null);
 
 	let activeFreeEdit = $derived(
-		!roomEnded && ((isCoach && roomSettings.freeEditMode) || (!isCoach && canFreeEdit && studentFreeEditOpen))
+		!roomEnded &&
+			((isCoach && roomSettings.freeEditMode) ||
+				(!isCoach && !frozen && canFreeEdit && studentFreeEditOpen))
 	);
-	let showFreeEditToggle = $derived(!roomEnded && (isCoach || canFreeEdit));
+	let showFreeEditToggle = $derived(!roomEnded && (isCoach || (canFreeEdit && !frozen)));
+	let effectiveReadOnly = $derived(
+		readOnly || roomEnded || (!isCoach && (frozen || (!canMove && !activeFreeEdit)))
+	);
+	let effectiveAllowArrows = $derived(allowArrows && !roomEnded && (isCoach || !frozen));
 	let currentTurn = $derived<Color>(fen.split(' ')[1] === 'b' ? 'b' : 'w');
+
+	$effect(() => {
+		if (frozen || !canFreeEdit) {
+			studentFreeEditOpen = false;
+		}
+	});
 
 	let evalWhitePct = $derived.by(() => {
 		if (!topEvalLine) return null;
@@ -162,8 +178,8 @@
 					{annotations}
 					{engineArrows}
 					{activeGlyph}
-					{readOnly}
-					{allowArrows}
+					readOnly={effectiveReadOnly}
+					allowArrows={effectiveAllowArrows}
 					freeEditMode={activeFreeEdit}
 					{freeEditBrush}
 					onMove={handleMoveAttempt}
@@ -212,6 +228,13 @@
 	</div>
 
 	<PlayerClockBar headers={pgnHeaders} {whiteClock} {blackClock} side="bottom" {orientation} />
+
+	{#if !isCoach && frozen && !roomEnded}
+		<p class="inline-flex items-center gap-1.5 text-xs font-medium" style="color: var(--text-muted);">
+			<span class="h-2 w-2 rounded-full" style="background-color: #d97706;"></span>
+			<span>Board frozen by coach</span>
+		</p>
+	{/if}
 
 	<div
 		data-tour="board-controls"

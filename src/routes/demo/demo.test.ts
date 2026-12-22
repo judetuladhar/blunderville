@@ -47,6 +47,10 @@ describe('demoLesson sandbox domain', () => {
 		const endNode = endTree.nodes[endTree.activeNodeId];
 		expect(endNode?.san).toBe('Nxd7');
 		expect(endNode?.commentLabel).toBe('White to Move and Win');
+		expect(endNode?.comment).toContain('brilliancy');
+		expect(endNode?.comment).not.toContain('queen sacrifice');
+		expect(chapters[0].settings.allowOpeningsDb).toBe(true);
+		expect(chapters[0].settings.allowStudentFreeEdit).toBe(false);
 
 		const playedQb8 = playMoveOnTree(selectNode(chapters[0].moveTree, endNode.id), 'b3', 'b8');
 		expect(playedQb8).not.toBeNull();
@@ -63,6 +67,18 @@ describe('demoLesson sandbox domain', () => {
 		expect(chapters[1].moveTree.nodes[chapters[1].moveTree.rootId]?.commentLabel).toBe(
 			'Wrong-Bishop Fortress'
 		);
+		expect(chapters[1].settings.allowOpeningsDb).toBe(false);
+		expect(chapters[1].settings.allowStudentFreeEdit).toBe(true);
+
+		const ch2Student = computeDemoPermissions('student', chapters[1].settings, false);
+		expect(ch2Student.canFreeEdit).toBe(true);
+		expect(ch2Student.canUseOpeningsDb).toBe(false);
+
+		const ch2Frozen = computeDemoPermissions('student', chapters[1].settings, true);
+		expect(ch2Frozen.frozen).toBe(true);
+		expect(ch2Frozen.canMove).toBe(false);
+		expect(ch2Frozen.canFreeEdit).toBe(false);
+		expect(ch2Frozen.canAnnotate).toBe(false);
 	});
 
 	it('provides Coach Emily and Student Adi demo dashboard fixtures', () => {

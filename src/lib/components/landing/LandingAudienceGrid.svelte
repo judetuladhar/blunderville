@@ -34,27 +34,36 @@
 				</svg>
 				<h3 class="text-lg font-bold" style="color: var(--text-primary);">For coaches</h3>
 				<p class="text-xs leading-relaxed" style="color: var(--text-muted);">
-					Organize multi-chapter lessons with sidelines and private prompts, host a room with a
-					6-character code, and control exactly which tools each student can open.
+					Prep once, teach anywhere. Bring your PGNs and run the class from a single board.
 				</p>
+				<ul class="space-y-1.5 text-xs" style="color: var(--text-primary);">
+					<li class="flex items-center gap-2">
+						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
+						<span>Chapters, sidelines &amp; private notes</span>
+					</li>
+					<li class="flex items-center gap-2">
+						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
+						<span>Grant or freeze student move access</span>
+					</li>
+					<li class="flex items-center gap-2">
+						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
+						<span>Engine &amp; opening explorer on demand</span>
+					</li>
+				</ul>
 			</div>
 
 			<div
-				class="mt-4 flex flex-wrap gap-2 rounded-md border p-2.5 text-[11px] font-medium"
+				class="mt-4 space-y-1.5 rounded-md border p-2.5 text-[11px]"
 				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
 			>
-				<span class="inline-flex items-center gap-1.5">
-					<span class="h-2 w-2 rounded-full" style="background-color: var(--accent-action);"></span>
-					<span>Make moves</span>
-				</span>
-				<span class="inline-flex items-center gap-1.5">
-					<span class="h-2 w-2 rounded-full" style="background-color: #d97706;"></span>
-					<span>See engine eval</span>
-				</span>
-				<span class="inline-flex items-center gap-1.5">
-					<span class="h-2 w-2 rounded-full" style="background-color: var(--accent-action);"></span>
-					<span>Draw arrows</span>
-				</span>
+				<span class="block font-semibold" style="color: var(--text-muted);">Student Access</span>
+				<div class="flex flex-wrap gap-x-3 gap-y-1 font-medium">
+					<span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full" style="background-color: var(--accent-action);"></span>Moves</span>
+					<span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full" style="background-color: var(--accent-action);"></span>Free-Edit</span>
+					<span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full" style="background-color: var(--accent-action);"></span>Annotate</span>
+					<span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #d97706;"></span>Engine</span>
+					<span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full" style="background-color: var(--accent-action);"></span>Database</span>
+				</div>
 			</div>
 		</div>
 
@@ -75,17 +84,30 @@
 				</svg>
 				<h3 class="text-lg font-bold" style="color: var(--text-primary);">For students</h3>
 				<p class="text-xs leading-relaxed" style="color: var(--text-muted);">
-					Join live classrooms with a 6-character code, review coach-assigned homework and PGN
-					collections, and build daily puzzle streaks with earned streak freezes.
+					Join with a code, follow along live and keep practicing between lessons.
 				</p>
-			</div>
-
-			<div
-				class="mt-4 flex items-center justify-between rounded-md border px-3 py-2 text-[11px]"
-				style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
-			>
-				<span class="font-medium" style="color: var(--text-primary);">Daily puzzle &amp; freezes</span>
-				<span class="font-mono font-bold" style="color: var(--accent-brand);">No email needed</span>
+				<ul class="space-y-1.5 text-xs" style="color: var(--text-primary);">
+					<li class="flex items-center gap-2">
+						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
+						<span>Homework &amp; pinned study links</span>
+					</li>
+					<li class="flex items-center gap-2">
+						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
+						<span>Daily puzzles with streak freezes</span>
+					</li>
+					<li class="flex items-center gap-2">
+						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
+						<span>Safe accounts without needing an email</span>
+					</li>
+					<li class="flex items-center gap-2">
+						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
+						<span>Link Chess.com, Lichess &amp; ChessTempo ratings</span>
+					</li>
+					<li class="flex items-center gap-2">
+						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
+						<span>Add friends &amp; practice on the Analysis Board</span>
+					</li>
+				</ul>
 			</div>
 		</div>
 
@@ -107,8 +129,8 @@
 				</svg>
 				<h3 class="text-lg font-bold" style="color: var(--text-primary);">Under the hood</h3>
 				<p class="text-xs leading-relaxed" style="color: var(--text-muted);">
-					For engineers and recruiters: stateful room WebSockets, D1 relational persistence, and
-					strict server-side move-tree filtering before serialization.
+					Live classroom permissions, move-tree masking, the trade-offs behind them, and how the
+					codebase was verified and shipped.
 				</p>
 			</div>
 

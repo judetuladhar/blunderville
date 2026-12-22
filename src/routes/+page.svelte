@@ -24,22 +24,22 @@
 		<LandingHeader />
 
 		<main>
-			<section class="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 py-8 lg:grid-cols-[1.15fr_minmax(0,26rem)] lg:py-12">
-				<div class="space-y-6">
+			<section class="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 py-8 lg:grid-cols-[1.15fr_minmax(0,26rem)] lg:items-start lg:py-12">
+				<div class="space-y-6 lg:pt-6">
 					<div class="space-y-4">
 						<h1
 							class="text-4xl font-bold tracking-tight sm:text-5xl"
 							style="color: var(--text-primary); line-height: 1.08;"
 						>
-							Teach the game live. Keep your prep private.
+							Teach chess live.<br />Keep lines private.
 						</h1>
 						<p
 							class="max-w-xl text-base leading-relaxed sm:text-lg"
 							style="color: var(--text-muted);"
 						>
-							Run lessons from prepared PGNs, sidelines, and private notes while students only see
-							moves as you play them on the board. Coach-controlled engine and opening tools,
-							homework tracking, and student accounts that never need an email.
+							Run lessons from prepared PGNs, while students only see the moves and tools that they
+							need to see. Coach-controlled student view, homework tracking, and account safety for
+							young students.
 						</p>
 					</div>
 
@@ -63,20 +63,9 @@
 							No sign-up needed for the demo.
 						</p>
 					</div>
-
-					<div class="flex flex-wrap gap-2 pt-1 text-xs font-medium">
-						{#each ['Anti-spoiler move masking', '6-character room codes', 'Cloud & browser Stockfish', 'Email-free student accounts'] as chip (chip)}
-							<span
-								class="rounded-md border px-2.5 py-1"
-								style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-muted);"
-							>
-								{chip}
-							</span>
-						{/each}
-					</div>
 				</div>
 
-				<div class="mx-auto w-full max-w-[26rem] lg:mx-0">
+				<div class="mx-auto min-h-[430px] w-full max-w-[26rem] lg:mx-0">
 					<EntryCard {form} />
 				</div>
 			</section>

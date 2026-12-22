@@ -32,7 +32,6 @@
 		applyOperaFinishIfMatched,
 		computeDemoPermissions,
 		createInitialDemoChapters,
-		createInitialDemoSettings,
 		DEMO_PARTICIPANTS,
 		projectDemoTreeForView,
 		type DemoChapter
@@ -44,7 +43,6 @@
 	let chapters = $state<DemoChapter[]>(initialChapters);
 	let activeChapterId = $state(initialChapters[0].id);
 	let viewAs = $state<'coach' | 'student'>('coach');
-	let settings = $state<ClassroomSettings>(createInitialDemoSettings());
 	let globalFreeze = $state(false);
 	let orientation = $state<Color>('w');
 	let studentViewNodeId = $state(initialChapters[0].coachCursorNodeId);
@@ -56,6 +54,7 @@
 	let showTourCallout = $state(false);
 
 	let activeChapter = $derived(chapters.find((c) => c.id === activeChapterId) ?? chapters[0]);
+	let settings = $derived(activeChapter.settings);
 	let perms = $derived(computeDemoPermissions(viewAs, settings, globalFreeze));
 
 	let displayedTree = $derived.by(() => {
@@ -159,11 +158,16 @@
 		updateActiveChapterTree(applyDemoGlyphPatch(activeChapter.moveTree, nodeId, patch), viewAs === 'coach');
 	}
 
+	function updateActiveChapterSettings(patch: Partial<ClassroomSettings>): void {
+		chapters = chapters.map((ch) =>
+			ch.id === activeChapter.id ? { ...ch, settings: { ...ch.settings, ...patch } } : ch
+		);
+	}
+
 	function resetDemo(): void {
 		const fresh = createInitialDemoChapters();
 		chapters = fresh;
 		activeChapterId = fresh[0].id;
-		settings = createInitialDemoSettings();
 		globalFreeze = false;
 		orientation = 'w';
 		studentViewNodeId = fresh[0].coachCursorNodeId;
@@ -293,7 +297,9 @@
 				lastMoveUci={activeNode.uci}
 				pgnHeaders={displayedTree.headers}
 				readOnly={viewAs === 'student' && !perms.canMove && !perms.canFreeEdit}
-				allowArrows={viewAs === 'coach' || perms.canAnnotate}
+				canMove={perms.canMove}
+				frozen={perms.frozen}
+				allowArrows={viewAs === 'coach' || (perms.canAnnotate && !perms.frozen)}
 				canFreeEdit={perms.canFreeEdit}
 				isCoach={viewAs === 'coach'}
 				roomEnded={false}
@@ -306,7 +312,7 @@
 				onPlayMove={handlePlayMove}
 				onAnnotationsChange={handleAnnotationsChange}
 				onFreeEditFen={handleFreeEditFen}
-				onUpdateSettings={(patch) => (settings = { ...settings, ...patch })}
+				onUpdateSettings={updateActiveChapterSettings}
 			/>
 
 			<ClassroomRightSidebar

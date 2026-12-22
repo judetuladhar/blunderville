@@ -295,7 +295,8 @@
 				activeGlyph={showBoardBadges ? (activeNode.glyph ?? null) : null}
 				lastMoveUci={activeNode.uci}
 				readOnly={roomEnded || (!isCoach && !perms.canMove && !perms.canFreeEdit)}
-				allowArrows={!roomEnded && (isCoach || perms.canAnnotate)}
+				canMove={perms.canMove} frozen={perms.frozen}
+				allowArrows={!roomEnded && (isCoach || (perms.canAnnotate && !perms.frozen))}
 				canFreeEdit={perms.canFreeEdit}
 				{isCoach}
 				{roomEnded}

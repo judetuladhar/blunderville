@@ -15,7 +15,7 @@
 
 	const TOGGLES: Array<[keyof ClassroomSettings, string]> = [
 		['allowStudentMoves', 'Movement'],
-		['allowStudentFreeEdit', 'Free Movement'],
+		['allowStudentFreeEdit', 'Free-Edit'],
 		['allowStudentNotations', 'Annotation'],
 		['allowEngineEval', 'Engine'],
 		['allowOpeningsDb', 'Database']
