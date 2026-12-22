@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { Copy } from '@lucide/svelte';
+	import { Copy, Download } from '@lucide/svelte';
 	import type { EvalResponse } from '$lib/chess/evalClient';
 	import { isValidBoardFen } from '$lib/chess/fen';
+	import { exportLessonMarkdownFile, exportPgnFile } from '$lib/chess/lessonExport';
 	import { createMoveTree } from '$lib/chess/moveTree';
 	import { exportPgn, importPgn } from '$lib/chess/pgn';
 	import type {
@@ -174,6 +175,28 @@
 								style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
 							>
 								<Copy class="h-3 w-3" aria-hidden="true" /><span>PGN</span>
+							</button>
+							<button
+								type="button"
+								onclick={() => exportPgnFile(tree, 'blunderville-analysis')}
+								class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] cursor-pointer"
+								style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+							>
+								<Download class="h-3 w-3" aria-hidden="true" /><span>.pgn</span>
+							</button>
+							<button
+								type="button"
+								onclick={() =>
+									exportLessonMarkdownFile({
+										title: tree.headers?.event || 'Blunderville Analysis',
+										chapters: [{ title: tree.headers?.chapterName || 'Analysis Board', moveTree: tree }],
+										includeCoachNotes: false,
+										filenameBase: 'blunderville-analysis'
+									})}
+								class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] cursor-pointer"
+								style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+							>
+								<Download class="h-3 w-3" aria-hidden="true" /><span>.md</span>
 							</button>
 						</div>
 					</div>

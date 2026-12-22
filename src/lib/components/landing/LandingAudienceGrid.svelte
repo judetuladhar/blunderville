@@ -1,21 +1,8 @@
 <script lang="ts">
-	import { Check, Copy } from '@lucide/svelte';
-	import { CONTACT_EMAIL } from '$lib/config/site';
-
-	let copied = $state(false);
-
-	async function copyEmail(): Promise<void> {
-		try {
-			await navigator.clipboard.writeText(CONTACT_EMAIL);
-			copied = true;
-			setTimeout(() => (copied = false), 1800);
-		} catch {
-			copied = false;
-		}
-	}
+	import { Check } from '@lucide/svelte';
 </script>
 
-<section id="for-coaches" class="mx-auto w-full max-w-6xl space-y-8 pb-12 pt-4">
+<section id="for-coaches" class="mx-auto w-full max-w-6xl pb-6 pt-4">
 	<div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
 		<div
 			class="bv-card-lift flex flex-col justify-between rounded-lg border p-5 shadow-sm"
@@ -47,7 +34,7 @@
 					</li>
 					<li class="flex items-center gap-2">
 						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
-						<span>Engine &amp; opening explorer on demand</span>
+						<span>Assign &amp; track homework across students</span>
 					</li>
 				</ul>
 			</div>
@@ -58,10 +45,9 @@
 			>
 				<span class="block font-semibold" style="color: var(--text-muted);">Student Access</span>
 				<div class="flex flex-wrap gap-x-3 gap-y-1 font-medium">
-					<span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full" style="background-color: var(--accent-action);"></span>Moves</span>
 					<span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full" style="background-color: var(--accent-action);"></span>Free-Edit</span>
 					<span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full" style="background-color: var(--accent-action);"></span>Annotate</span>
-					<span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full" style="background-color: #d97706;"></span>Engine</span>
+					<span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full" style="background-color: var(--accent-action);"></span>Engine</span>
 					<span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full" style="background-color: var(--accent-action);"></span>Database</span>
 				</div>
 			</div>
@@ -152,65 +138,4 @@
 			</div>
 		</div>
 	</div>
-
-	<footer
-		id="contact"
-		class="flex flex-wrap items-center justify-between gap-4 rounded-lg border px-5 py-4 text-xs shadow-sm"
-		style="background-color: var(--bg-card); border-color: var(--border-subtle);"
-	>
-		<div class="space-y-0.5">
-			<p class="text-sm font-bold" style="color: var(--text-primary);">
-				Questions, coaching onboarding, or feedback
-			</p>
-			<p style="color: var(--text-muted);">
-				Reach out directly or browse common questions and privacy details.
-			</p>
-		</div>
-
-		<div class="flex flex-wrap items-center gap-2">
-			<a
-				href={`mailto:${CONTACT_EMAIL}`}
-				class="bv-btn rounded-md border px-2.5 py-1.5 font-medium"
-				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
-			>
-				{CONTACT_EMAIL}
-			</a>
-			<button
-				type="button"
-				onclick={copyEmail}
-				class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 font-medium cursor-pointer"
-				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
-			>
-				{#if copied}
-					<Check class="h-3.5 w-3.5" style="color: var(--accent-action);" aria-hidden="true" />
-					<span>Copied</span>
-				{:else}
-					<Copy class="h-3.5 w-3.5" aria-hidden="true" />
-					<span>Copy</span>
-				{/if}
-			</button>
-			<a
-				href="/qa"
-				class="bv-btn rounded-md border px-2.5 py-1.5 font-semibold"
-				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
-			>
-				Q&amp;A
-			</a>
-			<a
-				href="/about"
-				class="bv-btn rounded-md border px-2.5 py-1.5 font-medium"
-				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);"
-			>
-				About
-			</a>
-			<a
-				href="/privacy"
-				class="bv-btn rounded-md border px-2.5 py-1.5 font-medium"
-				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);"
-			>
-				Privacy
-			</a>
-			<span class="pl-1 font-medium" style="color: var(--text-muted);">blunderville</span>
-		</div>
-	</footer>
 </section>

@@ -1,18 +1,28 @@
 <script lang="ts">
 	import { ChevronDown, ChevronRight, Download, NotebookPen } from '@lucide/svelte';
+	import { exportLessonMarkdownFile, exportPgnFile } from '$lib/chess/lessonExport';
+	import type { MoveTreeState } from '$lib/chess/types';
 
 	let {
 		classroomId,
 		actorId,
 		joinCode,
 		initialNote,
-		isAuthenticated
+		isAuthenticated,
+		moveTree,
+		coachNotes = '',
+		canExportPgn = false,
+		includeCoachNotes = false
 	}: {
 		classroomId: string;
 		actorId: string;
 		joinCode: string;
 		initialNote: string;
 		isAuthenticated: boolean;
+		moveTree?: MoveTreeState;
+		coachNotes?: string;
+		canExportPgn?: boolean;
+		includeCoachNotes?: boolean;
 	} = $props();
 
 	let expanded = $state(true);
@@ -69,13 +79,30 @@
 	}
 
 	function exportMarkdown(): void {
+		const slug = (joinCode || classroomId || 'lesson').toLowerCase();
+		if (moveTree && canExportPgn) {
+			exportLessonMarkdownFile({
+				title: moveTree.headers?.event || `Blunderville Lesson ${joinCode || ''}`.trim(),
+				chapters: [{ title: moveTree.headers?.chapterName || 'Lesson Board', moveTree, coachNotes }],
+				lessonNotes: content,
+				includeCoachNotes,
+				filenameBase: `${slug}-lesson-bundle`
+			});
+			return;
+		}
 		const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
 		const url = URL.createObjectURL(blob);
 		const anchor = document.createElement('a');
 		anchor.href = url;
-		anchor.download = `${joinCode.toLowerCase()}-lesson-notes.md`;
+		anchor.download = `${slug}-lesson-notes.md`;
 		anchor.click();
 		URL.revokeObjectURL(url);
+	}
+
+	function handleExportPgn(): void {
+		if (!moveTree || !canExportPgn) return;
+		const slug = (joinCode || classroomId || 'lesson').toLowerCase();
+		exportPgnFile(moveTree, slug);
 	}
 </script>
 
@@ -108,10 +135,22 @@
 					{/if}
 				</span>
 			{/if}
+			{#if moveTree && canExportPgn}
+				<button
+					type="button"
+					onclick={handleExportPgn}
+					aria-label="Export PGN"
+					class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium cursor-pointer"
+					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+				>
+					<Download class="h-3 w-3" aria-hidden="true" />
+					<span>PGN</span>
+				</button>
+			{/if}
 			<button
 				type="button"
 				onclick={exportMarkdown}
-				aria-label="Export notes as Markdown"
+				aria-label="Export lesson bundle as Markdown"
 				class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium cursor-pointer"
 				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
 			>

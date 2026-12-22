@@ -2,7 +2,7 @@
 	import StaticMiniBoard from '$lib/components/landing/StaticMiniBoard.svelte';
 	import type { BoardArrow } from '$lib/chess/types';
 
-	const QB3_FEN = 'rnbqk2r/ppp2ppp/5n2/4p3/2B5/1Q6/PPPP1PPP/RNB1K2R b KQkq - 3 7';
+	const QB3_FEN = 'rn1qkb1r/ppp2ppp/5n2/4p3/2B1P3/1Q6/PPP2PPP/RNB1K2R b KQkq - 3 7';
 	const QB3_LAST_MOVE = { from: 'f3', to: 'b3' };
 	const COACH_ARROWS: BoardArrow[] = [
 		{ from: 'b3', to: 'b7', color: 'red' },
@@ -11,11 +11,11 @@
 </script>
 
 <section id="two-views" class="mx-auto w-full max-w-6xl py-10">
-	<div class="max-w-2xl space-y-2">
-		<h2 class="text-2xl font-bold tracking-tight" style="color: var(--text-primary);">
+	<div class="mx-auto max-w-xl space-y-2 text-center">
+		<h2 class="text-balance text-2xl font-bold tracking-tight" style="color: var(--text-primary);">
 			One lesson. Two views.
 		</h2>
-		<p class="text-sm leading-relaxed" style="color: var(--text-muted);">
+		<p class="text-balance text-sm leading-relaxed" style="color: var(--text-muted);">
 			Students only receive the moves you have actually reached, never the answers waiting further
 			down the tree.
 		</p>

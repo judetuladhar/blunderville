@@ -1,6 +1,7 @@
 <script lang="ts">
 	import EntryCard, { type EntryFormState } from '$lib/components/landing/EntryCard.svelte';
 	import LandingAudienceGrid from '$lib/components/landing/LandingAudienceGrid.svelte';
+	import LandingFooter from '$lib/components/landing/LandingFooter.svelte';
 	import LandingHeader from '$lib/components/landing/LandingHeader.svelte';
 	import LandingTwoViewsSection from '$lib/components/landing/LandingTwoViewsSection.svelte';
 
@@ -72,6 +73,7 @@
 
 			<LandingTwoViewsSection />
 			<LandingAudienceGrid />
+			<LandingFooter />
 		</main>
 	</div>
 </div>

@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Copy } from '@lucide/svelte';
+	import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Copy, Download } from '@lucide/svelte';
 	import { isValidBoardFen } from '$lib/chess/fen';
+	import { exportLessonMarkdownFile, exportPgnFile } from '$lib/chess/lessonExport';
 	import { createMoveTree, getActiveNode } from '$lib/chess/moveTree';
 	import { exportPgn, importPgn } from '$lib/chess/pgn';
 	import type { EvalGlyph, MoveGlyph, MoveTreeState, NicheGlyph } from '$lib/chess/types';
@@ -148,9 +149,22 @@
 	<div class="space-y-2 border-t pt-3" style="border-color: var(--border-subtle);">
 		<div class="flex items-center justify-between gap-2">
 			<span class="text-xs font-semibold uppercase tracking-wide" style="color: var(--text-muted);">FEN / PGN</span>
-			<div class="flex gap-1.5">
+			<div class="flex flex-wrap gap-1.5">
 				<button type="button" onclick={() => copyText(activeNode.fen, 'FEN')} class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"><Copy class="h-3 w-3" aria-hidden="true" /><span>FEN</span></button>
 				<button type="button" onclick={() => copyText(exportPgn(tree), 'PGN')} class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"><Copy class="h-3 w-3" aria-hidden="true" /><span>PGN</span></button>
+				<button type="button" onclick={() => exportPgnFile(tree, 'blunderville-prep')} class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"><Download class="h-3 w-3" aria-hidden="true" /><span>.pgn</span></button>
+				<button
+					type="button"
+					onclick={() =>
+						exportLessonMarkdownFile({
+							title: tree.headers?.event || 'Blunderville Prep Chapter',
+							chapters: [{ title: tree.headers?.chapterName || 'Prep Chapter', moveTree: tree, coachNotes }],
+							includeCoachNotes: true,
+							filenameBase: 'blunderville-prep'
+						})}
+					class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] cursor-pointer"
+					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+				><Download class="h-3 w-3" aria-hidden="true" /><span>.md</span></button>
 			</div>
 		</div>
 		<textarea

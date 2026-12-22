@@ -11,6 +11,7 @@
 	import { getGlyphMeta } from '$lib/chess/glyphs';
 	import { getLegalDestinations } from '$lib/chess/moveTree';
 	import { getPieceSvg } from '$lib/chess/pieces';
+	import { classifyMoveSound, playMoveSound } from '$lib/chess/soundEffects';
 	import {
 		EMPTY_ANNOTATIONS,
 		type ArrowColor,
@@ -104,6 +105,10 @@
 		selectedSquare = null;
 		arrowStart = null;
 		arrowHover = null;
+		if (prevFen !== null && prevFen !== currFen && !freeEditMode && currLastMove && preferences.soundEnabled) {
+			const soundKind = classifyMoveSound(prevFen, currFen, currLastMove);
+			if (soundKind) playMoveSound(soundKind);
+		}
 		if (preferences.moveAnimation === 'glide' && !freeEditMode && currLastMove) {
 			const moveKey = `${currLastMove.from}${currLastMove.to}`;
 			if (skipNextGlideKey === moveKey) {

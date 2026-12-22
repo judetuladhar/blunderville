@@ -42,6 +42,8 @@ import {
 	stepToStart
 } from './moveTree';
 import { exportPgn, formatClockDisplay, formatTimeControl, importPgn } from './pgn';
+import { buildLessonMarkdownBundle } from './lessonExport';
+import { classifyMoveSound } from './soundEffects';
 import { EMPTY_ANNOTATIONS } from './types';
 
 describe('Chess Domain Engine (moveTree, pgn, fen, boardGeometry)', () => {
@@ -453,5 +455,74 @@ describe('Milestone 2.2.1: Rich NAGs, Labeled Comments & Advanced Free-Edit FEN'
 		expect(exported).toContain('[%timestamp 14]');
 		expect(exported).toContain('[%cal Rg8f6,Ye7e5]');
 		expect(exported).toContain('[%csl Gf6]');
+	});
+
+	it('classifies move, capture, en passant, castle, and check sounds while ignoring board resets', () => {
+		expect(
+			classifyMoveSound(
+				'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+				'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',
+				{ from: 'e2', to: 'e4' }
+			)
+		).toBe('move');
+
+		expect(
+			classifyMoveSound(
+				'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',
+				'rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2',
+				{ from: 'e4', to: 'd5' }
+			)
+		).toBe('capture');
+
+		expect(
+			classifyMoveSound(
+				'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4',
+				'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 5 4',
+				{ from: 'e1', to: 'g1' }
+			)
+		).toBe('castle');
+
+		expect(
+			classifyMoveSound(
+				'rnbqkbnr/ppppp2p/5p2/6p1/4P3/3P4/PPP2PPP/RNBQKBNR w KQkq - 0 3',
+				'rnbqkbnr/ppppp2p/5p2/6pQ/4P3/3P4/PPP2PPP/RNB1KBNR b KQkq - 1 3',
+				{ from: 'd1', to: 'h5' }
+			)
+		).toBe('check');
+
+		// Full board reset / chapter jump (>4 changed squares) must stay silent
+		expect(
+			classifyMoveSound(
+				'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+				'7k/8/8/8/8/8/7P/5B1K w - - 0 1',
+				{ from: 'e2', to: 'e4' }
+			)
+		).toBeNull();
+	});
+
+	it('builds Markdown lesson bundles with PGN and conditional Coach Notes', () => {
+		const tree = importPgn('1. e4 e5 2. Nf3 {[Developing] Controls the center} *');
+		const studentMd = buildLessonMarkdownBundle({
+			title: 'Italian Intro',
+			chapters: [{ title: 'Chapter 1', moveTree: tree, coachNotes: 'Secret coach prompt' }],
+			lessonNotes: 'Remember to develop knights first.',
+			includeCoachNotes: false,
+			exportedDate: '2026-12-22'
+		});
+		expect(studentMd).toContain('# Italian Intro');
+		expect(studentMd).toContain('## Lesson Notes');
+		expect(studentMd).toContain('### Key Annotations');
+		expect(studentMd).toContain('[Developing] Controls the center');
+		expect(studentMd).toContain('```pgn');
+		expect(studentMd).not.toContain('Secret coach prompt');
+
+		const coachMd = buildLessonMarkdownBundle({
+			title: 'Italian Intro',
+			chapters: [{ title: 'Chapter 1', moveTree: tree, coachNotes: 'Secret coach prompt' }],
+			includeCoachNotes: true,
+			exportedDate: '2026-12-22'
+		});
+		expect(coachMd).toContain('### Coach Notes');
+		expect(coachMd).toContain('Secret coach prompt');
 	});
 });

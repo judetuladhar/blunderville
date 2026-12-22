@@ -251,4 +251,24 @@
 			</div>
 		</div>
 	</div>
+
+	<div class="space-y-1.5">
+		<span class="block text-[11px] font-bold uppercase tracking-wide" style="color: var(--text-muted);">
+			Board Sounds
+		</span>
+		<div class="grid grid-cols-2 gap-1 rounded-md border p-0.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
+			{#each [[true, 'On'], [false, 'Muted']] as [val, label] (String(val))}
+				<button
+					type="button"
+					onclick={() => preferences.setSoundEnabled(val as boolean)}
+					class="rounded-md px-2 py-1 font-semibold cursor-pointer"
+					style={preferences.soundEnabled === val
+						? 'background-color: var(--bg-card); color: var(--text-primary); box-shadow: 0 1px 2px rgba(0,0,0,0.08);'
+						: 'color: var(--text-muted);'}
+				>
+					{label}
+				</button>
+			{/each}
+		</div>
+	</div>
 </div>
