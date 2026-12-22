@@ -53,6 +53,7 @@ export interface ThemePrefs {
 	bgColor?: string;
 	bgTexture?: BgTextureId;
 	boardSize?: number;
+	soundEnabled?: boolean;
 }
 
 export const DEFAULT_THEME_PREFS: ThemePrefs = {

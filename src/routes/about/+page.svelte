@@ -137,10 +137,6 @@
 					Blunderville with their preferred voice or video call (Zoom, Meet, or Discord).
 				</li>
 				<li>
-					Move sound effects (capture, check, castle) and automated PGN/Markdown lesson note export
-					bundles are planned for upcoming polish releases.
-				</li>
-				<li>
 					Feedback is welcome anytime at
 					<a href={`mailto:${CONTACT_EMAIL}`} class="underline" style="color: var(--accent-brand);">
 						{CONTACT_EMAIL}

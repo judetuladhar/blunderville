@@ -26,6 +26,7 @@ export interface UserBoardPreferences {
 	bgColor: string;
 	bgTexture: BgTextureId;
 	boardSize: number;
+	soundEnabled: boolean;
 }
 
 const DEFAULTS: UserBoardPreferences = {
@@ -39,7 +40,8 @@ const DEFAULTS: UserBoardPreferences = {
 	bgMood: 'warm',
 	bgColor: '',
 	bgTexture: 'paper',
-	boardSize: DEFAULT_BOARD_SIZE
+	boardSize: DEFAULT_BOARD_SIZE,
+	soundEnabled: true
 };
 
 function sanitizeHex(raw: unknown): string {
@@ -66,7 +68,8 @@ function sanitizePrefs(raw: Partial<ThemePrefs> | null | undefined): UserBoardPr
 			raw?.bgTexture === 'clean' || raw?.bgTexture === 'wood' || raw?.bgTexture === 'marble'
 				? raw.bgTexture
 				: 'paper',
-		boardSize: clampBoardSize(raw?.boardSize)
+		boardSize: clampBoardSize(raw?.boardSize),
+		soundEnabled: raw?.soundEnabled === false ? false : true
 	};
 }
 
@@ -112,6 +115,7 @@ class PreferencesStore {
 	bgColor = $state<string>(DEFAULTS.bgColor);
 	bgTexture = $state<BgTextureId>(DEFAULTS.bgTexture);
 	boardSize = $state<number>(DEFAULTS.boardSize);
+	soundEnabled = $state<boolean>(DEFAULTS.soundEnabled);
 
 	#authenticated = false;
 	#saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -139,9 +143,14 @@ class PreferencesStore {
 			bgMood: patch.bgMood ?? this.bgMood,
 			bgColor: patch.bgColor ?? this.bgColor,
 			bgTexture: patch.bgTexture ?? this.bgTexture,
-			boardSize: patch.boardSize ?? this.boardSize
+			boardSize: patch.boardSize ?? this.boardSize,
+			soundEnabled: patch.soundEnabled ?? this.soundEnabled
 		});
 		this.#apply(next, true);
+	}
+
+	setSoundEnabled(enabled: boolean): void {
+		this.update({ soundEnabled: enabled });
 	}
 
 	#apply(next: UserBoardPreferences, persist: boolean): void {
@@ -156,6 +165,7 @@ class PreferencesStore {
 		this.bgColor = next.bgColor;
 		this.bgTexture = next.bgTexture;
 		this.boardSize = next.boardSize;
+		this.soundEnabled = next.soundEnabled;
 		applyDomAttributes(next);
 
 		if (typeof window !== 'undefined') {

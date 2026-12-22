@@ -227,5 +227,15 @@
 		{/if}
 	</div>
 
-	<LessonNotepad {classroomId} {actorId} {joinCode} {initialNote} {isAuthenticated} />
+	<LessonNotepad
+		{classroomId}
+		{actorId}
+		{joinCode}
+		{initialNote}
+		{isAuthenticated}
+		{moveTree}
+		{coachNotes}
+		canExportPgn={permissions.isCoach || permissions.moveVisibility !== 'hidden'}
+		includeCoachNotes={permissions.isCoach}
+	/>
 </aside>
