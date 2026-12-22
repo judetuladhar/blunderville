@@ -71,7 +71,7 @@
 			type="button"
 			aria-label="Close collections modal"
 			onclick={onClose}
-			class="fixed inset-0 bg-black/50 cursor-default"
+			class="bv-backdrop-in fixed inset-0 bg-black/50 cursor-default"
 		></button>
 		<div
 			role="dialog"
@@ -79,7 +79,7 @@
 			aria-label="Import from Collections"
 			tabindex="-1"
 			onkeydown={(e) => e.key === 'Escape' && onClose()}
-			class="relative z-10 flex max-h-[80vh] w-full max-w-lg flex-col rounded-lg border p-4 shadow-xl"
+			class="bv-modal-in relative z-10 flex max-h-[80vh] w-full max-w-lg flex-col rounded-lg border p-4 shadow-xl"
 			style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 		>
 			<div class="flex items-center justify-between border-b pb-3" style="border-color: var(--border-subtle);">

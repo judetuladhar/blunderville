@@ -214,7 +214,7 @@
 			{:else}
 				<div class="space-y-3">
 					{#each visibleStudies as study (study.id)}
-						<article class="space-y-2.5 rounded-md border p-3.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
+						<article class="bv-card-lift space-y-2.5 rounded-md border p-3.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
 							<div class="flex flex-wrap items-center justify-between gap-2">
 								<div>
 									<a href={`/analysis?study=${encodeURIComponent(study.id)}`} class="text-sm font-bold hover:underline" style="color: var(--text-primary);">

@@ -46,13 +46,6 @@ const DASHBOARD_STEPS: TourStep[] = [
 
 const ANALYSIS_STEPS: TourStep[] = [
 	{
-		id: 'analysis-library',
-		selector: '[data-tour="analysis-library"]',
-		title: 'Saved PGNs & Collections',
-		body: 'Create new analysis boards, organize saved studies into collections, and import or export PGNs in one click.',
-		placement: 'right'
-	},
-	{
 		id: 'board-canvas',
 		selector: '[data-tour="board-canvas"]',
 		title: 'Interactive Chessboard',

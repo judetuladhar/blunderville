@@ -61,7 +61,7 @@
 		<div
 			role="dialog"
 			aria-label="Student access permissions"
-			class="absolute bottom-full right-0 z-40 mb-2 w-64 rounded-lg border p-3 shadow-xl"
+			class="bv-popover-in absolute bottom-full right-0 z-40 mb-2 w-64 rounded-lg border p-3 shadow-xl"
 			style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 		>
 			<div class="mb-2 flex items-center justify-between">

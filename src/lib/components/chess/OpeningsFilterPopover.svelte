@@ -59,7 +59,7 @@
 		<div
 			role="dialog"
 			aria-label="Opening explorer filters"
-			class="absolute right-0 top-full z-40 mt-2 w-72 space-y-3 rounded-lg border p-3 text-xs shadow-xl"
+			class="bv-popover-in absolute right-0 top-full z-40 mt-2 w-72 space-y-3 rounded-lg border p-3 text-xs shadow-xl"
 			style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 		>
 			{#if filters.db === 'lichess'}

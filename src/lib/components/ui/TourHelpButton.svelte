@@ -75,7 +75,7 @@
 		<div
 			role="dialog"
 			aria-label="Help menu"
-			class="absolute right-0 top-full z-50 mt-2 w-72 rounded-lg border p-2.5 shadow-xl"
+			class="bv-popover-in absolute right-0 top-full z-50 mt-2 w-72 rounded-lg border p-2.5 shadow-xl"
 			style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
 		>
 			<div class="space-y-1">

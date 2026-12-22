@@ -49,7 +49,7 @@
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="qr-modal-title"
-		class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+		class="bv-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
 		onclick={(e) => {
 			if (e.target === e.currentTarget) onClose();
 		}}
@@ -59,7 +59,7 @@
 		tabindex="-1"
 	>
 		<div
-			class="w-full max-w-sm space-y-4 rounded-lg border p-5 shadow-lg"
+			class="bv-modal-in w-full max-w-sm space-y-4 rounded-lg border p-5 shadow-lg"
 			style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 		>
 			<div class="flex items-center justify-between gap-2 border-b pb-3" style="border-color: var(--border-subtle);">

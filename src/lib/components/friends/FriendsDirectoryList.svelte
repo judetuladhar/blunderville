@@ -65,7 +65,7 @@
 		<ul class="space-y-2">
 			{#each entries as entry (entry.id)}
 				<li
-					class="flex flex-wrap items-center justify-between gap-3 rounded-md border px-4 py-3 text-xs"
+					class="bv-card-lift flex flex-wrap items-center justify-between gap-3 rounded-md border px-4 py-3 text-xs"
 					style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
 				>
 					<div class="flex min-w-0 items-center gap-3">
