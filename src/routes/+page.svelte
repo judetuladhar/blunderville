@@ -25,14 +25,14 @@
 		<LandingHeader />
 
 		<main>
-			<section class="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 py-8 lg:grid-cols-[1.15fr_minmax(0,26rem)] lg:items-start lg:py-12">
+			<section class="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 py-6 lg:grid-cols-[1.15fr_minmax(0,26rem)] lg:items-start lg:pt-8 lg:pb-4">
 				<div class="space-y-6 lg:pt-6">
 					<div class="space-y-4">
 						<h1
 							class="text-4xl font-bold tracking-tight sm:text-5xl"
 							style="color: var(--text-primary); line-height: 1.08;"
 						>
-							Teach chess live.<br />Keep lines private.
+							Teach chess live.<br /><span style="color: var(--accent-brand);">Keep lines private.</span>
 						</h1>
 						<p
 							class="max-w-xl text-base leading-relaxed sm:text-lg"

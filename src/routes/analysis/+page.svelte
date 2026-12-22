@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { FolderOpen } from '@lucide/svelte';
 	import type { EvalResponse } from '$lib/chess/evalClient';
 	import { isValidBoardFen } from '$lib/chess/fen';
+	import { exportLessonMarkdownFile, exportPgnFile } from '$lib/chess/lessonExport';
 	import {
 		createMoveTree,
 		deleteNodeBranch,
@@ -23,17 +23,21 @@
 		stepToEnd,
 		stepToStart
 	} from '$lib/chess/moveTree';
+	import { importPgn } from '$lib/chess/pgn';
 	import {
 		buildScratchpadChapter,
 		createStudyApi,
 		deriveDefaultPgnTitle,
 		downloadStudyAsPgn,
+		fetchStudyApi,
 		handleAnalysisShortcut,
 		saveStudyApi,
-		toStudySummary
+		toStudySummary,
+		upsertRecentStudyApi
 	} from '$lib/chess/studyClient';
 	import {
 		EMPTY_ANNOTATIONS,
+		STARTING_FEN,
 		type Color,
 		type EngineArrow,
 		type MoveTreeState,
@@ -41,11 +45,9 @@
 	} from '$lib/chess/types';
 	import AnalysisBoardColumn from '$lib/components/analysis/AnalysisBoardColumn.svelte';
 	import AnalysisRightSidebar from '$lib/components/analysis/AnalysisRightSidebar.svelte';
+	import AnalysisTopBar from '$lib/components/analysis/AnalysisTopBar.svelte';
 	import PageShellHeader from '$lib/components/layout/PageShellHeader.svelte';
-	import type {
-		SavedStudyDetail,
-		SavedStudySummary
-	} from '$lib/types/studies';
+	import type { SavedStudyDetail, SavedStudySummary } from '$lib/types/studies';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -66,7 +68,6 @@
 	let evalFen = $state('');
 	let showEvalArrows = $state(true);
 	let initializedUser = $state('');
-	let showEntryPrompt = $state(false);
 	let recentId = $state<string | null>(null);
 	let recentTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -74,15 +75,13 @@
 		if (initializedUser !== data.user.id) {
 			initializedUser = data.user.id;
 			studies = data.studies;
-			activeStudy = data.initialStudy;
-			activeChapterId = data.initialStudy?.chapters[0]?.id ?? '';
+			const wantsNew = page.url.searchParams.get('new') === '1';
+			activeStudy = wantsNew ? null : data.initialStudy;
+			activeChapterId = activeStudy?.chapters[0]?.id ?? '';
 			isDirty = false;
 			const paramFen = page.url.searchParams.get('fen');
-			if (data.initialStudy === null && paramFen && isValidBoardFen(paramFen)) {
+			if (activeStudy === null && paramFen && isValidBoardFen(paramFen)) {
 				scratchpadTree = createMoveTree(paramFen);
-				showEntryPrompt = false;
-			} else {
-				showEntryPrompt = data.initialStudy === null;
 			}
 		}
 	});
@@ -109,36 +108,17 @@
 		if (Object.keys(nextTree.nodes).length <= 1) return;
 		if (recentTimer) clearTimeout(recentTimer);
 		recentTimer = setTimeout(() => {
-			const title = nextTree.headers?.white && nextTree.headers?.black
-				? `${nextTree.headers.white} vs ${nextTree.headers.black}`
-				: deriveDefaultPgnTitle(nextTree);
-			void fetch('/api/studies/recent', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					id: recentId,
-					title,
-					chapters: [buildScratchpadChapter(nextTree)]
-				})
-			})
-				.then(async (res) => {
-					if (!res.ok) return;
-					const payload = (await res.json()) as { study?: SavedStudyDetail };
-					if (payload.study) {
-						recentId = payload.study.id;
-						const summary = toStudySummary(payload.study);
-						const exists = studies.some((s) => s.id === summary.id);
-						studies = exists
-							? studies.map((s) => (s.id === summary.id ? summary : s))
-							: [summary, ...studies];
-					}
-				})
-				.catch(() => undefined);
+			void upsertRecentStudyApi(recentId, nextTree).then((saved) => {
+				if (!saved) return;
+				recentId = saved.id;
+				const summary = toStudySummary(saved);
+				const exists = studies.some((s) => s.id === summary.id);
+				studies = exists ? studies.map((s) => (s.id === summary.id ? summary : s)) : [summary, ...studies];
+			});
 		}, 900);
 	}
 
 	function updateCurrentTree(next: MoveTreeState, markDirty = true): void {
-		showEntryPrompt = false;
 		if (markDirty && next.headers?.orientation) {
 			orientation = next.headers.orientation === 'black' ? 'b' : 'w';
 		}
@@ -157,6 +137,43 @@
 			isDirty = true;
 			saveMessage = '';
 		}
+	}
+
+	async function loadStudyById(id: string): Promise<void> {
+		errorMessage = null;
+		const res = await fetchStudyApi(id);
+		if (res.error || !res.study) {
+			errorMessage = res.error ?? 'Could not load study.';
+			return;
+		}
+		activeStudy = res.study;
+		activeChapterId = res.study.chapters[0]?.id ?? '';
+		isDirty = false;
+		saveMessage = '';
+	}
+
+	function resetToNewBoard(): void {
+		activeStudy = null;
+		activeChapterId = '';
+		recentId = null;
+		scratchpadTree = createMoveTree(STARTING_FEN);
+		isDirty = false;
+		saveMessage = '';
+		errorMessage = null;
+	}
+
+	function loadPositionInput(raw: string): void {
+		errorMessage = null;
+		if (isValidBoardFen(raw)) {
+			updateCurrentTree(createMoveTree(raw));
+			return;
+		}
+		const tree = importPgn(raw);
+		if (Object.keys(tree.nodes).length <= 1 && !tree.headers?.event && !tree.headers?.white) {
+			errorMessage = 'Could not parse FEN or PGN input.';
+			return;
+		}
+		updateCurrentTree(tree);
 	}
 
 	async function saveActiveStudy(): Promise<void> {
@@ -216,64 +233,50 @@
 />
 
 <div class="min-h-screen px-4 py-5 sm:px-6">
-	<PageShellHeader title="Analysis & Studies" subtitle="Saved studies, folders, cloud engine, and masters database" />
+	<PageShellHeader title="Analysis &amp; Studies" subtitle="Saved studies, folders, cloud engine, and masters database" />
 
 	<main class="mx-auto mt-5 max-w-[1440px] space-y-3">
-		{#if showEntryPrompt}
-			<div
-				class="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 shadow-sm"
-				style="background-color: var(--bg-card); border-color: var(--border-subtle);"
-			>
-				<div class="text-xs" style="color: var(--text-muted);">
-					<strong class="text-sm" style="color: var(--text-primary);">Analysis Workspace:</strong>
-					Start a fresh board (auto-saved to Recent) or browse your saved Collections.
-				</div>
-				<div class="flex items-center gap-2 text-xs">
-					<button
-						type="button"
-						onclick={() => (showEntryPrompt = false)}
-						class="bv-btn rounded-md px-3 py-1.5 font-semibold text-[#FFFDF8] cursor-pointer"
-						style="background-color: var(--accent-action);"
-					>
-						New Analysis Board
-					</button>
-					<a
-						href="/collections"
-						class="bv-btn rounded-md border px-3 py-1.5 font-semibold"
-						style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent-brand);"
-					>
-						Browse Collections
-					</a>
-				</div>
-			</div>
-		{/if}
-
 		{#if errorMessage}
 			<p role="alert" class="rounded-md border px-3 py-2 text-xs font-medium" style="background-color: rgba(200, 62, 59, 0.08); border-color: rgba(200, 62, 59, 0.35); color: #b91c1c;">
 				{errorMessage}
 			</p>
 		{/if}
 
-		<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs" style="background-color: var(--bg-card); border-color: var(--border-subtle);">
-			<div class="flex flex-wrap items-center gap-2">
-				<a href="/collections" class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-semibold" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--accent-brand);">
-					<FolderOpen class="h-3.5 w-3.5" aria-hidden="true" />
-					<span>Collections &amp; Recent</span>
-				</a>
-				{#if activeStudy && activeStudy.chapters.length > 1}
-					{#each activeStudy.chapters as ch (ch.id)}
-						<button type="button" onclick={() => (activeChapterId = ch.id)} class="rounded-md border px-2 py-1 font-medium cursor-pointer" style={ch.id === activeChapterId ? 'background-color: var(--accent-action); border-color: var(--accent-action); color: #FFFDF8;' : 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}>
-							{ch.title}
-						</button>
-					{/each}
-				{/if}
-			</div>
-			{#if activeStudy}
-				<button type="button" onclick={() => downloadStudyAsPgn(activeStudy!)} class="bv-btn rounded-md border px-2.5 py-1 font-medium cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);">
-					Export PGN
-				</button>
-			{/if}
-		</div>
+		<AnalysisTopBar
+			{activeStudy}
+			{activeChapterId}
+			{studies}
+			{isDirty}
+			{saving}
+			{saveMessage}
+			onSelectChapter={(cid) => (activeChapterId = cid)}
+			onTitleChange={(t) => {
+				if (!activeStudy) return;
+				activeStudy = { ...activeStudy, title: t };
+				isDirty = true;
+			}}
+			onSelectStudy={(id) => void loadStudyById(id)}
+			onNewBoard={resetToNewBoard}
+			onSaveStudy={() => void saveActiveStudy()}
+			onSaveToStudies={() => void createStudy(null, true)}
+			onExportPgn={() => {
+				if (activeStudy) downloadStudyAsPgn(activeStudy);
+				else exportPgnFile(currentTree, 'analysis');
+			}}
+			onExportMarkdown={() =>
+				exportLessonMarkdownFile({
+					title: activeStudy?.title ?? 'Analysis Board',
+					chapters: activeStudy
+						? activeStudy.chapters.map((c) => ({
+								title: c.title,
+								moveTree: c.moveTree,
+								coachNotes: c.coachNotes
+							}))
+						: [{ title: 'Analysis', moveTree: currentTree }],
+					includeCoachNotes: true,
+					filenameBase: activeStudy?.title ?? 'analysis-board'
+				})}
+		/>
 
 		<div class="grid grid-cols-1 justify-center gap-4 xl:grid-cols-[auto_minmax(340px,460px)]">
 			<AnalysisBoardColumn
@@ -309,6 +312,8 @@
 				onAnnotationsChange={(next) => updateCurrentTree(setNodeAnnotations(currentTree, activeNode.id, next))}
 				onFreeEditFen={(nextFen, nextLastMoveUci) =>
 					updateCurrentTree(createMoveTree(nextFen, nextLastMoveUci ?? null))}
+				onResetBoard={resetToNewBoard}
+				onLoadPgn={loadPositionInput}
 			/>
 
 			<AnalysisRightSidebar

@@ -205,6 +205,33 @@ async function getCollectionIdsForStudies(
 	return map;
 }
 
+function extractStudyPreview(chapters: StudyChapter[]): {
+	previewFen?: string;
+	eco?: string;
+	players?: string;
+} {
+	const first = chapters[0];
+	if (!first) return {};
+	const tree = first.moveTree;
+	let cursor = tree.nodes[tree.rootId];
+	while (cursor && cursor.childrenIds.length > 0) {
+		const next = tree.nodes[cursor.childrenIds[0]];
+		if (!next) break;
+		cursor = next;
+	}
+	const previewFen = cursor?.fen ?? first.startingFen;
+	const eco = tree.headers?.eco?.trim() || undefined;
+	const white = tree.headers?.white?.trim();
+	const black = tree.headers?.black?.trim();
+	const validWhite = white && white !== '?' ? white : '';
+	const validBlack = black && black !== '?' ? black : '';
+	const players =
+		validWhite && validBlack
+			? `${validWhite} vs ${validBlack}`
+			: validWhite || validBlack || undefined;
+	return { previewFen, eco, players };
+}
+
 export async function listUserStudies(db: D1Database, userId: string): Promise<SavedStudySummary[]> {
 	const [rows, colMap] = await Promise.all([
 		queryAll<SavedStudyRow>(
@@ -217,6 +244,8 @@ export async function listUserStudies(db: D1Database, userId: string): Promise<S
 
 	return rows.map((r) => {
 		const collectionIds = colMap.get(r.id) ?? (r.folder_id ? [r.folder_id] : []);
+		const chapters = parseStudyChapters(r.chapters_json);
+		const preview = extractStudyPreview(chapters);
 		return {
 			id: r.id,
 			folderId: r.folder_id ?? collectionIds[0] ?? null,
@@ -225,8 +254,9 @@ export async function listUserStudies(db: D1Database, userId: string): Promise<S
 			sourceClassroomId: r.source_classroom_id,
 			title: r.title,
 			description: r.description,
-			chapterCount: parseStudyChapters(r.chapters_json).length,
-			updatedAt: r.updated_at
+			chapterCount: chapters.length,
+			updatedAt: r.updated_at,
+			...preview
 		};
 	});
 }

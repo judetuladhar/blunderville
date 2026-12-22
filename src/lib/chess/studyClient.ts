@@ -153,6 +153,32 @@ export async function createStudyApi(input: {
 	}
 }
 
+export async function upsertRecentStudyApi(
+	recentId: string | null,
+	tree: MoveTreeState
+): Promise<SavedStudyDetail | null> {
+	try {
+		const title =
+			tree.headers?.white && tree.headers?.black
+				? `${tree.headers.white} vs ${tree.headers.black}`
+				: deriveDefaultPgnTitle(tree);
+		const res = await fetch('/api/studies/recent', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				id: recentId,
+				title,
+				chapters: [buildScratchpadChapter(tree)]
+			})
+		});
+		if (!res.ok) return null;
+		const payload = (await res.json()) as { study?: SavedStudyDetail };
+		return payload.study ?? null;
+	} catch {
+		return null;
+	}
+}
+
 export async function fetchStudyApi(id: string): Promise<{ study?: SavedStudyDetail; error?: string }> {
 	try {
 		const res = await fetch(`/api/studies/${encodeURIComponent(id)}`);

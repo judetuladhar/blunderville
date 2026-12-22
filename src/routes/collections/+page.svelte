@@ -1,7 +1,11 @@
 <script lang="ts">
-	import { Clock, Copy, FolderPlus, Layers, Plus, Trash2 } from '@lucide/svelte';
+	import { Plus, Search, Upload } from '@lucide/svelte';
+	import { exportPgnFile } from '$lib/chess/lessonExport';
+	import { parsePgnFileToChapters } from '$lib/chess/pgnBatch';
+	import CollectionsSidebar from '$lib/components/collections/CollectionsSidebar.svelte';
+	import CollectionStudyRow from '$lib/components/collections/CollectionStudyRow.svelte';
 	import PageShellHeader from '$lib/components/layout/PageShellHeader.svelte';
-	import type { SavedStudySummary, StudyFolderItem } from '$lib/types/studies';
+	import type { SavedStudyDetail, SavedStudySummary, StudyFolderItem } from '$lib/types/studies';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -10,10 +14,16 @@
 	let studies = $state<SavedStudySummary[]>([]);
 	let activeBucket = $state<'recent' | 'all' | string>('recent');
 	let newCollectionName = $state('');
+	let searchQuery = $state('');
+	let sortBy = $state<'updated' | 'title' | 'chapters'>('updated');
 	let busyId = $state<string | null>(null);
+	let importing = $state(false);
+	let dragActive = $state(false);
 	let errorMessage = $state('');
+	let statusMessage = $state('');
 	let confirmClearRecent = $state(false);
 	let initialized = $state(false);
+	let fileInputEl = $state<HTMLInputElement | null>(null);
 
 	$effect(() => {
 		if (!initialized) {
@@ -25,9 +35,26 @@
 
 	let recentStudies = $derived(studies.filter((s) => s.isRecent && s.collectionIds.length === 0));
 	let visibleStudies = $derived.by(() => {
-		if (activeBucket === 'recent') return recentStudies;
-		if (activeBucket === 'all') return studies;
-		return studies.filter((s) => s.collectionIds.includes(activeBucket));
+		const base =
+			activeBucket === 'recent'
+				? recentStudies
+				: activeBucket === 'all'
+					? studies
+					: studies.filter((s) => s.collectionIds.includes(activeBucket));
+		const q = searchQuery.trim().toLowerCase();
+		const filtered = q
+			? base.filter(
+					(s) =>
+						s.title.toLowerCase().includes(q) ||
+						(s.players?.toLowerCase().includes(q) ?? false) ||
+						(s.eco?.toLowerCase().includes(q) ?? false)
+				)
+			: base;
+		return [...filtered].sort((a, b) => {
+			if (sortBy === 'title') return a.title.localeCompare(b.title);
+			if (sortBy === 'chapters') return b.chapterCount - a.chapterCount;
+			return b.updatedAt.localeCompare(a.updatedAt);
+		});
 	});
 
 	async function createCollection(): Promise<void> {
@@ -85,19 +112,25 @@
 		const res = await fetch(`/api/studies/${encodeURIComponent(id)}/duplicate`, { method: 'POST' });
 		busyId = null;
 		if (!res.ok) return;
-		const payload = (await res.json()) as { study: SavedStudySummary & { chapters?: unknown[] } };
-		const created: SavedStudySummary = {
-			id: payload.study.id,
-			folderId: payload.study.folderId,
-			collectionIds: payload.study.collectionIds,
-			isRecent: payload.study.isRecent,
-			sourceClassroomId: payload.study.sourceClassroomId,
-			title: payload.study.title,
-			description: payload.study.description,
-			chapterCount: payload.study.chapters?.length ?? 1,
-			updatedAt: payload.study.updatedAt
-		};
-		studies = [created, ...studies];
+		const payload = (await res.json()) as { study: SavedStudyDetail };
+		const prev = studies.find((s) => s.id === id);
+		studies = [
+			{
+				id: payload.study.id,
+				folderId: payload.study.folderId,
+				collectionIds: payload.study.collectionIds,
+				isRecent: payload.study.isRecent,
+				sourceClassroomId: payload.study.sourceClassroomId,
+				title: payload.study.title,
+				description: payload.study.description,
+				chapterCount: payload.study.chapters.length,
+				updatedAt: payload.study.updatedAt,
+				previewFen: prev?.previewFen,
+				eco: prev?.eco,
+				players: prev?.players
+			},
+			...studies
+		];
 	}
 
 	async function deleteStudy(id: string): Promise<void> {
@@ -108,93 +141,153 @@
 		studies = studies.filter((s) => s.id !== id);
 	}
 
+	async function exportStudyPgn(study: SavedStudySummary): Promise<void> {
+		busyId = study.id;
+		const res = await fetch(`/api/studies/${encodeURIComponent(study.id)}`);
+		busyId = null;
+		if (!res.ok) return;
+		const payload = (await res.json()) as { study: SavedStudyDetail };
+		const first = payload.study.chapters[0];
+		if (!first) return;
+		exportPgnFile(first.moveTree, study.title || 'study');
+	}
+
 	async function clearRecent(): Promise<void> {
 		const res = await fetch('/api/studies/recent', { method: 'DELETE' });
 		confirmClearRecent = false;
 		if (!res.ok) return;
 		studies = studies.filter((s) => !(s.isRecent && s.collectionIds.length === 0));
 	}
+
+	async function importPgnFiles(files: FileList | null): Promise<void> {
+		if (!files || files.length === 0) return;
+		importing = true;
+		errorMessage = '';
+		statusMessage = '';
+		const targetCollectionId =
+			activeBucket !== 'recent' && activeBucket !== 'all' ? activeBucket : null;
+		let importedCount = 0;
+
+		for (const file of Array.from(files)) {
+			const raw = await file.text();
+			const parsed = parsePgnFileToChapters(raw, file.name);
+			if (parsed.chapters.length === 0) continue;
+
+			const res = await fetch('/api/studies', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					title: parsed.title,
+					folderId: targetCollectionId,
+					collectionIds: targetCollectionId ? [targetCollectionId] : [],
+					chapters: parsed.chapters
+				})
+			});
+			if (!res.ok) continue;
+			const payload = (await res.json()) as { study: SavedStudyDetail };
+			const ch0 = payload.study.chapters[0];
+			studies = [
+				{
+					id: payload.study.id,
+					folderId: payload.study.folderId,
+					collectionIds: payload.study.collectionIds,
+					isRecent: payload.study.isRecent,
+					sourceClassroomId: payload.study.sourceClassroomId,
+					title: payload.study.title,
+					description: payload.study.description,
+					chapterCount: payload.study.chapters.length,
+					updatedAt: payload.study.updatedAt,
+					previewFen: ch0?.startingFen,
+					eco: ch0?.moveTree.headers?.eco
+				},
+				...studies
+			];
+			importedCount += 1;
+		}
+
+		importing = false;
+		if (importedCount === 0) {
+			errorMessage = 'No valid games found in the selected PGN file.';
+		} else {
+			statusMessage = `Imported ${importedCount} ${importedCount === 1 ? 'study' : 'studies'}.`;
+			if (!targetCollectionId && activeBucket === 'recent') {
+				activeBucket = 'all';
+			}
+		}
+	}
 </script>
 
 <div class="min-h-screen px-4 py-6 sm:px-6">
 	<PageShellHeader title="PGNs &amp; Collections" subtitle="Organize saved games across multiple collections" />
 
-	<main class="mx-auto mt-6 grid max-w-5xl grid-cols-1 gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
-		<aside class="space-y-4 rounded-lg border p-4 shadow-sm" style="background-color: var(--bg-card); border-color: var(--border-subtle);">
-			<div class="flex items-center justify-between">
-				<h2 class="text-xs font-bold uppercase tracking-wide" style="color: var(--text-muted);">Collections</h2>
-				<a href="/analysis" class="bv-btn inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-[#FFFDF8]" style="background-color: var(--accent-action);">
-					<Plus class="h-3 w-3" aria-hidden="true" /><span>New Board</span>
-				</a>
-			</div>
+	<main class="mx-auto mt-6 grid max-w-6xl grid-cols-1 gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+		<CollectionsSidebar
+			{collections}
+			{studies}
+			recentCount={recentStudies.length}
+			{activeBucket}
+			bind:newCollectionName
+			{errorMessage}
+			{statusMessage}
+			onSelectBucket={(b) => (activeBucket = b)}
+			onCreateCollection={() => void createCollection()}
+			onDeleteCollection={(id) => void deleteCollection(id)}
+		/>
 
-			<div class="space-y-1.5 text-xs">
-				<button
-					type="button"
-					onclick={() => (activeBucket = 'recent')}
-					class="flex w-full items-center justify-between rounded-md border px-3 py-2 font-semibold cursor-pointer"
-					style={activeBucket === 'recent' ? 'background-color: var(--accent-brand); border-color: var(--accent-brand); color: #FFFDF8;' : 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}
-				>
-					<span class="inline-flex items-center gap-1.5"><Clock class="h-3.5 w-3.5" aria-hidden="true" /><span>Recent (Auto-Saved)</span></span>
-					<span class="font-mono text-[11px]">{recentStudies.length}</span>
-				</button>
-
-				<button
-					type="button"
-					onclick={() => (activeBucket = 'all')}
-					class="flex w-full items-center justify-between rounded-md border px-3 py-2 font-semibold cursor-pointer"
-					style={activeBucket === 'all' ? 'background-color: var(--accent-brand); border-color: var(--accent-brand); color: #FFFDF8;' : 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}
-				>
-					<span class="inline-flex items-center gap-1.5"><Layers class="h-3.5 w-3.5" aria-hidden="true" /><span>All Saved PGNs</span></span>
-					<span class="font-mono text-[11px]">{studies.length}</span>
-				</button>
-
-				{#each collections as col (col.id)}
-					{@const count = studies.filter((s) => s.collectionIds.includes(col.id)).length}
-					<div class="flex items-center gap-1">
-						<button
-							type="button"
-							onclick={() => (activeBucket = col.id)}
-							class="flex flex-1 items-center justify-between rounded-md border px-3 py-2 text-left font-medium cursor-pointer"
-							style={activeBucket === col.id ? 'background-color: var(--accent-brand); border-color: var(--accent-brand); color: #FFFDF8;' : 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);'}
-						>
-							<span class="truncate">{col.name}</span>
-							<span class="font-mono text-[11px]">{count}</span>
-						</button>
-						<button
-							type="button"
-							onclick={() => void deleteCollection(col.id)}
-							aria-label={`Delete ${col.name}`}
-							class="rounded-md border p-2 text-[var(--text-muted)] hover:text-red-700 cursor-pointer"
-							style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
-						>
-							<Trash2 class="h-3.5 w-3.5" aria-hidden="true" />
-						</button>
-					</div>
-				{/each}
-			</div>
-
-			<form onsubmit={(e) => { e.preventDefault(); void createCollection(); }} class="flex gap-1.5 border-t pt-3" style="border-color: var(--border-subtle);">
-				<input
-					type="text"
-					bind:value={newCollectionName}
-					placeholder="New collection name..."
-					class="min-w-0 flex-1 rounded-md border px-2.5 py-1.5 text-xs"
-					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
-				/>
-				<button type="submit" aria-label="Create collection" class="bv-btn rounded-md px-2.5 py-1.5 text-xs font-semibold text-[#FFFDF8] cursor-pointer" style="background-color: var(--accent-action);">
-					<FolderPlus class="h-3.5 w-3.5" aria-hidden="true" />
-				</button>
-			</form>
-			{#if errorMessage}<p class="text-xs text-red-700">{errorMessage}</p>{/if}
-		</aside>
-
-		<section class="space-y-3 rounded-lg border p-5 shadow-sm" style="background-color: var(--bg-card); border-color: var(--border-subtle);">
+		<section class="space-y-4 rounded-lg border p-5 shadow-sm" style="background-color: var(--bg-card); border-color: var(--border-subtle);">
 			<div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style="border-color: var(--border-subtle);">
 				<h2 class="text-base font-bold" style="color: var(--text-primary);">
 					{activeBucket === 'recent' ? 'Recent Auto-Saved Boards' : activeBucket === 'all' ? 'All Saved PGNs' : (collections.find((c) => c.id === activeBucket)?.name ?? 'Collection')}
 				</h2>
 
+				<div class="flex flex-wrap items-center gap-2">
+					<input
+						bind:this={fileInputEl}
+						type="file"
+						accept=".pgn,.txt"
+						multiple
+						class="hidden"
+						onchange={(e) => {
+							void importPgnFiles((e.currentTarget as HTMLInputElement).files);
+							(e.currentTarget as HTMLInputElement).value = '';
+						}}
+					/>
+					<button
+						type="button"
+						disabled={importing}
+						onclick={() => fileInputEl?.click()}
+						class="bv-btn inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold cursor-pointer"
+						style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+					>
+						<Upload class="h-3.5 w-3.5" aria-hidden="true" /><span>{importing ? 'Importing...' : 'Import PGN'}</span>
+					</button>
+					<a href="/analysis?new=1" class="bv-btn inline-flex items-center gap-1 rounded-md bg-[#185A3F] px-3 py-1.5 text-xs font-semibold text-[#FFFDF8] hover:bg-[#1F6E4E]">
+						<Plus class="h-3.5 w-3.5" aria-hidden="true" /><span>New board</span>
+					</a>
+				</div>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<label class="relative min-w-[180px] flex-1">
+					<Search class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2" style="color: var(--text-muted);" aria-hidden="true" />
+					<input
+						type="search"
+						bind:value={searchQuery}
+						placeholder="Search by title, player, or ECO..."
+						class="w-full rounded-md border py-1.5 pl-8 pr-3 text-xs"
+						style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+					/>
+				</label>
+				<select
+					bind:value={sortBy}
+					aria-label="Sort studies"
+					class="rounded-md border px-2.5 py-1.5 text-xs"
+					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+				>
+					<option value="updated">Sort: Updated</option>
+					<option value="title">Sort: Title</option>
+					<option value="chapters">Sort: Chapters</option>
+				</select>
 				{#if activeBucket === 'recent' && recentStudies.length > 0}
 					{#if confirmClearRecent}
 						<div class="flex items-center gap-1.5 text-xs">
@@ -202,60 +295,45 @@
 							<button type="button" onclick={() => (confirmClearRecent = false)} class="rounded-md border px-2 py-1 cursor-pointer" style="border-color: var(--border-subtle);">Cancel</button>
 						</div>
 					{:else}
-						<button type="button" onclick={() => (confirmClearRecent = true)} class="bv-btn rounded-md border px-2.5 py-1 text-xs font-medium cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);">
+						<button type="button" onclick={() => (confirmClearRecent = true)} class="bv-btn rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);">
 							Clear Recent
 						</button>
 					{/if}
 				{/if}
 			</div>
 
+			<div
+				role="region"
+				aria-label="PGN file dropzone"
+				ondragover={(e) => { e.preventDefault(); dragActive = true; }}
+				ondragleave={() => (dragActive = false)}
+				ondrop={(e) => {
+					e.preventDefault();
+					dragActive = false;
+					void importPgnFiles(e.dataTransfer?.files ?? null);
+				}}
+				class="rounded-md border border-dashed px-4 py-3 text-center text-xs transition-colors"
+				style={dragActive
+					? 'background-color: color-mix(in srgb, var(--accent-action) 10%, var(--bg-elevated)); border-color: var(--accent-action); color: var(--text-primary);'
+					: 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-muted);'}
+			>
+				Drop a <span class="font-mono">.pgn</span> file here to import single or multi-game studies
+			</div>
+
 			{#if visibleStudies.length === 0}
-				<p class="py-8 text-center text-xs" style="color: var(--text-muted);">No PGNs in this view yet.</p>
+				<p class="py-8 text-center text-xs" style="color: var(--text-muted);">No PGNs match this view yet.</p>
 			{:else}
 				<div class="space-y-3">
 					{#each visibleStudies as study (study.id)}
-						<article class="bv-card-lift space-y-2.5 rounded-md border p-3.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
-							<div class="flex flex-wrap items-center justify-between gap-2">
-								<div>
-									<a href={`/analysis?study=${encodeURIComponent(study.id)}`} class="text-sm font-bold hover:underline" style="color: var(--text-primary);">
-										{study.title}
-									</a>
-									<p class="text-[11px]" style="color: var(--text-muted);">
-										{study.chapterCount} {study.chapterCount === 1 ? 'chapter' : 'chapters'} · Updated {study.updatedAt.slice(0, 10)}
-									</p>
-								</div>
-
-								<div class="flex flex-wrap items-center gap-1.5 text-xs">
-									<a href={`/analysis?study=${encodeURIComponent(study.id)}`} class="bv-btn rounded-md px-2.5 py-1 font-semibold text-[#FFFDF8]" style="background-color: var(--accent-action);">
-										Open
-									</a>
-									<button type="button" disabled={busyId === study.id} onclick={() => void duplicateStudy(study.id)} class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-1 font-medium cursor-pointer" style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);">
-										<Copy class="h-3 w-3" aria-hidden="true" /><span>Duplicate</span>
-									</button>
-									<button type="button" disabled={busyId === study.id} onclick={() => void deleteStudy(study.id)} aria-label={`Delete ${study.title}`} class="bv-btn rounded-md border p-1.5 text-[var(--text-muted)] hover:text-red-700 cursor-pointer" style="background-color: var(--bg-card); border-color: var(--border-subtle);">
-										<Trash2 class="h-3.5 w-3.5" aria-hidden="true" />
-									</button>
-								</div>
-							</div>
-
-							{#if collections.length > 0}
-								<div class="flex flex-wrap items-center gap-1.5 border-t pt-2 text-[11px]" style="border-color: var(--border-subtle);">
-									<span style="color: var(--text-muted);">In collections:</span>
-									{#each collections as col (col.id)}
-										{@const member = study.collectionIds.includes(col.id)}
-										<button
-											type="button"
-											disabled={busyId === study.id}
-											onclick={() => void toggleCollectionMembership(study, col.id)}
-											class="rounded-md border px-2 py-0.5 font-medium cursor-pointer"
-											style={member ? 'background-color: var(--accent-brand); border-color: var(--accent-brand); color: #FFFDF8;' : 'background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-muted);'}
-										>
-											{member ? '✓ ' : '+ '}{col.name}
-										</button>
-									{/each}
-								</div>
-							{/if}
-						</article>
+						<CollectionStudyRow
+							{study}
+							{collections}
+							{busyId}
+							onToggleCollection={(s, cid) => void toggleCollectionMembership(s, cid)}
+							onDuplicate={(id) => void duplicateStudy(id)}
+							onDelete={(id) => void deleteStudy(id)}
+							onExport={(s) => void exportStudyPgn(s)}
+						/>
 					{/each}
 				</div>
 			{/if}

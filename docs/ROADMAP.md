@@ -23,3 +23,7 @@
 ## Stage 4: Hardening, Sensory Polish & Launch
 - [x] **4.1 Tactile & Visual Polish:** Move/capture/check audio, custom smiley-bishop SVG polish, board/piece theme hooks, spotlight `?` tutorial & sandbox demo, tablet/desktop responsive tuning.
 - [x] **4.2 Resilience & Security Audit:** Reconnect/hibernation stress tests, rate limiting on auth/eval/join codes, PGN + Markdown note exports, production Cloudflare deployment.
+
+## Stage 6: Workspace Redesign & UX Polish
+- [x] **6.1 UXPilot Workspace Redesign (`/collections`, `/profile`, `/analysis`):** Multi-game PGN drag-and-drop import + board preview summaries on `/collections`, side-by-side platform rating tables & 2-column `/profile`, single-line `/analysis` top bar + `⋯` board menu, pitchless acoustic wood move sounds, Oxford commas & landing polish, and GitHub PR workflow.
+- [ ] **6.2 Dashboard & Secondary Views Polish:** UXPilot refinements for `/dashboard`, `/demo`, and secondary coaching surfaces.

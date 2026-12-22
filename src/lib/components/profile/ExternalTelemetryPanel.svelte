@@ -1,14 +1,11 @@
 <script lang="ts">
 	import { ExternalLink, RefreshCw, TrendingUp } from '@lucide/svelte';
 	import { normalizeLichessTelemetry } from '$lib/chess/lichessNormalize';
+	import PlatformRatingCard from '$lib/components/profile/PlatformRatingCard.svelte';
 	import type { ChessTempoRatings } from '$lib/types/db';
 	import {
 		buildChessTempoProfileUrl,
-		buildOpeningTreeUrl,
-		buildPlatformProfileUrl,
 		type ExternalRatingsSnapshot,
-		type ExternalRatingStat,
-		type PlatformTelemetry,
 		type TimeControlKey
 	} from '$lib/types/profile';
 
@@ -20,7 +17,8 @@
 		chesstempoRatings = {},
 		initialTelemetry,
 		canRefresh = false,
-		canPersistLichessCache = false
+		canPersistLichessCache = false,
+		onOpenEdit
 	}: {
 		username: string;
 		chesscomUsername: string | null;
@@ -30,6 +28,7 @@
 		initialTelemetry: ExternalRatingsSnapshot;
 		canRefresh?: boolean;
 		canPersistLichessCache?: boolean;
+		onOpenEdit?: () => void;
 	} = $props();
 
 	let telemetry = $state<ExternalRatingsSnapshot>({ lichess: null, chesscom: null, peakElo: null });
@@ -88,11 +87,7 @@
 				await fetch('/api/profile/lichess-cache', {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({
-						username,
-						handle,
-						ratings: normalized.ratings
-					})
+					body: JSON.stringify({ username, handle, ratings: normalized.ratings })
 				}).catch(() => undefined);
 			}
 		} catch {
@@ -129,10 +124,7 @@
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ username })
 			});
-			const payload = (await res.json()) as {
-				telemetry?: ExternalRatingsSnapshot;
-				message?: string;
-			};
+			const payload = (await res.json()) as { telemetry?: ExternalRatingsSnapshot; message?: string };
 			if (!res.ok || !payload.telemetry) {
 				refreshError = payload.message ?? 'Could not refresh external ratings.';
 				return;
@@ -153,25 +145,6 @@
 			refreshing = false;
 		}
 	}
-
-	function statusDotStyle(tel: PlatformTelemetry | null): string {
-		if (!tel) return 'background-color: var(--text-muted);';
-		if (tel.status === 'ok') return 'background-color: var(--accent-action);';
-		if (tel.status === 'not_found' || tel.status === 'rate_limited') return 'background-color: #d97706;';
-		return 'background-color: var(--text-muted);';
-	}
-
-	function statusLabel(tel: PlatformTelemetry | null): string {
-		if (!tel) return 'Not Synced';
-		if (tel.status === 'ok') return 'Synced';
-		if (tel.status === 'not_found') return 'Not Found';
-		if (tel.status === 'rate_limited') return 'Syncing';
-		return 'Unavailable';
-	}
-
-	function getSlotStat(tel: PlatformTelemetry | null, key: TimeControlKey): ExternalRatingStat | null {
-		return tel?.ratings.find((r) => r.control === key) ?? null;
-	}
 </script>
 
 <section
@@ -181,9 +154,7 @@
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<div class="flex items-center gap-2">
 			<TrendingUp class="h-4 w-4" style="color: var(--accent-brand);" aria-hidden="true" />
-			<h2 class="text-base font-bold" style="color: var(--text-primary);">
-				Platform Ratings
-			</h2>
+			<h2 class="text-base font-bold" style="color: var(--text-primary);">Platform ratings</h2>
 		</div>
 
 		{#if canRefresh && (chesscomUsername || lichessUsername)}
@@ -195,7 +166,7 @@
 				style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
 			>
 				<RefreshCw class={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
-				<span>{refreshing ? 'Refreshing...' : 'Refresh Ratings'}</span>
+				<span>{refreshing ? 'Refreshing...' : 'Refresh ratings'}</span>
 			</button>
 		{/if}
 	</div>
@@ -204,140 +175,52 @@
 		<p role="alert" class="text-xs font-medium text-red-700">{refreshError}</p>
 	{/if}
 
-	<div class="grid grid-cols-1 gap-3 lg:grid-cols-3">
-		{@render platformCard('lichess', 'Lichess', lichessUsername, telemetry.lichess)}
-		{@render platformCard('chesscom', 'Chess.com', chesscomUsername, telemetry.chesscom)}
-		{@render chesstempoCard(chesstempoUsername, chesstempoRatings)}
+	<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+		<PlatformRatingCard platform="lichess" title="Lichess" handle={lichessUsername} telemetry={telemetry.lichess} />
+		<PlatformRatingCard platform="chesscom" title="Chess.com" handle={chesscomUsername} telemetry={telemetry.chesscom} />
+	</div>
+
+	<div
+		class="flex flex-wrap items-center justify-between gap-3 rounded-md border px-4 py-3 text-xs"
+		style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+	>
+		<div class="min-w-0 space-y-0.5">
+			<div class="flex items-center gap-2">
+				<span class="font-bold" style="color: var(--text-primary);">ChessTempo</span>
+				<span style="color: var(--text-muted);">{chesstempoUsername ? `@${chesstempoUsername}` : 'Not linked'}</span>
+			</div>
+			{#if chesstempoUsername || Object.keys(chesstempoRatings).length > 0}
+				<div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono" style="color: var(--text-primary);">
+					{#each SLOT_ORDER as slot (slot.key)}
+						<span>
+							<span class="font-sans text-[11px]" style="color: var(--text-muted);">{slot.label}:</span>
+							<strong>{chesstempoRatings[slot.key] ?? '--'}</strong>
+						</span>
+					{/each}
+				</div>
+			{/if}
+		</div>
+
+		{#if chesstempoUsername}
+			<a
+				href={buildChessTempoProfileUrl(chesstempoUsername)}
+				target="_blank"
+				rel="noopener noreferrer"
+				class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1 font-medium"
+				style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
+			>
+				<span>ChessTempo</span>
+				<ExternalLink class="h-3 w-3" aria-hidden="true" />
+			</a>
+		{:else if onOpenEdit}
+			<button
+				type="button"
+				onclick={onOpenEdit}
+				class="bv-btn rounded-md border px-2.5 py-1 font-medium cursor-pointer"
+				style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
+			>
+				Link in settings
+			</button>
+		{/if}
 	</div>
 </section>
-
-{#snippet platformCard(
-	platform: 'lichess' | 'chesscom',
-	title: string,
-	handle: string | null,
-	tel: PlatformTelemetry | null
-)}
-	<div
-		class="flex flex-col justify-between space-y-3 rounded-md border p-4"
-		style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
-	>
-		<div class="space-y-3">
-			<div class="flex items-center justify-between gap-2">
-				<div class="min-w-0">
-					<p class="text-[11px] font-bold uppercase tracking-wide" style="color: var(--text-muted);">{title}</p>
-					<p class="truncate text-sm font-semibold" style="color: var(--text-primary);">
-						{handle ?? 'Not linked'}
-					</p>
-				</div>
-
-				{#if handle}
-					<span class="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium" style="color: var(--text-muted);">
-						<span class="h-2 w-2 rounded-full" style={statusDotStyle(tel)}></span>
-						<span>{statusLabel(tel)}</span>
-					</span>
-				{/if}
-			</div>
-
-			{#if tel?.status === 'ok' && tel.ratings.length > 0}
-				<div class="grid grid-cols-2 gap-2">
-					{#each SLOT_ORDER as slot (slot.key)}
-						{@const stat = getSlotStat(tel, slot.key)}
-						<div class="rounded-md border px-2.5 py-1.5" style="background-color: var(--bg-card); border-color: var(--border-subtle);">
-							<p class="text-[11px]" style="color: var(--text-muted);">{slot.label}</p>
-							{#if stat}
-								<p class="font-mono text-sm font-bold" style="color: var(--text-primary);">
-									{stat.rating}{#if stat.provisional}<span class="ml-0.5 text-[10px] font-normal" style="color: var(--text-muted);">?</span>{/if}
-								</p>
-								{#if stat.best}
-									<p class="text-[10px]" style="color: var(--text-muted);">Peak {stat.best}</p>
-								{/if}
-							{:else}
-								<p class="font-mono text-sm" style="color: var(--text-muted);">--</p>
-							{/if}
-						</div>
-					{/each}
-				</div>
-			{:else if tel?.error}
-				<p class="text-xs" style="color: var(--text-muted);">{tel.error}</p>
-			{/if}
-		</div>
-
-		{#if handle}
-			<div class="flex flex-wrap gap-2 pt-1 text-xs">
-				<a
-					href={buildPlatformProfileUrl(platform, handle)}
-					target="_blank"
-					rel="noopener noreferrer"
-					class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1 font-medium"
-					style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
-				>
-					<span>{title} Profile</span>
-					<ExternalLink class="h-3 w-3" aria-hidden="true" />
-				</a>
-				<a
-					href={buildOpeningTreeUrl(platform, handle)}
-					target="_blank"
-					rel="noopener noreferrer"
-					class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1 font-semibold"
-					style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--accent-action);"
-				>
-					<span>OpeningTree</span>
-					<ExternalLink class="h-3 w-3" aria-hidden="true" />
-				</a>
-			</div>
-		{/if}
-	</div>
-{/snippet}
-
-{#snippet chesstempoCard(handle: string | null, ratings: ChessTempoRatings)}
-	<div
-		class="flex flex-col justify-between space-y-3 rounded-md border p-4"
-		style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
-	>
-		<div class="space-y-3">
-			<div class="flex items-center justify-between gap-2">
-				<div class="min-w-0">
-					<p class="text-[11px] font-bold uppercase tracking-wide" style="color: var(--text-muted);">ChessTempo</p>
-					<p class="truncate text-sm font-semibold" style="color: var(--text-primary);">
-						{handle ?? 'Not linked'}
-					</p>
-				</div>
-				{#if handle}
-					<span class="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium" style="color: var(--text-muted);">
-						<span class="h-2 w-2 rounded-full" style="background-color: var(--accent-action);"></span>
-						<span>Linked</span>
-					</span>
-				{/if}
-			</div>
-
-			{#if handle || Object.keys(ratings).length > 0}
-				<div class="grid grid-cols-2 gap-2">
-					{#each SLOT_ORDER as slot (slot.key)}
-						{@const val = ratings[slot.key]}
-						<div class="rounded-md border px-2.5 py-1.5" style="background-color: var(--bg-card); border-color: var(--border-subtle);">
-							<p class="text-[11px]" style="color: var(--text-muted);">{slot.label}</p>
-							<p class="font-mono text-sm font-bold" style={val ? 'color: var(--text-primary);' : 'color: var(--text-muted);'}>
-								{val ?? '--'}
-							</p>
-						</div>
-					{/each}
-				</div>
-			{/if}
-		</div>
-
-		{#if handle}
-			<div class="flex flex-wrap gap-2 pt-1 text-xs">
-				<a
-					href={buildChessTempoProfileUrl(handle)}
-					target="_blank"
-					rel="noopener noreferrer"
-					class="bv-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1 font-medium"
-					style="background-color: var(--bg-card); border-color: var(--border-subtle); color: var(--text-primary);"
-				>
-					<span>ChessTempo Profile</span>
-					<ExternalLink class="h-3 w-3" aria-hidden="true" />
-				</a>
-			</div>
-		{/if}
-	</div>
-{/snippet}

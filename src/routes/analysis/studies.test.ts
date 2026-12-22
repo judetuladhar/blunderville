@@ -305,4 +305,41 @@ describe('Saved Studies & Folders (/analysis workspace & APIs)', () => {
 		expect(finalList.some((s) => s.id === dup.id)).toBe(true);
 		expect(finalList.some((s) => s.id === r2.id)).toBe(false);
 	});
+
+	it('populates previewFen, eco, and players on SavedStudySummary', async () => {
+		const { platform } = createTestEnv();
+		const db = platform.env.DB;
+		const student = (await authenticateUser(db, 'student_alex', 'blunderville-dev-123'))!;
+
+		const tree = importPgn('[Event "Opera"]\n[White "Morphy"]\n[Black "Duke"]\n[ECO "C41"]\n\n1. e4 e5 2. Nf3 *');
+		const created = await createStudyPost({
+			request: new Request('http://localhost/api/studies', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					title: 'Opera Preview Test',
+					chapters: [
+						{
+							id: 'ch_1',
+							sortOrder: 0,
+							title: 'Opera',
+							startingFen: tree.nodes[tree.rootId].fen,
+							moveTree: tree,
+							coachNotes: ''
+						}
+					]
+				})
+			}),
+			locals: { user: student, sessionId: 's1', guest: null },
+			platform
+		} as unknown as Parameters<typeof createStudyPost>[0]);
+		expect(created.status).toBe(201);
+
+		const list = await listUserStudies(db, student.id);
+		const found = list.find((s) => s.title === 'Opera Preview Test');
+		expect(found).toBeDefined();
+		expect(found?.eco).toBe('C41');
+		expect(found?.players).toBe('Morphy vs Duke');
+		expect(found?.previewFen).toContain('5N2');
+	});
 });

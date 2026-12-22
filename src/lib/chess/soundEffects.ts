@@ -68,29 +68,42 @@ function getAudioContext(): AudioContext | null {
 	}
 }
 
-function triggerWoodClack(
+function triggerWoodTap(
 	ctx: AudioContext,
 	startOffsetSec: number,
-	freqStart: number,
-	freqEnd: number,
+	centerHz: number,
+	qValue: number,
 	durationSec: number,
 	gainPeak: number
 ): void {
+	const sampleRate = ctx.sampleRate || 44100;
+	const frameCount = Math.max(1, Math.floor(sampleRate * durationSec));
+	const buffer = ctx.createBuffer(1, frameCount, sampleRate);
+	const data = buffer.getChannelData(0);
+	const decayFrames = Math.max(1, frameCount * 0.22);
+
+	for (let i = 0; i < frameCount; i += 1) {
+		const env = Math.exp(-i / decayFrames);
+		data[i] = (Math.random() * 2 - 1) * env;
+	}
+
 	const t0 = ctx.currentTime + startOffsetSec;
-	const osc = ctx.createOscillator();
+	const source = ctx.createBufferSource();
+	source.buffer = buffer;
+
+	const filter = ctx.createBiquadFilter();
+	filter.type = 'bandpass';
+	filter.frequency.setValueAtTime(centerHz, t0);
+	filter.Q.setValueAtTime(qValue, t0);
+
 	const gain = ctx.createGain();
-	osc.type = 'triangle';
-	osc.frequency.setValueAtTime(freqStart, t0);
-	osc.frequency.exponentialRampToValueAtTime(freqEnd, t0 + durationSec);
+	gain.gain.setValueAtTime(gainPeak, t0);
 
-	gain.gain.setValueAtTime(0.0001, t0);
-	gain.gain.linearRampToValueAtTime(gainPeak, t0 + 0.004);
-	gain.gain.exponentialRampToValueAtTime(0.0001, t0 + durationSec);
-
-	osc.connect(gain);
+	source.connect(filter);
+	filter.connect(gain);
 	gain.connect(ctx.destination);
-	osc.start(t0);
-	osc.stop(t0 + durationSec + 0.005);
+	source.start(t0);
+	source.stop(t0 + durationSec + 0.004);
 }
 
 export function playMoveSound(kind: MoveSoundKind): void {
@@ -99,16 +112,16 @@ export function playMoveSound(kind: MoveSoundKind): void {
 
 	try {
 		if (kind === 'move') {
-			triggerWoodClack(ctx, 0, 260, 115, 0.045, 0.16);
+			triggerWoodTap(ctx, 0, 1050, 1.8, 0.028, 0.48);
 		} else if (kind === 'capture') {
-			triggerWoodClack(ctx, 0, 420, 140, 0.035, 0.2);
-			triggerWoodClack(ctx, 0.018, 220, 95, 0.045, 0.14);
+			triggerWoodTap(ctx, 0, 1380, 1.6, 0.026, 0.56);
+			triggerWoodTap(ctx, 0.016, 820, 1.9, 0.032, 0.36);
 		} else if (kind === 'castle') {
-			triggerWoodClack(ctx, 0, 250, 110, 0.042, 0.15);
-			triggerWoodClack(ctx, 0.075, 290, 125, 0.042, 0.16);
+			triggerWoodTap(ctx, 0, 1020, 1.8, 0.026, 0.45);
+			triggerWoodTap(ctx, 0.085, 1140, 1.8, 0.026, 0.48);
 		} else {
-			triggerWoodClack(ctx, 0, 310, 130, 0.045, 0.16);
-			triggerWoodClack(ctx, 0.015, 580, 420, 0.075, 0.11);
+			triggerWoodTap(ctx, 0, 1220, 1.7, 0.028, 0.52);
+			triggerWoodTap(ctx, 0.014, 2150, 2.2, 0.024, 0.3);
 		}
 	} catch {
 		// Ignore browser audio policy errors

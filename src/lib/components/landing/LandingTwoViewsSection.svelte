@@ -10,8 +10,8 @@
 	];
 </script>
 
-<section id="two-views" class="mx-auto w-full max-w-6xl py-10">
-	<div class="mx-auto max-w-xl space-y-2 text-center">
+<section id="two-views" class="mx-auto w-full max-w-6xl pt-4 pb-10">
+	<div class="max-w-xl space-y-2">
 		<h2 class="text-balance text-2xl font-bold tracking-tight" style="color: var(--text-primary);">
 			One lesson. Two views.
 		</h2>

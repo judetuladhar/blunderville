@@ -8,6 +8,7 @@ import {
 	toggleHighlight
 } from './boardGeometry';
 import { formatSan, uciPvToSan } from './notation';
+import { parsePgnFileToChapters } from './pgnBatch';
 import { getPieceSvg, PIECE_SETS } from './pieces';
 import { validatePositionForEngine } from './positionValidator';
 import {
@@ -524,5 +525,29 @@ describe('Milestone 2.2.1: Rich NAGs, Labeled Comments & Advanced Free-Edit FEN'
 		});
 		expect(coachMd).toContain('### Coach Notes');
 		expect(coachMd).toContain('Secret coach prompt');
+	});
+
+	it('parses single and multi-game PGN files into StudyChapters via parsePgnFileToChapters', () => {
+		const multiPgn = [
+			'[Event "Game One"]',
+			'[White "Alice"]',
+			'[Black "Bob"]',
+			'[ECO "C20"]',
+			'',
+			'1. e4 e5 2. Qh5 *',
+			'',
+			'[Event "Game Two"]',
+			'[White "Carol"]',
+			'[Black "Dave"]',
+			'',
+			'1. d4 d5 2. c4 *'
+		].join('\n');
+
+		const parsed = parsePgnFileToChapters(multiPgn, 'club_games.pgn');
+		expect(parsed.title).toBe('club games');
+		expect(parsed.chapters).toHaveLength(2);
+		expect(parsed.chapters[0].title).toBe('Alice vs Bob');
+		expect(parsed.chapters[1].title).toBe('Carol vs Dave');
+		expect(parsed.chapters[0].moveTree.headers?.eco).toBe('C20');
 	});
 });
