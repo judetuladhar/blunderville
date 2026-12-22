@@ -31,6 +31,7 @@ export interface DemoChapter {
 	moveTree: MoveTreeState;
 	coachNotes: string;
 	coachCursorNodeId: string;
+	settings: ClassroomSettings;
 }
 
 export interface DemoParticipant {
@@ -61,7 +62,7 @@ function buildOperaGameChapter(): DemoChapter {
 		'[Opening "Philidor Defense"]',
 		'[Orientation "white"]',
 		'',
-		'1. e4 e5 2. Nf3 d6 3. d4 Bg4?! {[First Mistake] Black pins the knight, but this allows white to take a lead in development through a forced continuation.} 4. dxe5 Bxf3 { [%cal Rf3d1,Rd6e5] } (4... dxe5 5. Qxd8+ Kxd8 6. Nxe5 $16) 5. Qxf3 dxe5 6. Bc4 { [%cal Rf3f7,Yc4f7] } 6... Nf6 7. Qb3 { [%cal Rb3b7,Rb3f7] [Double Attack] Morphy hits both b7 and f7 at once. Switch View As to Student to see future moves hidden! (for the Coach to ask whether black should defend b7 or f7) } 7... Qe7 { [%cal Ge7b4] } 8. Nc3 (8. Qxb7 Qb4+ 9. Qxb4 Bxb4+) 8... c6 9. Bg5 b5 10. Nxb5!! {[Opera Sacrifice] White sacrifices a full knight to tear open the dark squares before Black can castle.} (10. Bd3 Nbd7 $15) 10... cxb5 11. Bxb5+ Nbd7 12. O-O-O { [%cal Gd1d7,Gb5e8] } 12... Rd8 13. Rxd7!! { [%csl Gd1][%cal Gh1d1] [Exchange Sac] Removing a defender and immediately reloading the d-file with Rd1.} 13... Rxd7 14. Rd1 Qe6 { [%cal Ge6b3] } 15. Bxd7+ Nxd7 {[White to Move and Win] Find Morphy\'s famous queen sacrifice to force mate!} *'
+		'1. e4 e5 2. Nf3 d6 3. d4 Bg4?! {[First Mistake] Black pins the knight, but this allows white to take a lead in development through a forced continuation.} 4. dxe5 Bxf3 { [%cal Rf3d1,Rd6e5] } (4... dxe5 5. Qxd8+ Kxd8 6. Nxe5 $16) 5. Qxf3 dxe5 6. Bc4 { [%cal Rf3f7,Yc4f7] } 6... Nf6 7. Qb3 { [%cal Rb3b7,Rb3f7] [Double Attack] Morphy hits both b7 and f7 at once. Switch View As to Student to see future moves hidden! (for the Coach to ask whether black should defend b7 or f7) } 7... Qe7 { [%cal Ge7b4] } 8. Nc3 (8. Qxb7 Qb4+ 9. Qxb4 Bxb4+) 8... c6 9. Bg5 b5 10. Nxb5!! {[Opera Sacrifice] White sacrifices a full knight to tear open the dark squares before Black can castle.} (10. Bd3 Nbd7 $15) 10... cxb5 11. Bxb5+ Nbd7 12. O-O-O { [%cal Gd1d7,Gb5e8] } 12... Rd8 13. Rxd7!! { [%csl Gd1][%cal Gh1d1] [Exchange Sac] Removing a defender and immediately reloading the d-file with Rd1.} 13... Rxd7 14. Rd1 Qe6 { [%cal Ge6b3] } 15. Bxd7+ Nxd7 {[White to Move and Win] Find Morphy\'s famous brilliancy to force mate!} *'
 	].join('\n');
 
 	let tree = importPgn(operaPgn);
@@ -84,7 +85,12 @@ function buildOperaGameChapter(): DemoChapter {
 		moveTree: tree,
 		coachNotes:
 			'Paused at 7. Qb3! Ask Adi whether Black should defend b7 or f7, and why 8. Qxb7 allows 8... Qb4+! Advance to 15... Nxd7 so Adi can find 16. Qb8+!',
-		coachCursorNodeId: cursorId
+		coachCursorNodeId: cursorId,
+		settings: {
+			...DEFAULT_CLASSROOM_SETTINGS,
+			allowOpeningsDb: true,
+			allowStudentFreeEdit: false
+		}
 	};
 }
 
@@ -140,7 +146,13 @@ function buildWrongBishopFortressChapter(): DemoChapter {
 		moveTree: tree,
 		coachNotes:
 			'Enable Free Movement in Student Access or toggle Free-Edit to stack multiple h-pawns and light-squared bishops. Notice dragging two Kings adjacent triggers the Engine Unevaluable safeguard.',
-		coachCursorNodeId: rootId
+		coachCursorNodeId: rootId,
+		settings: {
+			...DEFAULT_CLASSROOM_SETTINGS,
+			allowOpeningsDb: false,
+			allowStudentFreeEdit: true,
+			allowEngineEval: true
+		}
 	};
 }
 
