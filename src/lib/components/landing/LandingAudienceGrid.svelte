@@ -26,7 +26,7 @@
 				<ul class="space-y-1.5 text-xs" style="color: var(--text-primary);">
 					<li class="flex items-center gap-2">
 						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
-						<span>Chapters, sidelines &amp; private notes</span>
+						<span>Chapters, sidelines, and private notes</span>
 					</li>
 					<li class="flex items-center gap-2">
 						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
@@ -70,7 +70,7 @@
 				</svg>
 				<h3 class="text-lg font-bold" style="color: var(--text-primary);">For students</h3>
 				<p class="text-xs leading-relaxed" style="color: var(--text-muted);">
-					Join with a code, follow along live and keep practicing between lessons.
+					Join with a code, follow along live, and keep practicing between lessons.
 				</p>
 				<ul class="space-y-1.5 text-xs" style="color: var(--text-primary);">
 					<li class="flex items-center gap-2">
@@ -87,11 +87,15 @@
 					</li>
 					<li class="flex items-center gap-2">
 						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
-						<span>Link Chess.com, Lichess &amp; ChessTempo ratings</span>
+						<span>Link Chess.com, Lichess, and ChessTempo ratings</span>
 					</li>
 					<li class="flex items-center gap-2">
 						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
 						<span>Add friends &amp; practice on the Analysis Board</span>
+					</li>
+					<li class="flex items-center gap-2">
+						<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--accent-action);" aria-hidden="true" />
+						<span>Save games to Collections, customize boards, and export lesson notes</span>
 					</li>
 				</ul>
 			</div>
@@ -124,9 +128,9 @@
 				<pre
 					class="overflow-x-auto rounded-md border p-2.5 font-mono text-[11px] leading-snug"
 					style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
-				>function visibleTree(tree, role, ply) &#123;
-  if (role === 'coach') return tree;
-  return pruneAfterCursor(tree, ply);
+				><span style="color: var(--accent-brand); font-weight: 600;">function</span> <span style="color: var(--accent-action); font-weight: 600;">visibleTree</span>(<span style="color: var(--text-primary);">tree</span>, <span style="color: var(--text-primary);">role</span>, <span style="color: var(--text-primary);">ply</span>) &#123;
+  <span style="color: var(--accent-brand); font-weight: 600;">if</span> (role === <span style="color: var(--accent-action);">'coach'</span>) <span style="color: var(--accent-brand); font-weight: 600;">return</span> tree;
+  <span style="color: var(--accent-brand); font-weight: 600;">return</span> <span style="color: var(--accent-action);">pruneAfterCursor</span>(tree, ply);
 &#125;</pre>
 				<a
 					href="/how-it-works"

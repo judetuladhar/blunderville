@@ -32,6 +32,7 @@
 		type Piece,
 		type PromotionPiece
 	} from '$lib/chess/types';
+	import BoardActionsMenu from '$lib/components/analysis/BoardActionsMenu.svelte';
 	import BoardResizeHandle from '$lib/components/chess/BoardResizeHandle.svelte';
 	import Chessboard from '$lib/components/chess/Chessboard.svelte';
 	import FreeEditPalette from '$lib/components/chess/FreeEditPalette.svelte';
@@ -66,7 +67,9 @@
 		onStepEnd,
 		onPlayMove,
 		onAnnotationsChange,
-		onFreeEditFen
+		onFreeEditFen,
+		onResetBoard,
+		onLoadPgn
 	}: {
 		fen: string;
 		orientation: Color;
@@ -96,6 +99,8 @@
 		onPlayMove: (from: string, to: string, promo?: PromotionPiece) => void;
 		onAnnotationsChange: (next: BoardAnnotations) => void;
 		onFreeEditFen: (nextFen: string, lastMoveUci?: string | null) => void;
+		onResetBoard?: () => void;
+		onLoadPgn?: (pgn: string) => void;
 	} = $props();
 
 	let freeEditBrush = $state<FreeEditBrush>(null);
@@ -287,6 +292,10 @@
 			>
 				<Pencil class="h-3.5 w-3.5" aria-hidden="true" /><span>Free-Edit</span>
 			</button>
+			<BoardActionsMenu
+				onResetBoard={() => (onResetBoard ? onResetBoard() : onFreeEditFen(STARTING_FEN, null))}
+				{onLoadPgn}
+			/>
 		</div>
 	</div>
 </section>

@@ -29,6 +29,9 @@ export interface SavedStudySummary {
 	description: string;
 	chapterCount: number;
 	updatedAt: string;
+	previewFen?: string;
+	eco?: string;
+	players?: string;
 }
 
 export interface SavedStudyDetail {
