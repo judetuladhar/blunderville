@@ -18,7 +18,7 @@
 			type="button"
 			aria-label="Dismiss welcome prompt"
 			onclick={onExplore}
-			class="fixed inset-0 bg-black/55 cursor-default"
+			class="bv-backdrop-in fixed inset-0 bg-black/55 cursor-default"
 		></button>
 		<div
 			role="dialog"
@@ -26,7 +26,7 @@
 			aria-label="Welcome to the Blunderville Demo"
 			tabindex="-1"
 			onkeydown={(e) => e.key === 'Escape' && onExplore()}
-			class="relative z-10 w-full max-w-md space-y-4 rounded-lg border p-6 shadow-xl"
+			class="bv-modal-in relative z-10 w-full max-w-md space-y-4 rounded-lg border p-6 shadow-xl"
 			style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 		>
 			<div class="space-y-1.5">

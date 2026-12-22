@@ -53,14 +53,14 @@
 			type="button"
 			aria-label="Close classroom history"
 			onclick={onClose}
-			class="fixed inset-0 bg-black/50 cursor-pointer"
+			class="bv-backdrop-in fixed inset-0 bg-black/50 cursor-pointer"
 		></button>
 
 		<div
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="history-modal-title"
-			class="relative z-10 flex max-h-[85vh] w-full max-w-2xl flex-col rounded-lg border p-5 shadow-lg"
+			class="bv-modal-in relative z-10 flex max-h-[85vh] w-full max-w-2xl flex-col rounded-lg border p-5 shadow-lg"
 			style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 		>
 			<div class="flex items-center justify-between gap-3">

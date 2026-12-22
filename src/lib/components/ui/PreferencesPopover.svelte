@@ -36,7 +36,7 @@
 
 	{#if open}
 		<div
-			class="absolute right-0 top-full z-50 mt-2 w-80 rounded-lg border p-4 shadow-lg"
+			class="bv-popover-in absolute right-0 top-full z-50 mt-2 w-80 rounded-lg border p-4 shadow-lg"
 			style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 		>
 			<div class="mb-3 flex items-center justify-between gap-2 border-b pb-2" style="border-color: var(--border-subtle);">

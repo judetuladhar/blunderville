@@ -129,8 +129,12 @@
 			</h2>
 			<ul class="list-disc space-y-2 pl-5 text-sm leading-relaxed" style="color: var(--text-muted);">
 				<li>
-					Cloud Engine evaluation relies on external Lichess Cloud Eval and Chess API lookups rather
-					than an in-browser local WASM Stockfish worker.
+					Engine evaluation uses Lichess Cloud Eval with a single-threaded browser Stockfish fallback
+					rather than a heavy multi-threaded server engine cluster.
+				</li>
+				<li>
+					Live classrooms focus on the shared board, notation, and text chat, so coaches pair
+					Blunderville with their preferred voice or video call (Zoom, Meet, or Discord).
 				</li>
 				<li>
 					Move sound effects (capture, check, castle) and automated PGN/Markdown lesson note export
