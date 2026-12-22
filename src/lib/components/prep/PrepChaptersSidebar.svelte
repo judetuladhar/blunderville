@@ -66,8 +66,8 @@
 >
 	<div class="space-y-2.5">
 		<div>
-			<label for="prep-title" class="block text-xs font-semibold uppercase tracking-wide" style="color: var(--text-muted);">
-				Classroom Title
+			<label for="prep-title" class="block text-xs font-semibold" style="color: var(--text-muted);">
+				Classroom title
 			</label>
 			<input
 				id="prep-title"
@@ -98,7 +98,7 @@
 
 	<div class="border-t pt-3" style="border-color: var(--border-subtle);">
 		<div class="flex items-center justify-between gap-2">
-			<h2 class="text-xs font-semibold uppercase tracking-wide" style="color: var(--text-muted);">
+			<h2 class="text-xs font-semibold" style="color: var(--text-muted);">
 				Chapters ({chapters.length})
 			</h2>
 			<div class="flex items-center gap-1">
@@ -204,8 +204,8 @@
 	</div>
 
 	<div class="border-t pt-3" style="border-color: var(--border-subtle);">
-		<label for="prep-student-jump" class="block text-xs font-semibold uppercase tracking-wide" style="color: var(--text-muted);">
-			Student Quick-Jump
+		<label for="prep-student-jump" class="block text-xs font-semibold" style="color: var(--text-muted);">
+			Student reference
 		</label>
 		{#if managedStudents.length > 0}
 			<select

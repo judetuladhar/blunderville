@@ -81,8 +81,8 @@
 	aria-label="Chapter moves and notes"
 >
 	<div class="flex items-center justify-between gap-2">
-		<h2 class="text-xs font-semibold uppercase tracking-wide" style="color: var(--text-muted);">
-			Moves & Variations
+		<h2 class="text-xs font-semibold" style="color: var(--text-muted);">
+			Moves &amp; annotations
 		</h2>
 		<div class="flex items-center gap-1">
 			<button type="button" onclick={onStepStart} aria-label="Start position" class="bv-btn rounded-md border p-1.5 cursor-pointer" style="background-color: var(--bg-canvas); border-color: var(--border-subtle); color: var(--text-primary);"><ChevronFirst class="h-3.5 w-3.5" aria-hidden="true" /></button>
@@ -132,8 +132,8 @@
 	</div>
 
 	<div class="space-y-1.5 border-t pt-3" style="border-color: var(--border-subtle);">
-		<label for="prep-coach-notes" class="block text-xs font-semibold uppercase tracking-wide" style="color: var(--text-muted);">
-			Private Coach Chapter Notes
+		<label for="prep-coach-notes" class="block text-xs font-semibold" style="color: var(--text-muted);">
+			Private coach notes
 		</label>
 		<textarea
 			id="prep-coach-notes"
@@ -148,7 +148,7 @@
 
 	<div class="space-y-2 border-t pt-3" style="border-color: var(--border-subtle);">
 		<div class="flex items-center justify-between gap-2">
-			<span class="text-xs font-semibold uppercase tracking-wide" style="color: var(--text-muted);">FEN / PGN</span>
+			<span class="text-xs font-semibold" style="color: var(--text-muted);">FEN / PGN</span>
 			<div class="flex flex-wrap gap-1.5">
 				<button type="button" onclick={() => copyText(activeNode.fen, 'FEN')} class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"><Copy class="h-3 w-3" aria-hidden="true" /><span>FEN</span></button>
 				<button type="button" onclick={() => copyText(exportPgn(tree), 'PGN')} class="bv-btn inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] cursor-pointer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"><Copy class="h-3 w-3" aria-hidden="true" /><span>PGN</span></button>

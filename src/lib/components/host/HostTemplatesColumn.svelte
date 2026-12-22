@@ -41,8 +41,8 @@
 	style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 >
 	<div class="flex items-center justify-between gap-2">
-		<h2 class="text-sm font-bold uppercase tracking-wide" style="color: var(--text-muted);">
-			2. Prepared &amp; Past Classrooms
+		<h2 class="text-sm font-bold" style="color: var(--text-muted);">
+			2. Prepared &amp; previous rooms
 		</h2>
 		<span class="text-xs" style="color: var(--text-muted);">{classrooms.length} saved</span>
 	</div>
@@ -92,7 +92,7 @@
 								<span class="truncate text-sm font-semibold" style="color: var(--text-primary);">
 									{classroom.title}
 								</span>
-								<span class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase" style="color: var(--text-muted);">
+								<span class="inline-flex items-center gap-1 text-[11px] font-medium capitalize" style="color: var(--text-muted);">
 									<span
 										class="h-1.5 w-1.5 rounded-full"
 										style={classroom.status === 'live'

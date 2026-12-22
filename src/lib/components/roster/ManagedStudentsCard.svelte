@@ -100,11 +100,20 @@
 					style="background-color: var(--bg-canvas); border-color: var(--border-subtle);"
 				>
 					<div class="flex flex-wrap items-center justify-between gap-2">
-						<div>
-							<p class="text-sm font-semibold" style="color: var(--text-primary);">
-								{student.displayName}
-							</p>
-							<p class="text-xs" style="color: var(--text-muted);">@{student.username}</p>
+						<div class="flex items-center gap-2.5">
+							<div
+								class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-xs font-bold text-[#FFFDF8]"
+								style="background-color: var(--accent-brand); font-family: 'Fredoka', sans-serif;"
+								aria-hidden="true"
+							>
+								{(student.displayName || student.username || 'S').trim().charAt(0).toUpperCase()}
+							</div>
+							<div>
+								<p class="text-sm font-semibold" style="color: var(--text-primary);">
+									{student.displayName}
+								</p>
+								<p class="text-xs font-mono" style="color: var(--text-muted);">@{student.username}</p>
+							</div>
 						</div>
 
 						<div class="flex items-center gap-2">

@@ -46,6 +46,8 @@ export function applySecurityHeaders(response: Response, preventCaching: boolean
 	headers.set('X-Content-Type-Options', 'nosniff');
 	headers.set('X-Frame-Options', 'DENY');
 	headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+	headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+	headers.set('Cross-Origin-Opener-Policy', 'same-origin');
 
 	if (preventCaching) {
 		headers.set('Cache-Control', 'private, no-store, must-revalidate');
