@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Search, X } from '@lucide/svelte';
+	import { enhance } from '$app/forms';
+	import { Search, Trash2, X } from '@lucide/svelte';
 	import type { ClassroomHistoryItem } from '$lib/server/dashboard/queries';
 
 	let {
@@ -15,6 +16,7 @@
 	let query = $state('');
 	let statusFilter = $state<'all' | 'live' | 'draft' | 'ended'>('all');
 	let coachFilter = $state('all');
+	let confirmRemoveId = $state<string | null>(null);
 
 	let coaches = $derived(Array.from(new Set(history.map((h) => h.coachDisplayName))).sort());
 
@@ -124,10 +126,10 @@
 				{#if filtered.length > 0}
 					<ul class="space-y-2">
 						{#each filtered as item (item.classroomId)}
-							<li>
+							<li class="flex items-center gap-2">
 								<a
 									href={item.joinCode ? `/rooms/${item.joinCode}` : '#'}
-									class="bv-btn flex items-center justify-between gap-3 rounded-md border px-3.5 py-2.5 text-sm"
+									class="bv-btn flex min-w-0 flex-1 items-center justify-between gap-3 rounded-md border px-3.5 py-2.5 text-sm"
 									style="background-color: var(--bg-canvas); border-color: var(--border-subtle);"
 								>
 									<div class="min-w-0">
@@ -145,6 +147,25 @@
 										</span>
 									{/if}
 								</a>
+								{#if item.status === 'ended'}
+									{#if confirmRemoveId === item.classroomId}
+										<form method="POST" action="?/removeHistory" use:enhance class="flex shrink-0 items-center gap-1">
+											<input type="hidden" name="classroomId" value={item.classroomId} />
+											<button type="submit" class="rounded-md bg-red-700 px-2 py-1 text-xs font-semibold text-white cursor-pointer">Yes</button>
+											<button type="button" onclick={() => (confirmRemoveId = null)} class="rounded-md border px-2 py-1 text-xs cursor-pointer" style="border-color: var(--border-subtle);">No</button>
+										</form>
+									{:else}
+										<button
+											type="button"
+											onclick={() => (confirmRemoveId = item.classroomId)}
+											aria-label={`Remove ${item.title} from history`}
+											class="bv-btn shrink-0 rounded-md border p-2 text-[var(--text-muted)] hover:text-red-700 cursor-pointer"
+											style="background-color: var(--bg-canvas); border-color: var(--border-subtle);"
+										>
+											<Trash2 class="h-4 w-4" aria-hidden="true" />
+										</button>
+									{/if}
+								{/if}
 							</li>
 						{/each}
 					</ul>

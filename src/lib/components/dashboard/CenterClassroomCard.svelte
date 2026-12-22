@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { BookOpen, Check, Copy, GraduationCap, KeyRound, Play, PlusSquare, Users } from '@lucide/svelte';
+	import { BookOpen, Check, Copy, GraduationCap, KeyRound, Play, PlusSquare, Trash2, Users } from '@lucide/svelte';
 	import type {
 		ClassroomHistoryItem,
 		CoachClassroomSummary
@@ -29,6 +29,7 @@
 
 	let codeInput = $state('');
 	let copiedCode = $state<string | null>(null);
+	let confirmDeleteId = $state<string | null>(null);
 
 	function copyRoomCode(event: MouseEvent, code: string): void {
 		event.preventDefault();
@@ -156,16 +157,16 @@
 				{#if studentHistory.length > 0}
 					<ul class="mt-3 space-y-2">
 						{#each studentHistory.slice(0, 4) as item (item.classroomId)}
-							<li>
+							<li class="flex items-center gap-1.5">
 								<a
 									href={item.joinCode ? `/rooms/${item.joinCode}` : '#'}
-									class="bv-btn flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
+									class="bv-btn flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
 									style="background-color: var(--bg-canvas); border-color: var(--border-subtle);"
 								>
 									<div class="min-w-0">
 										<p class="truncate font-medium" style="color: var(--text-primary);">{item.title}</p>
 										<p class="truncate text-xs" style="color: var(--text-muted);">
-											Coach {item.coachDisplayName}
+											Coach {item.coachDisplayName} · {item.status}
 										</p>
 									</div>
 									{#if item.joinCode}
@@ -177,6 +178,25 @@
 										</span>
 									{/if}
 								</a>
+								{#if item.status === 'ended'}
+									{#if confirmDeleteId === `hist:${item.classroomId}`}
+										<form method="POST" action="?/removeHistory" use:enhance class="flex shrink-0 items-center gap-1">
+											<input type="hidden" name="classroomId" value={item.classroomId} />
+											<button type="submit" class="rounded-md bg-red-700 px-2 py-1 text-[11px] font-semibold text-white cursor-pointer">Yes</button>
+											<button type="button" onclick={() => (confirmDeleteId = null)} class="rounded-md border px-2 py-1 text-[11px] cursor-pointer" style="border-color: var(--border-subtle);">No</button>
+										</form>
+									{:else}
+										<button
+											type="button"
+											onclick={() => (confirmDeleteId = `hist:${item.classroomId}`)}
+											aria-label={`Remove ${item.title} from recent classrooms`}
+											class="bv-btn shrink-0 rounded-md border p-2 text-[var(--text-muted)] hover:text-red-700 cursor-pointer"
+											style="background-color: var(--bg-canvas); border-color: var(--border-subtle);"
+										>
+											<Trash2 class="h-3.5 w-3.5" aria-hidden="true" />
+										</button>
+									{/if}
+								{/if}
 							</li>
 						{/each}
 					</ul>
@@ -223,10 +243,10 @@
 				{#if coachClassrooms.length > 0}
 					<ul class="mt-3 space-y-2">
 						{#each coachClassrooms.slice(0, 5) as room (room.id)}
-							<li>
+							<li class="flex items-center gap-1.5">
 								<a
 									href={`/host?classroom=${encodeURIComponent(room.id)}`}
-									class="bv-btn flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
+									class="bv-btn flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
 									style="background-color: var(--bg-canvas); border-color: var(--border-subtle);"
 								>
 									<div class="min-w-0">
@@ -253,6 +273,25 @@
 										</button>
 									{/if}
 								</a>
+								{#if room.status !== 'live'}
+									{#if confirmDeleteId === `room:${room.id}`}
+										<form method="POST" action="?/deleteClassroom" use:enhance class="flex shrink-0 items-center gap-1">
+											<input type="hidden" name="classroomId" value={room.id} />
+											<button type="submit" class="rounded-md bg-red-700 px-2 py-1 text-[11px] font-semibold text-white cursor-pointer">Yes</button>
+											<button type="button" onclick={() => (confirmDeleteId = null)} class="rounded-md border px-2 py-1 text-[11px] cursor-pointer" style="border-color: var(--border-subtle);">No</button>
+										</form>
+									{:else}
+										<button
+											type="button"
+											onclick={() => (confirmDeleteId = `room:${room.id}`)}
+											aria-label={`Delete classroom ${room.title}`}
+											class="bv-btn shrink-0 rounded-md border p-2 text-[var(--text-muted)] hover:text-red-700 cursor-pointer"
+											style="background-color: var(--bg-canvas); border-color: var(--border-subtle);"
+										>
+											<Trash2 class="h-3.5 w-3.5" aria-hidden="true" />
+										</button>
+									{/if}
+								{/if}
 							</li>
 						{/each}
 					</ul>

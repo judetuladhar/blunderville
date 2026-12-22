@@ -188,6 +188,7 @@
 			{classroomCount}
 			{homeworkCount}
 			{connectionCount}
+			timeZone={data.timeZone}
 			onJoinClassroomClick={focusJoinCodeInput}
 		/>
 

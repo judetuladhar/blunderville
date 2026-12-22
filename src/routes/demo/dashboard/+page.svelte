@@ -16,6 +16,9 @@
 		DEMO_DASHBOARD_PROFILES,
 		type DemoDashboardPersona
 	} from '$lib/demo/demoDashboardData';
+	import type { PageData } from './$types';
+
+	let { data }: { data: PageData } = $props();
 
 	let persona = $state<DemoDashboardPersona>('emily');
 	let previewNotice = $state('');
@@ -24,6 +27,7 @@
 		adi: false
 	});
 	let dismissedInvites = $state<string[]>([]);
+	let removedDemoRooms = $state<string[]>([]);
 
 	let fixture = $derived(DEMO_DASHBOARD_PROFILES[persona]);
 	let activeStreak = $derived.by(() => {
@@ -42,13 +46,19 @@
 	let visibleInvites = $derived(
 		fixture.invites.filter((inv) => !dismissedInvites.includes(inv.classroomId))
 	);
+	let visibleCoachClassrooms = $derived(
+		fixture.coachClassrooms.filter((c) => !removedDemoRooms.includes(c.id))
+	);
+	let visibleStudentHistory = $derived(
+		fixture.studentHistory.filter((h) => !removedDemoRooms.includes(h.classroomId))
+	);
 	let classroomCount = $derived(
-		fixture.activeRole === 'coach' ? fixture.coachClassrooms.length : fixture.studentHistory.length
+		fixture.activeRole === 'coach' ? visibleCoachClassrooms.length : visibleStudentHistory.length
 	);
 	let liveRoomsCount = $derived(
 		fixture.activeRole === 'coach'
-			? fixture.coachClassrooms.filter((c) => c.status === 'live').length
-			: fixture.studentHistory.filter((c) => c.status === 'live').length
+			? visibleCoachClassrooms.filter((c) => c.status === 'live').length
+			: visibleStudentHistory.filter((c) => c.status === 'live').length
 	);
 	let homeworkCount = $derived(
 		fixture.activeRole === 'coach'
@@ -102,6 +112,14 @@
 			const classroomId = String(formData?.get('classroomId') ?? '');
 			if (classroomId && !dismissedInvites.includes(classroomId)) {
 				dismissedInvites = [...dismissedInvites, classroomId];
+			}
+			return;
+		}
+
+		if (action.includes('deleteClassroom') || action.includes('removeHistory')) {
+			const classroomId = String(formData?.get('classroomId') ?? '');
+			if (classroomId && !removedDemoRooms.includes(classroomId)) {
+				removedDemoRooms = [...removedDemoRooms, classroomId];
 			}
 			return;
 		}
@@ -220,6 +238,7 @@
 			{classroomCount}
 			{homeworkCount}
 			{connectionCount}
+			timeZone={data.timeZone}
 			onJoinClassroomClick={() => {
 				if (typeof document !== 'undefined') {
 					const el = document.getElementById('dash-join-code') as HTMLInputElement | null;
@@ -245,8 +264,8 @@
 					user={fixture.user}
 					activeRole={fixture.activeRole}
 					onRoleChange={() => undefined}
-					studentHistory={fixture.studentHistory}
-					coachClassrooms={fixture.coachClassrooms}
+					studentHistory={visibleStudentHistory}
+					coachClassrooms={visibleCoachClassrooms}
 					onOpenHistory={() => {
 						previewNotice =
 							'Read-only preview: full classroom history modal is available in signed-in accounts.';

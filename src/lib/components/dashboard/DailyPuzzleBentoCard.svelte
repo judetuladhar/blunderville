@@ -166,6 +166,7 @@
 </script>
 
 <section
+	data-tour="dash-daily-puzzle"
 	class="space-y-3 rounded-lg border p-5 shadow-sm"
 	style="background-color: var(--bg-card); border-color: var(--border-subtle);"
 	aria-label="Daily Tactical Puzzle"
